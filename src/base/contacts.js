@@ -150,12 +150,9 @@ function contactsTableGet() {
     return Banana.document.table("Contacts");
 }
 
-/**
- * Returns the id a new contact can take: the next free number of the RowId column.
- * Read the same way as the number of a new invoice - see invoiceGetNextNumber.
- * Contacts whose id is not a number are ignored, so a file that names its contacts
- * returns "1" and the id is then for the user to replace.
- */
+/** The id a new contact can take: the next free number of the RowId column, read as
+    invoiceGetNextNumber reads the number of a new invoice. Contacts whose id is not a number
+    are ignored, so a file that names its contacts returns "1". */
 function contactsGetNextId() {
     let table = contactsTableGet();
     if (!table) {
@@ -175,23 +172,10 @@ function contactsGetNextId() {
     return (nextNumber + 1).toString();
 }
 
-/**
- * Returns the fields of a row of the Contacts table, filled from the customer_info of a
- * document, ready to be handed to DocumentChange.addOperationRowAdd("Contacts", fields).
- *
- * The mapping is the one contactAddressGet() reads in the other direction, so a contact
- * created from a document and then chosen again fills the very same fields.
- *
- * Only the columns the table really has are listed. Most of the columns of Contacts are
- * optional - OrganisationUnit2 to 4, Language and others are not in a table left as Banana
- * creates it - and naming one that is missing makes the DocumentChange report
- * "Column <name> not found" when it is applied. Which columns exist is asked of the table
- * rather than assumed, so the same contact can be created in any file.
- *
- * Empty values are kept for the columns that do exist: this builds a new row, where there
- * is nothing yet that an empty value could overwrite.
- */
-function contactRowFieldsGet(id, customerInfo, locale, currency) {
+/** Returns the fields of a row of the Contacts table, filled from the customer_info of a
+    document, ready for DocumentChange.addOperationRowAdd("Contacts", fields). The mapping is
+    the one contactAddressGet() reads the other way. */
+function contactRowFieldsGet(id, customerInfo, locale, currency, discountPercentage) {
     if (!customerInfo) {
         customerInfo = {};
     }
@@ -241,19 +225,19 @@ function contactRowFieldsGet(id, customerInfo, locale, currency) {
     setField("VatNumber", customerInfo.vat_number);
     setField("FiscalNumber", customerInfo.fiscal_number);
 
-    // The language and the currency of the document, which is what the contact would have
-    // been read for - see contactLocaleGet and contactCurrencyGet.
+    /* The language is written to whichever of the two columns this file has: reading tries
+       "LanguageCode" as well, and on a file with that name and not "Language" setField
+       dropped the value without a word. */
     setField("Language", locale);
+    setField("LanguageCode", locale);
     setField("Currency", currency);
+    setField("DiscountPercentage", discountPercentage);
 
     return fields;
 }
 
-/**
- * The description of a contact that is not in the Contacts table yet, built from the
- * customer_info of a document. Same shape as contactsBriefDescription above, so a contact
- * just created reads in the selector exactly like the ones already in the table.
- */
+/** The description of a contact that is not in the Contacts table yet, built from the
+    customer_info of a document. */
 function contactBriefDescriptionFromCustomerInfo(id, customerInfo) {
     if (!customerInfo) {
         return id ? id : "";
@@ -380,10 +364,8 @@ function contactCurrencyGet(customer_id) {
     return defaultCurrency
 }
 
-/**
- * The discount agreed with the customer, as a percentage. Empty when the contact has none:
- * there is no default to fall back on, unlike the currency and the payment term.
- */
+/** The discount agreed with the customer, as a percentage. Empty when the contact has none:
+    there is no default to fall back on, unlike the currency and the payment term. */
 function contactDiscountPercentageGet(customer_id) {
     var tableContacts = contactsTableGet()
     if (tableContacts) {

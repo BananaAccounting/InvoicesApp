@@ -26,6 +26,11 @@
         <file>ui/components/StyledSwitch.qml</file>
         <file>ui/components/StyledTextArea.qml</file>
         <file>ui/components/StyledToolButton.qml</file>
+        <file>ui/components/StyledToolTip.qml</file>
+        <file>ui/components/StyledMenu.qml</file>
+        <file>ui/components/StyledMenuItem.qml</file>
+        <file>ui/components/StyledMenuSeparator.qml</file>
+        <file>ui/components/StyledPopupBackground.qml</file>
         <file>ui/components/StyledTextField.qml</file>
         <file>ui/components/Stylesheet.qml</file>
         <file>ui/AppSettings.qml</file>

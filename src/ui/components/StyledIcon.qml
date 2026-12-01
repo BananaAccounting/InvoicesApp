@@ -17,31 +17,24 @@ import QtQuick.Shapes
 
 import "."
 
-/**
- * One icon of the toolbar, drawn rather than loaded.
- *
- * Drawn because an image would have to be a file of its own, at several sizes, in two
- * colours for the light and the dark theme - and because the dialog is scaled by
- * pixelScaleRatio, which a bitmap does not follow. Here the shape is laid out on a square of
- * whatever size is asked for and takes the colour it is given, so one icon serves every
- * platform, both themes and every screen.
- *
- * Mostly rectangles: at this size a straight edge is all that survives anyway, and a
- * Rectangle costs less than a path. Shapes are used only where a line is not straight.
- */
+/** One icon of the dialog, drawn rather than loaded: an image would be a file of its own at
+    several sizes and in two colours, and would not follow pixelScaleRatio. */
 Item {
     id: root
 
-    /** Which icon: new, copy, delete, print, convert, settings. */
+    /** Which icon: new, copy, delete, print, convert, settings, help, search - and
+        person, document and tag, which name a panel of the form rather than a command. */
     property string name: ""
 
     property color color: Stylesheet.textColor
 
-    /** The side of the square the icon is drawn on. */
-    property real size: 16 * Stylesheet.pixelScaleRatio
+    /** The side of the square the icon is drawn on - Stylesheet.iconSize, or iconSizeSmall
+        for one set inside a line of text. */
+    property real size: Stylesheet.iconSize
 
-    /** The weight of a line, never thinner than one pixel. */
-    readonly property real stroke: Math.max(1, Math.round(size / 9))
+    /** The weight of a line, from the screen and not from the size of the icon: at size/9
+        a thirteen point icon came out a pixel thin beside a sixteen point one. */
+    readonly property real stroke: Stylesheet.iconStroke
 
     implicitWidth: size
     implicitHeight: size
@@ -58,8 +51,446 @@ Item {
             case "settings": return settingsIcon
             case "help": return helpIcon
             case "search": return searchIcon
+            case "person": return personIcon
+            case "document": return documentIcon
+            case "tag": return tagIcon
+            case "more": return moreIcon
+            case "text": return textIcon
+            case "list": return listIcon
+            case "plus": return plusIcon
+            case "check": return checkIcon
+            case "pencil": return pencilIcon
+            case "info": return infoIcon
+            case "warning": return warningIcon
+            case "person-plus": return personPlusIcon
+            case "arrow-up": return arrowIcon
+            case "arrow-down": return arrowIcon
+            case "chevron-left": return chevronIcon
+            case "chevron-right": return chevronIcon
             }
             return null
+        }
+    }
+
+    Component { // The step to the document before or after this one
+        id: chevronIcon
+        Item {
+            /* Drawn rather than written as "‹" and "›": those take the size of the text
+               around them and the shape the platform's font gives them. */
+            id: chevron
+
+            /* Laid out on the box this is given and not on root.size: a Control stretches its
+               contentItem to the room left by its padding, so an icon drawn to the size it
+               asked for lands in the corner of a bigger box.
+
+               Not "top" and "bottom": every Item already has properties of those names - the
+               anchor lines - and declaring them again stops the file compiling, which takes
+               the whole dialog down with it. */
+            readonly property real side: Math.min(width, height)
+            readonly property real halfWidth: side * 0.17
+            readonly property real halfHeight: side * 0.3
+            readonly property real near: width / 2 +
+                (root.name === "chevron-left" ? halfWidth : -halfWidth)
+            readonly property real far: width / 2 +
+                (root.name === "chevron-left" ? -halfWidth : halfWidth)
+            readonly property real topY: height / 2 - halfHeight
+            readonly property real bottomY: height / 2 + halfHeight
+
+            Shape {
+                anchors.fill: parent
+                ShapePath {
+                    strokeColor: root.color
+                    strokeWidth: root.stroke * 1.4
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    startX: chevron.near
+                    startY: chevron.topY
+                    PathLine { x: chevron.far; y: chevron.height * 0.5 }
+                    PathLine { x: chevron.near; y: chevron.bottomY }
+                }
+            }
+        }
+    }
+
+    Component { // Lines of writing: a paragraph of the document
+        id: textIcon
+        Item {
+            Repeater {
+                /* Four lines, the last one short, which is what tells a paragraph from a
+                   list at this size: a paragraph ends where the sentence ends. */
+                model: 4
+                Rectangle {
+                    x: 0
+                    y: parent.height * (0.12 + index * 0.26)
+                    width: parent.width * (index === 3 ? 0.55 : 1)
+                    height: root.stroke
+                    radius: height / 2
+                    color: root.color
+                }
+            }
+        }
+    }
+
+    Component { // An exclamation in a ring: read this before answering
+        id: warningIcon
+        Item {
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "transparent"
+                border.width: root.stroke
+                border.color: root.color
+            }
+
+            Rectangle { // the stroke of it
+                x: (parent.width - root.stroke) / 2
+                y: parent.height * 0.26
+                width: root.stroke
+                height: parent.height * 0.32
+                radius: width / 2
+                color: root.color
+            }
+
+            Rectangle { // and the point under it
+                x: (parent.width - root.stroke) / 2
+                y: parent.height * 0.68
+                width: root.stroke
+                height: root.stroke
+                radius: width / 2
+                color: root.color
+            }
+        }
+    }
+
+    Component { // An i in a ring: something worth knowing and nothing to do about it
+        id: infoIcon
+        Item {
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "transparent"
+                border.width: root.stroke
+                border.color: root.color
+            }
+
+            Rectangle { // the dot of the i
+                x: (parent.width - root.stroke) / 2
+                y: parent.height * 0.24
+                width: root.stroke
+                height: root.stroke
+                radius: width / 2
+                color: root.color
+            }
+
+            Rectangle { // and its stem
+                x: (parent.width - root.stroke) / 2
+                y: parent.height * 0.42
+                width: root.stroke
+                height: parent.height * 0.32
+                radius: width / 2
+                color: root.color
+            }
+        }
+    }
+
+    Component { // A pencil: the thing that is shown can be written in instead
+        id: pencilIcon
+        Item {
+            Shape {
+                anchors.fill: parent
+                ShapePath {
+                    /* One outline, point at the bottom left and cap at the top right: at
+                       this size a pencil drawn as a body, a tip and a ferrule separately
+                       comes out as three grey smudges. */
+                    strokeColor: "transparent"
+                    fillColor: root.color
+                    startX: root.size * 0.12
+                    startY: root.size * 0.88
+                    PathLine { x: root.size * 0.22; y: root.size * 0.60 }
+                    PathLine { x: root.size * 0.60; y: root.size * 0.22 }
+                    PathLine { x: root.size * 0.78; y: root.size * 0.40 }
+                    PathLine { x: root.size * 0.40; y: root.size * 0.78 }
+                    PathLine { x: root.size * 0.12; y: root.size * 0.88 }
+                }
+            }
+        }
+    }
+
+    Component { // Somebody, and one more of them: an address filed as a new contact
+        id: personPlusIcon
+        Item {
+            Item {
+                // The person of personIcon, drawn smaller and to one side to leave the
+                // corner free - see there for the shoulders and why they are clipped.
+                width: parent.width * 0.74
+                height: parent.height * 0.74
+
+                Rectangle {
+                    x: parent.width * 0.28
+                    y: parent.height * 0.06
+                    width: parent.width * 0.44
+                    height: width
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: root.stroke
+                    border.color: root.color
+                }
+
+                Item {
+                    x: parent.width * 0.1
+                    y: parent.height * 0.6
+                    width: parent.width * 0.8
+                    height: parent.height * 0.4
+                    clip: true
+
+                    Rectangle {
+                        width: parent.width
+                        height: parent.width
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: root.stroke
+                        border.color: root.color
+                    }
+                }
+            }
+
+            Rectangle { // the cross, across
+                x: parent.width * 0.6
+                y: parent.height * 0.78 - root.stroke / 2
+                width: parent.width * 0.34
+                height: root.stroke
+                radius: height / 2
+                color: root.color
+            }
+
+            Rectangle { // and down
+                x: parent.width * 0.77 - root.stroke / 2
+                y: parent.height * 0.61
+                width: root.stroke
+                height: parent.height * 0.34
+                radius: width / 2
+                color: root.color
+            }
+        }
+    }
+
+    Component { // A tick: this is the one already chosen
+        id: checkIcon
+        Item {
+            Shape {
+                anchors.fill: parent
+                ShapePath {
+                    strokeColor: root.color
+                    strokeWidth: root.stroke
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    startX: root.size * 0.18
+                    startY: root.size * 0.52
+                    PathLine { x: root.size * 0.42; y: root.size * 0.76 }
+                    PathLine { x: root.size * 0.84; y: root.size * 0.26 }
+                }
+            }
+        }
+    }
+
+    Component { // A cross: one more of something
+        id: plusIcon
+        Item {
+            Rectangle {
+                x: parent.width * 0.1
+                y: (parent.height - root.stroke) / 2
+                width: parent.width * 0.8
+                height: root.stroke
+                radius: height / 2
+                color: root.color
+            }
+            Rectangle {
+                x: (parent.width - root.stroke) / 2
+                y: parent.height * 0.1
+                width: root.stroke
+                height: parent.height * 0.8
+                radius: width / 2
+                color: root.color
+            }
+        }
+    }
+
+    Component { // A stem with a head: this row moves that way
+        id: arrowIcon
+        Item {
+            // Turned over rather than drawn twice: the two arrows are the same arrow.
+            rotation: root.name === "arrow-down" ? 180 : 0
+
+            Rectangle { // the stem
+                x: (parent.width - root.stroke) / 2
+                y: parent.height * 0.18
+                width: root.stroke
+                height: parent.height * 0.64
+                radius: width / 2
+                color: root.color
+            }
+
+            Shape {
+                anchors.fill: parent
+                ShapePath {
+                    strokeColor: "transparent"
+                    fillColor: root.color
+                    startX: root.size * 0.24
+                    startY: root.size * 0.46
+                    PathLine { x: root.size * 0.5; y: root.size * 0.16 }
+                    PathLine { x: root.size * 0.76; y: root.size * 0.46 }
+                    PathLine { x: root.size * 0.24; y: root.size * 0.46 }
+                }
+            }
+        }
+    }
+
+    Component { // Rows with a mark in front of each: the lines being charged
+        id: listIcon
+        Item {
+            Repeater {
+                /* Full width rows with a dot in front: that is what tells a list from a
+                   paragraph at this size - see textIcon, which it must not be taken for. */
+                model: 3
+                Item {
+                    anchors.fill: parent
+
+                    Rectangle { // the mark
+                        width: root.stroke * 1.8
+                        height: width
+                        radius: width / 2
+                        x: 0
+                        y: parent.height * (0.18 + index * 0.32) - height / 2 + root.stroke / 2
+                        color: root.color
+                    }
+
+                    Rectangle { // the row
+                        x: root.stroke * 3.4
+                        y: parent.height * (0.18 + index * 0.32)
+                        width: parent.width - x
+                        height: root.stroke
+                        radius: height / 2
+                        color: root.color
+                    }
+                }
+            }
+        }
+    }
+
+    Component { // Three dots in a column: what did not fit in the bar
+        id: moreIcon
+        Item {
+            Repeater {
+                model: 3
+                Rectangle {
+                    // Rounder and a shade larger than a line of the other icons, or at this
+                    // size three dots come out as three specks of dust.
+                    width: Math.max(2, Math.round(root.size / 7))
+                    height: width
+                    radius: width / 2
+                    color: root.color
+                    x: (parent.width - width) / 2
+                    y: parent.height * (0.5 + (index - 1) * 0.3) - height / 2
+                }
+            }
+        }
+    }
+
+    Component { // A head and shoulders: who the document is addressed to
+        id: personIcon
+        Item {
+            Rectangle {
+                x: parent.width * 0.28
+                y: parent.height * 0.06
+                width: parent.width * 0.44
+                height: width
+                radius: width / 2
+                color: "transparent"
+                border.width: root.stroke
+                border.color: root.color
+            }
+
+            Item {
+                /* The shoulders: the top half of a circle, cut by the item holding it.
+                   clip on the circle itself does nothing - an item clips what is inside it,
+                   not the frame it draws around itself - and the head sat on a hoop. */
+                x: parent.width * 0.1
+                y: parent.height * 0.6
+                width: parent.width * 0.8
+                height: parent.height * 0.4
+                clip: true
+
+                Rectangle {
+                    width: parent.width
+                    height: parent.width
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: root.stroke
+                    border.color: root.color
+                }
+            }
+        }
+    }
+
+    Component { // A sheet with its corner turned: the document itself
+        id: documentIcon
+        Item {
+            Rectangle {
+                x: parent.width * 0.16
+                y: parent.height * 0.04
+                width: parent.width * 0.68
+                height: parent.height * 0.92
+                radius: root.stroke
+                color: "transparent"
+                border.width: root.stroke
+                border.color: root.color
+            }
+
+            Repeater {
+                // Three lines of writing on the sheet, which is what tells it from a plain
+                // rectangle at this size.
+                model: 3
+                Rectangle {
+                    x: parent.width * 0.3
+                    y: parent.height * (0.3 + index * 0.2)
+                    width: parent.width * (index === 2 ? 0.25 : 0.4)
+                    height: root.stroke
+                    color: root.color
+                }
+            }
+        }
+    }
+
+    Component { // A label on a string: what the document is about
+        id: tagIcon
+        Item {
+            Shape {
+                anchors.fill: parent
+                ShapePath {
+                    strokeColor: root.color
+                    strokeWidth: root.stroke
+                    fillColor: "transparent"
+                    joinStyle: ShapePath.RoundJoin
+                    startX: root.size * 0.52
+                    startY: root.size * 0.08
+                    PathLine { x: root.size * 0.92; y: root.size * 0.48 }
+                    PathLine { x: root.size * 0.48; y: root.size * 0.92 }
+                    PathLine { x: root.size * 0.08; y: root.size * 0.52 }
+                    PathLine { x: root.size * 0.08; y: root.size * 0.08 }
+                    PathLine { x: root.size * 0.52; y: root.size * 0.08 }
+                }
+            }
+
+            Rectangle { // The eyelet
+                x: parent.width * 0.22
+                y: parent.height * 0.22
+                width: Math.max(2, parent.width * 0.14)
+                height: width
+                radius: width / 2
+                color: root.color
+            }
         }
     }
 

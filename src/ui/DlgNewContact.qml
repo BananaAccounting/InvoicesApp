@@ -18,13 +18,7 @@ import QtQuick.Layouts
 
 import "./components"
 
-/**
- * Asks for the id a new contact should take, and shows the address it will be created from.
- *
- * It only asks: the row is written by whoever opened this dialog, through the
- * DocumentChange, so that a contact created here reaches the Contacts table the same way
- * everything else this dialog changes does - when the window is closed.
- */
+/** Asks for the id a new contact should take, and shows the address it will be created from. */
 Dialog {
     id: dialog
 

@@ -47,7 +47,7 @@ Item {
 
       background : Rectangle {
          color: Stylesheet.baseColor
-         border.color: scrollView.activeFocus ? Stylesheet.accentColor : Stylesheet.borderColor
+         border.color: scrollView.activeFocus ? Stylesheet.accentColor : Stylesheet.fieldBorderColor
          border.width: scrollView.activeFocus ? 2 : 1
          radius: Stylesheet.cornerRadiusSmall
 
@@ -125,24 +125,18 @@ Item {
       }
    }
 
-   Menu {
+   StyledMenu {
       id: baseContextMenu
       focus: false
 
-      // On the desktop the style draws the menu from its palette, which stays light in dark
-      // mode: the dialog's own colours are handed to it, as for the menus in DlgInvoice.qml.
-      palette.window: Stylesheet.menuWindowColor
-      palette.windowText: Stylesheet.systemPalette.windowText
-      palette.base: Stylesheet.menuBaseColor
-      palette.text: Stylesheet.textColor
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Cut")
          enabled: !textArea.readOnly && textArea.selectedText.length > 0
          onClicked: textArea.cut()
       }
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Copy")
          enabled: textArea.readOnly || textArea.selectedText.length > 0
          onClicked: {
@@ -156,7 +150,7 @@ Item {
          }
       }
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Paste")
          enabled: !textArea.readOnly && textArea.canPaste
          onClicked: textArea.paste()

@@ -20,12 +20,7 @@ import QtQuick.Controls
 Item {
     /* Scale factor applied to nearly every pixel length in the dialog. On the desktop it is
        measured from a plain TextField, 24 high on macOS where the sizes were chosen, so the
-       ratio is exactly 1 there. On iOS and Android it comes from the system font instead:
-       Material draws a text field far taller, which inflated every length on Android.
-
-       Not font based on the desktop as well, because it cannot come out at exactly 1 there:
-       int properties truncate, and defaultMargin became 9 instead of 10. Both ratios are
-       shown by the diagnostics dialog, Ctrl+Alt+9. */
+       ratio is exactly 1 there. */
     readonly property double referenceTextHeight: 15.3
     readonly property double styleDependentRatio: scaleReference.height / 24
     readonly property double fontBasedRatio: Math.max(referenceMetrics.height, 1) / referenceTextHeight
@@ -34,28 +29,20 @@ Item {
 
     property int defaultMargin: 10 * pixelScaleRatio
 
-    /* Spacing scale. Everything used the same ten points, so nothing read as grouped: four
-       inside a group of fields, eight between the parts of one line, sixteen between
-       sections. */
+    /* Spacing scale: four inside a group of fields, eight between the parts of one line,
+       sixteen between sections. */
     readonly property int spacingTight: 4 * pixelScaleRatio
     readonly property int spacingBase: 8 * pixelScaleRatio
     readonly property int spacingSection: 16 * pixelScaleRatio
 
     /* The colour of a label that names a field: read once to find the field, while the value
        beside it is read every time. Both at full strength made a wall of equal text. */
-    /* One step behind the value it names, not two: at a little over half opacity a form
-       full of labels came out washed on anything but a perfect screen. The grey of what is
-       genuinely secondary stays where it was, further down. */
-    readonly property color labelColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.68)
+    /* One step behind the value it names, not two: at half opacity a form full of labels
+       came out washed on anything but a perfect screen. */
+    readonly property color labelColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.72)
 
-    /* The type scale. Everything used to be the system font at one single size, told apart
-       only by colour and weight, so a form read as one even block: the name of a field, its
-       value and the heading above them all looked alike. Four steps are enough here - a
-       caption, the body, a heading, and the one figure the document is about.
-
-       All of them follow the system font. A font carries its size in points or in pixels,
-       never both, and which one depends on the platform: the unset one reads as -1, so both
-       cases are handled in one place.  */
+    /* The type scale: a caption, the body, a heading, and the one figure the document is
+       about, all from the system font. */
     function scaledFont(factor, weight) {
         if (referenceMetrics.font.pointSize > 0) {
             return Qt.font({ family: referenceMetrics.font.family,
@@ -67,33 +54,60 @@ Item {
                          pixelSize: Math.round(referenceMetrics.font.pixelSize * factor) })
     }
 
-    // The name of a field, a caption, a unit: read once to find the value beside it.
-    readonly property font labelFont: scaledFont(0.92, Font.Normal)
+    /* The name of a field, a caption, a unit. Eight hundredths under the body and not two:
+       at 0.92 only the grey told a label from its value. Smaller is what makes it
+       secondary, which is why the grey could then be lifted - see labelColor. */
+    readonly property font labelFont: scaledFont(0.88, Font.Normal)
 
     // A sentence meant to be read: a notice, a message. The size of the values of the form.
     readonly property font bodyFont: scaledFont(1.0, Font.Normal)
 
     // Headings of the sections of a page.
-    readonly property font sectionTitleFont: scaledFont(1.1, Font.DemiBold)
+    readonly property font sectionTitleFont: scaledFont(1.18, Font.DemiBold)
 
-    // The title of a card: a step below a section heading, a step above the body.
-    readonly property font cardTitleFont: scaledFont(1.02, Font.DemiBold)
+    /* The title of a card: a step below a section heading, a step above the body. A
+       hundredth over the body was no step at all - weight at the same size is the weakest
+       signal there is. */
+    readonly property font cardTitleFont: scaledFont(1.1, Font.DemiBold)
 
-    // The name of the open document, in the bar at the top of the window.
-    readonly property font documentTitleFont: scaledFont(1.2, Font.DemiBold)
+    /* The name of a command, in the bubble that opens under its icon. The size of a label:
+       a tooltip is a caption, read once and then not again. */
+    readonly property font toolTipFont: scaledFont(0.88, Font.Normal)
+
+    /* The word on a state mark - see StatePill in DlgInvoice. Small because a pill is a
+       mark and not a sentence, bold to make up for it. */
+    readonly property font pillFont: scaledFont(0.88, Font.DemiBold)
+
+    /* The name of the open document. A clear step over a section heading, or the bar reads
+       as one more section of the form. */
+    readonly property font documentTitleFont: scaledFont(1.3, Font.DemiBold)
 
     // The total: the one figure the whole document is about.
     readonly property font totalFont: scaledFont(1.3, Font.DemiBold)
 
-    // Corner radius, shared so controls read as one consistent, modern style
-    property double cornerRadius: 6 * pixelScaleRatio
-    property double cornerRadiusSmall: 3 * pixelScaleRatio
+    /* The word in front of that figure: bold like it, so the last line of the block is the
+       heaviest, but at the size of the body - the figure is what counts. */
+    readonly property font totalLabelFont: scaledFont(1.0, Font.DemiBold)
 
-    /* The height of a field and of a button. Fields used to be 28 points, which left the
-       text pressed against the frame and made a form of them look cramped next to buttons
-       six points taller. */
+    /* The same figure in the bar at the foot of the window: a step larger again, so the
+       amount carries the bar and the word beside it stays a label. */
+    readonly property font grandTotalFont: scaledFont(1.55, Font.DemiBold)
+
+    /* Corner radius, shared so controls read as one style. At three points a corner reads
+       as a mistake in a square rather than as a curve; five is where a small control starts
+       to look drawn on purpose. */
+    property double cornerRadius: 7 * pixelScaleRatio
+    property double cornerRadiusSmall: 5 * pixelScaleRatio
+
+    /* The height of a field and of a button. At 28 the text was pressed against the frame
+       and the form looked cramped beside buttons six points taller. */
     property int fieldHeight: 30 * pixelScaleRatio
     property int controlHeight: 34 * pixelScaleRatio
+
+    /* Two sizes, and one weight for all of them. */
+    property real iconSize: 16 * pixelScaleRatio
+    property real iconSizeSmall: 14 * pixelScaleRatio
+    property real iconStroke: Math.max(1, Math.round(2 * pixelScaleRatio))
 
     // Colors
     property double minimumContrast: 4.5
@@ -119,55 +133,98 @@ Item {
 
     // Neutral tokens derived from the theme's own text color, so borders/hover
     // states/muted text stay correct in both light and dark mode automatically.
+    /* The hairline of the chrome: a button, a rule, the edge of a cell under the pointer.
+       Lightened to 0.2 once, and the frames then stopped being found when looked for. */
     property color borderColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.3)
     property color borderColorStrong: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.45)
+    /* The frame of a field at rest, and under the pointer. */
+    property color fieldBorderColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.11)
+    property color fieldBorderHoverColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.24)
+
     property color hoverColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.1)
     property color pressedColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.12)
     property color mutedTextColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.55)
+
+    /* A control that cannot be used: the arrow at the end of the table. Lighter than muted
+       text, which it used to share - a command that was off then looked the same as a word
+       that is merely secondary. */
+    property color disabledColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.28)
     // Fainter than borderColor on purpose: it divides sections, which is structure, and must
     // not be mistaken for the rule above a total. Here the space around the line separates.
     property color separatorColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.18)
+
+    /* The seam inside a panel: the line between the items and their totals. Fainter than
+       the rule between two sections, because the two halves are one thing read twice. */
+    property color panelDividerColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.1)
 
     // Tinted surface for status banners. Derived from the accent rather than from the
     // text colour, so it stays clearly distinct from the page instead of blending into
     // it, and follows the theme on its own.
     property color accentSurfaceColor: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.12)
 
-    /* The surfaces of the window. Mixed from the text colour rather than taken from the
-       system palette: a translucent tint lands the same way in a light and in a dark theme,
-       while systemPalette.button came out almost the colour of the page on one platform and
-       far from it on another.
-
-       Two levels, and only two. There used to be four greys a shade apart - the bars, the
-       cards, the heading row of the items table - none of which said anything the others
-       did not, and one of them from another family altogether. Now one grey means "a group
-       of fields", and the bars are the page with a rule under them, which is all a bar
-       needs to be a bar.
-
-       The card has to be far enough from the page to be seen, because the fields inside it
-       take the colour of the page and are told apart from it by that difference alone. */
-    property color surfaceColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.06)
+    /* The surfaces of the window, mixed from the text colour rather than taken from the system
+       palette: a translucent tint lands the same way in both themes, while
+       systemPalette.button came out almost the colour of the page on one platform and far from
+       it on another. */
+    property color surfaceColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.03)
     property color barColor: baseColor
 
-    /* The same grey, mixed down onto the page so that it covers instead of letting through.
-       The heading row of the items table needs this: its cells are laid out again whenever
-       the width of the Description column is worked out, and the cells the view leaves
-       behind stay where they were. An opaque cell paints over them, a translucent one shows
-       every one of them - the titles of the columns that move came out written twice. */
+    /* The ground the form is laid on: the page carries the shade and the panels are the
+       clear surface. The other way round, the panels were read before the document. */
+    property color pageColor: Qt.tint(baseColor, Qt.rgba(textColor.r, textColor.g, textColor.b, 0.045))
+
+    /* The main action of a dialog: the text colour filled with the page colour. It asks
+       for no accent, so the accent is free to mean "this can be clicked". */
+    property color primaryFillColor: textColor
+    property color primaryTextColor: baseColor
+
+    /* The edge of a panel. A panel is barely a shade off the page, which is too little to
+       end it, so the edge is drawn - as faintly as it can be and still be there. */
+    property color surfaceBorderColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.09)
+
+    /* The same grey, mixed down onto the page so that it covers. The heading row of the
+       items table needs it: its cells are laid out again whenever the width of the
+       Description column changes, and the ones the view leaves behind stay painted. */
     property color surfaceColorOpaque: Qt.tint(baseColor, surfaceColor)
 
-    /* Every other row of the items table. The rows are told apart by this and not by a
-       frame around each cell: a table of figures is read down its columns, and a frame
-       around every one of them cut those columns into boxes. Faint on purpose - it has to
-       be felt rather than seen, or it competes with the figures it carries. */
+    /* Every other row of the items table, felt rather than seen or it competes with the
+       figures it carries. */
     property color rowAlternateColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.06)
+
+    /* The two colours of a row, mixed down onto the clear surface: translucent over a grey
+       page, a row would be read as the page and an alternate one come out twice as dark. */
+    property color rowColorOpaque: baseColor
+    property color rowAlternateColorOpaque: Qt.tint(baseColor, rowAlternateColor)
+
+    /* The trailing row of the items table, the one that adds a line. A tint of the accent
+       and not of the text: it is a control and not a row of the invoice. */
+    property color newRowColor: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.07)
+    property color newRowColorOpaque: Qt.tint(baseColor, newRowColor)
 
     /* Something that wants attention without being wrong: a document with changes that are
        not saved yet. Brightened in dark mode like the accent above, for the same reason. */
-    property color amberColor: "#B5730C"
+    /* Darker than it was: at #B5730C a word on its own tinted ground came out at about
+       four to one against the page, under what a small bold word needs. */
+    property color amberColor: "#8F5A00"
     property color warningColor: getContrastRatio(amberColor, systemPalette.base) > minimumContrast ?
                                      amberColor : Qt.lighter(amberColor, 1.7)
-    property color warningSurfaceColor: Qt.rgba(warningColor.r, warningColor.g, warningColor.b, 0.16)
+    property color warningSurfaceColor: Qt.rgba(warningColor.r, warningColor.g, warningColor.b, 0.18)
+
+    /* Something settled: an invoice that has been paid. Desaturated, since there is
+       nothing to do about it. Green means a balance in your favour in an accounting
+       program, so the word beside it always says which state it is. */
+    /* An invoice that should have been paid and has not been: the one state here about the
+       world outside the window, and the only one red is spent on. Amber means "this window is
+       waiting on you", and the two used to share it. */
+    property color redColor: "#A3302A"
+    property color negativeColor: getContrastRatio(redColor, systemPalette.base) > minimumContrast ?
+                                      redColor : Qt.lighter(redColor, 1.7)
+    property color negativeSurfaceColor: Qt.rgba(negativeColor.r, negativeColor.g, negativeColor.b, 0.14)
+
+    property color greenColor: "#2E7D4F"
+    property color positiveColor: getContrastRatio(greenColor, systemPalette.base) > minimumContrast ?
+                                      greenColor : Qt.lighter(greenColor, 1.7)
+    property color positiveSurfaceColor: Qt.rgba(positiveColor.r, positiveColor.g, positiveColor.b, 0.16)
 
     // Surface of the menus. In dark mode the dialog's own colours made a menu the same colour
     // as the dialog under it, border included, so a little text colour is mixed in to lift it.
@@ -176,6 +233,36 @@ Item {
                                         Qt.tint(systemPalette.window, Qt.rgba(textColor.r, textColor.g, textColor.b, 0.12)) :
                                         systemPalette.window
     property color menuBaseColor: isDarkModus() ? menuWindowColor : baseColor
+
+    /* What a menu and the list of a combo box are made of - one set of values for both, since
+       they are the same object to the eye. */
+    /** A dialog is a larger card than a menu and is rounded more, or the corner reads as
+        the same corner on something four times the size. */
+    property double dialogRadius: 12 * pixelScaleRatio
+
+    property double popupRadius: 8 * pixelScaleRatio
+    property int popupPadding: 4 * pixelScaleRatio
+    property int popupItemHeight: 33 * pixelScaleRatio
+    property int popupItemPadding: 10 * pixelScaleRatio
+
+    property color popupBorderColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.13)
+
+    /** The row under the pointer, or the one the keyboard is on. */
+    property color popupHoverColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.055)
+
+    /** The row that is already the value of the field - not the same thing as the row being
+        pointed at, which is why it is not the same colour. */
+    property color popupSelectedColor: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.09)
+
+    /** A command that destroys something: Delete, Remove. Set apart from the ordinary
+        commands by a rule as well, so the colour is never the only thing saying it. */
+    property color destructiveColor: negativeColor
+    property color destructiveHoverColor: Qt.rgba(negativeColor.r, negativeColor.g,
+                                                  negativeColor.b, 0.08)
+
+    /** Under a menu or a list. Black at a tenth, laid down in a few passes - see
+        StyledMenu, where it is drawn. */
+    property color shadowColor: Qt.rgba(0, 0, 0, 0.1)
 
     // Reference palette
     property SystemPalette systemPalette: SystemPalette{
@@ -249,10 +336,8 @@ Item {
         id: referenceMetrics
     }
 
-    /**
-     * A plain TextField, the basis of the scale factor on the desktop.
-     * Its height reference is 24.
-     */
+    /** A plain TextField, the basis of the scale factor on the desktop. Its height reference is
+        24. */
     TextField {
         id: scaleReference
     }

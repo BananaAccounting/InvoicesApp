@@ -26,10 +26,8 @@ TextArea {
    selectedTextColor: Stylesheet.selectedTextColor
    wrapMode: TextEdit.Wrap
 
-   /* Material keeps a strip free above the box for a floating placeholder, but only inside a
-      view that clips - which the items table is. The box then began lower than the fields
-      beside it and was shorter than its row. These fields carry no placeholder. Zero on the
-      other platforms too, which is what their styles use anyway. */
+   /* Material keeps a strip free above the box for a floating placeholder, which made this
+      begin lower than the fields beside it. These carry no placeholder. */
    topInset: 0
 
    /* A cell of a table, or a field inside a card - see StyledTextField, where the same
@@ -42,24 +40,25 @@ TextArea {
    readonly property bool pointedAt: edited || hovered
 
    background: Rectangle {
-      /* Material works out the space above the text from the height the background asks for:
-         (implicitBackgroundHeight - height of the placeholder) / 2. A plain Rectangle asks for
-         nothing, so that came out negative and the text was drawn outside the box. The height
-         of a control is asked for instead; Material's own 56 would make every description in
-         the items table that tall. Nothing on the other platforms: they pad by fixed amounts
-         and a height here would only make an empty field taller than it is today. */
+      /* Material works the space above the text out from the height the background asks
+         for, so a Rectangle asking for nothing put the text outside the box. The height of
+         a control instead; Material's own 56 would make every description that tall. */
       implicitHeight: Qt.platform.os === "android" ? Stylesheet.controlHeight : 0
 
       color: textArea.cellMode ? (textArea.pointedAt ? Stylesheet.baseColor
                                                      : textArea.cellBackground)
                                : Stylesheet.baseColor
       // "selected" is the current cell of the items table - see StyledTextField.
+      // The frame of a field of the form stays - see StyledTextField.
+      // A cell of the table carries no frame at rest - see StyledTextField.
       border.color: textArea.edited ? Stylesheet.accentColor :
-                        (textArea.cellMode || textArea.filled) ?
+                        textArea.cellMode ?
                             (textArea.hovered ? Stylesheet.borderColor : "transparent") :
-                            Stylesheet.borderColor
+                            (textArea.hovered ? Stylesheet.fieldBorderHoverColor
+                                              : Stylesheet.fieldBorderColor)
       border.width: textArea.activeFocus || textArea.selected ? 2 : 1
-      radius: Stylesheet.cornerRadiusSmall
+      // Square at rest so the row runs unbroken - see StyledTextField.
+      radius: textArea.cellMode && !textArea.pointedAt ? 0 : Stylesheet.cornerRadiusSmall
 
       Behavior on border.color {
           ColorAnimation { duration: 120 }
@@ -130,24 +129,18 @@ TextArea {
       }
    }
 
-   Menu {
+   StyledMenu {
       id: baseContextMenu
       focus: false
 
-      // On the desktop the style draws the menu from its palette, which stays light in dark
-      // mode: the dialog's own colours are handed to it, as for the menus in DlgInvoice.qml.
-      palette.window: Stylesheet.menuWindowColor
-      palette.windowText: Stylesheet.systemPalette.windowText
-      palette.base: Stylesheet.menuBaseColor
-      palette.text: Stylesheet.textColor
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Cut")
          enabled: !textArea.readOnly && textArea.selectedText.length > 0
          onClicked: textArea.cut()
       }
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Copy")
          enabled: textArea.readOnly || textArea.selectedText.length > 0
          onClicked: {
@@ -161,7 +154,7 @@ TextArea {
          }
       }
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Paste")
          enabled: !textArea.readOnly && textArea.canPaste
          onClicked: textArea.paste()

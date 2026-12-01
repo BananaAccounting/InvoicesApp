@@ -14,30 +14,13 @@
 
 // @includejs = invoices.js
 
-/**
- * Whether an invoice has been paid, and how its due date stands against today.
- *
- * An invoice counts as paid when the column InvoiceDatePayment of its row holds a date.
- * Everything needed is on the row, so the list that goes to a document can show the state
- * of several hundred invoices without opening a single one of them.
- *
- * What this is and is not: something to follow up on, not a customer balance. A missing
- * payment date knows nothing about instalments, part payments, or payments recorded only
- * in the accounting.
- *
- * A report that listed the open invoices across the whole table was written here and then
- * taken out: it was registered as a command of the extension, and nobody could find where
- * Banana shows those. It is in the history if it is ever wanted again, together with the
- * Banana.Report code that laid it out.
- */
+/** Whether an invoice has been paid, and how its due date stands against today. */
 
 var INVOICES_PAYMENT_DATE_COLUMN = "InvoiceDatePayment";
 
-/**
- * True when the Invoices table of this file has the payment date column at all. Most of the
- * columns of that table are optional, and without this one every invoice would be reported
- * as open - which looks broken rather than empty.
- */
+/** True when the Invoices table of this file has the payment date column at all. Most of the
+    columns of that table are optional, and without this one every invoice would be reported as
+    open - which looks broken rather than empty. */
 function invoicesPaymentDateColumnExists() {
     var table = invoicesTableGet();
     if (!table) {
@@ -56,14 +39,7 @@ function invoicesOpenToday() {
     return new Date().toISOString().substring(0, 10);
 }
 
-/**
- * Whole days from one date to the other, negative when the second one is earlier.
- *
- * Not dateDiff() from utils.js: that one returns the distance as a positive number and adds
- * a day to it, because it is used to count the days a payment term lasts. Here the sign is
- * the whole point - it is what tells late from still to come - and a day too many would
- * report an invoice as overdue on the very day it falls due.
- */
+/** Whole days from one date to the other, negative when the second one is earlier. */
 function invoicesOpenDaysBetween(fromDate, toDate) {
     if (!fromDate || !toDate) {
         return 0;

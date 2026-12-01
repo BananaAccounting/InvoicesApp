@@ -26,20 +26,13 @@ TextField {
    property bool borderless: false
    property bool modified: false
 
-   /* A cell of a table rather than a field of a form. The rows of a table are told apart by
-      their colour, so a cell carries the colour of its row and no frame of its own; the
-      frame appears on the cell under the pointer and on the one being edited, which is the
-      only place it says anything. */
+   /** A cell of the items table rather than a field of a form: it carries the colour of
+       its row and has no frame of its own at rest. */
    property bool cellMode: false
    property color cellBackground: "transparent"
 
-   /* A field inside a card, where the card has a tint of its own: the field takes the
-      colour of the page and reads as cut into the card, so it needs no frame to say that
-      it can be typed into. The frame is then free to say what it alone can say - which
-      field is being edited.
-
-      Only inside a card. A field on the page is the same colour as the page, so there it
-      is the frame that makes it a field at all. */
+   /** A field of the form, as opposed to a cell of the table. A marker: the frame of a
+       field comes from not being a cell - see the background below. */
    property bool filled: false
 
    // True while the field is the one the keyboard or the pointer is on. "selected" is the
@@ -54,19 +47,33 @@ TextField {
    selectionColor : Stylesheet.selectionColor
    selectedTextColor: Stylesheet.selectedTextColor
 
-   background: Rectangle {
-      color: borderless ? "transparent" :
-                 textField.cellMode ? (textField.pointedAt ? Stylesheet.baseColor
-                                                           : textField.cellBackground)
-                                    : Stylesheet.baseColor
+   /* Tabular figures: every digit on the same advance, so a column of amounts lines up on
+      its decimal point and a figure does not change width while it is typed. */
+   font.features: { "tnum": 1 }
 
+   background: Rectangle {
+      /* A cell carries the colour of its row whether or not it can be written in:
+         "borderless" is about the frame, not about painting nothing at all. */
+      color: textField.cellMode ? (textField.pointedAt ? Stylesheet.baseColor
+                                                       : textField.cellBackground)
+                                : borderless ? "transparent"
+                                             : Stylesheet.baseColor
+
+      /* A field of the form carries its frame at rest - that is what says something can be
+         typed there - and as faintly as a line can be and still be found, since twenty of them
+         made the form heavier than the table beside it. */
       border.color: textField.edited ? Stylesheet.accentColor :
                         borderless ? "transparent" :
-                            (textField.cellMode || textField.filled) ?
+                            textField.cellMode ?
                                 (textField.hovered ? Stylesheet.borderColor : "transparent") :
-                                Stylesheet.borderColor
+                                (textField.hovered ? Stylesheet.fieldBorderHoverColor
+                                                   : Stylesheet.fieldBorderColor)
       border.width: textField.activeFocus || textField.selected ? 2 : 1
-      radius: Stylesheet.cornerRadiusSmall
+
+      /* Square at rest, so the colour of a row runs unbroken from one cell into the next;
+         rounded, a tinted row came out as eleven separate lozenges. The corners come back
+         when the cell itself is what is being drawn. */
+      radius: textField.cellMode && !textField.pointedAt ? 0 : Stylesheet.cornerRadiusSmall
 
       Behavior on border.color {
           ColorAnimation { duration: 120 }
@@ -110,16 +117,11 @@ TextField {
    }
 
    onTextEdited: function() {
-       /**
-         Questa segnale viene chiamato solamente se nella colonna della
-         quantità vengono inseriti almeno 2 caratteri, con un solo carattere
-         il segnale non viene chiamato, non sappiamo esattamente perchè, ma di conseguenza
-         il valore inserito non viene salvato nel modello dei dati e quindi la quantitâ
-         durante il ricacolo della fattura, risulta vuota.
-
-         Per ora la soluzione che stiamo testando e la forzatura dell'aggiornamento della veriabile "modified"
-         a true, nel segnale sopra "onEditingFinished", modifica da testare.
-*/
+       /** Questa segnale viene chiamato solamente se nella colonna della quantità vengono
+           inseriti almeno 2 caratteri, con un solo carattere il segnale non viene chiamato, non
+           sappiamo esattamente perchè, ma di conseguenza il valore inserito non viene salvato
+           nel modello dei dati e quindi la quantitâ durante il ricacolo della fattura, risulta
+           vuota. */
        //Banana.console.debug("onTextEdited");
        modified = true
    }
@@ -128,6 +130,18 @@ TextField {
        if (!focus) {
            modified = false
        }
+   }
+
+   /* A cell that is worked out rather than typed says so before it is tried: no caret
+      where the pointer lands, and an arrow instead of the writing cursor. It can still be
+      picked and copied. */
+   cursorVisible: !textField.readOnly && textField.activeFocus
+
+   /* Not cursorShape on the MouseArea below: it accepts no buttons unless there is a
+      context menu, and an area that accepts nothing is transparent to the mouse. */
+   HoverHandler {
+      enabled: textField.readOnly
+      cursorShape: Qt.ArrowCursor
    }
 
    MouseArea {
@@ -166,28 +180,20 @@ TextField {
       }
    }
 
-   Menu {
+   StyledMenu {
       id: baseContextMenu
       focus: false
 
-      // On the desktop the style draws the menu from its palette, which stays light in dark
-      // mode: the dialog's own colours are handed to it, as for the menus in DlgInvoice.qml.
-      palette.window: Stylesheet.menuWindowColor
-      palette.windowText: Stylesheet.systemPalette.windowText
-      palette.base: Stylesheet.menuBaseColor
-      palette.text: Stylesheet.textColor
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Cut")
          enabled: !textField.readOnly && textField.selectedText.length > 0
          onClicked: textField.cut()
-         palette.text: enabled ? Stylesheet.textColor : "grey"
       }
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Copy")
          enabled: textField.readOnly || textField.selectedText.length > 0
-         palette.text: enabled ? Stylesheet.textColor : "grey"
          onClicked: {
             if (_copyAllOnCopy || textField.selectedText.length === 0) {
                textField.selectAll()
@@ -199,10 +205,9 @@ TextField {
          }
       }
 
-      MenuItem {
+      StyledMenuItem {
          text: qsTr("Paste")
          enabled: !textField.readOnly && textField.canPaste
-         palette.text: enabled ? Stylesheet.textColor : "grey"
          onClicked: textField.paste()
       }
    }

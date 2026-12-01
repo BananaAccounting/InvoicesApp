@@ -37,18 +37,11 @@ QtObject {
     property var docChange: null
 
     /* Which operation was added to the DocumentChange last: its kind and the row it was for.
-       Saving the same document twice - printing it, then saving it - must replace that
-       operation rather than add a second one, which for a new document would add its row to
-       the table twice. It is compared by row and not by a flag, because the dialog can now
-       walk from one document to another and save more than one of them: a flag said only
-       "something was added", and the second document's save then dropped the first
-       document's operation. */
+       Saving the same document twice must replace that operation rather than add a second one,
+       which for a new document would add its row twice. */
     property string docChangeLastOperationKey: ""
 
-    /* Tells one new document from the next. A document that is not a row of the table yet has
-       no row number to be known by - every one of them sits at the end of the table - so
-       without this the save of a second new document would be taken for the save of the
-       first one and would replace its operation. Bumped by beginNewDocument(). */
+    /* Tells one new document from the next. */
     property int newDocumentSerial: 0
 
     // Signals
@@ -143,14 +136,9 @@ QtObject {
         newDocumentSerial++
     }
 
-    /* Marks the open document for deletion. Like a save, this only writes an operation into
-       the DocumentChange: the row leaves the table when Banana applies it, once the dialog
-       is closed. Returns false when there is no row to delete, which is the case for a
-       document that has not been saved yet.
-
-       Any change still being held for this document is dropped: it would be written to a
-       row that is about to go, and the operations of a document are applied before the
-       deletions are. */
+    /* Marks the open document for deletion. Like a save this only writes an operation into
+       the DocumentChange: the row leaves the table when Banana applies it, as the dialog
+       closes. False when there is no row to delete - a document never saved. */
     function deleteDocument() {
         if (!docChange || !tabPos)
             return false
@@ -175,12 +163,9 @@ QtObject {
         return true
     }
 
-    /* Adds a row to the Contacts table, so that the address typed into a document can be
-       kept as a contact without leaving the dialog. The fields are built by
-       contactRowFieldsGet in contacts.js.
-
-       The key of the last operation is cleared afterwards: this row belongs to another
-       table and must never be the one a following save replaces. */
+    /* Adds a row to the Contacts table - the fields are built by contactRowFieldsGet. The
+       key of the last operation is cleared afterwards: this row belongs to another table
+       and must never be the one a following save replaces. */
     function addContact(fields) {
         if (!docChange || !fields)
             return false

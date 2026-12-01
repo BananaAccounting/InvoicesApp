@@ -16,10 +16,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-/**
- * The StyledKeyDescrComboBox use a model with the members 'key', 'value' and 'search'.
- * It lets filter the items in the list by the description or search members.
- */
+/** The StyledKeyDescrComboBox use a model with the members 'key', 'value' and 'search'. It lets
+    filter the items in the list by the description or search members. */
 StyledComboBox {
     id: control
 
@@ -55,6 +53,11 @@ StyledComboBox {
     property bool cellMode: false
     property color cellBackground: "transparent"
     property bool filled: false
+
+    /** What a cell shows while it holds nothing, through to the field inside: the name of
+        its column on the trailing "*" row, so a row that is not a row yet still says what
+        goes where now that the cells carry no frames. */
+    property alias placeholderText: textField.placeholderText
 
     readonly property bool edited: activeFocus || selected
     readonly property bool pointedAt: edited || hovered
@@ -107,9 +110,10 @@ StyledComboBox {
         // of the items table has to be marked here as well - see "selected" there.
         border.width: control.activeFocus || control.selected ? 2 : 1
         border.color: control.pointedAt ? Stylesheet.accentColor :
-                          (control.cellMode || control.filled) ? "transparent" :
-                              Stylesheet.borderColor
-        radius: Stylesheet.cornerRadiusSmall
+                          control.cellMode ? "transparent" :
+                              Stylesheet.fieldBorderColor
+        // Square at rest so the row runs unbroken - see StyledTextField.
+        radius: control.cellMode && !control.pointedAt ? 0 : Stylesheet.cornerRadiusSmall
 
         Behavior on border.color {
             ColorAnimation { duration: 120 }
@@ -224,24 +228,37 @@ StyledComboBox {
 
         text: listItemTextIncludesKey ? key + " " + descr : descr
         width: control.popup.listView.width
-        font.bold: currentKeyIndex === index
         highlighted: currentHighlightIndex === index
         hoverEnabled: true
 
+        /** The entry that is already the value of the field - see StyledComboBox, where the
+            two states and their two colours are explained. */
+        readonly property bool chosen: control.currentKeyIndex === index
+
+        implicitHeight: Stylesheet.popupItemHeight
+        leftPadding: Stylesheet.popupItemPadding
+        rightPadding: Stylesheet.popupItemPadding
+
+        // The pointer as well as the keyboard - see StyledComboBox.
         background: Rectangle {
-            color: itemDelegate.highlighted ? Stylesheet.accentColor :
-                       itemDelegate.hovered ? Stylesheet.hoverColor : "transparent"
+            color: itemDelegate.chosen ? Stylesheet.popupSelectedColor :
+                       (itemDelegate.highlighted || itemDelegate.hovered) ?
+                           Stylesheet.popupHoverColor : "transparent"
+            radius: Stylesheet.cornerRadiusSmall
         }
 
         contentItem: RowLayout {
-            spacing: 6 * Stylesheet.pixelScaleRatio
+            spacing: Stylesheet.spacingBase
 
             Text {
                 id: keyLabel
                 visible: listItemTextIncludesKey
                 text: itemDelegate.itemKey
                 font: itemDelegate.font
-                color: itemDelegate.highlighted ? Stylesheet.accentTextColor : Stylesheet.textColor
+                /* The number of the customer, the code of the item: what the entry is
+                   filed under rather than what it is. Quieter than the description beside
+                   it, which is what is being looked for. */
+                color: itemDelegate.chosen ? Stylesheet.accentColor : Stylesheet.mutedTextColor
                 verticalAlignment: Text.AlignVCenter
                 // Long keys keep their own width rather than being cut: it is the
                 // description that gives way when there isn't room for everything.
@@ -251,10 +268,19 @@ StyledComboBox {
             Text {
                 text: itemDelegate.itemDescr
                 font: itemDelegate.font
-                color: itemDelegate.highlighted ? Stylesheet.accentTextColor : Stylesheet.textColor
+                color: itemDelegate.chosen ? Stylesheet.accentColor : Stylesheet.textColor
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
+            }
+
+            StyledIcon {
+                visible: itemDelegate.chosen
+                name: "check"
+                size: Stylesheet.iconSizeSmall
+                color: Stylesheet.accentColor
+                Layout.alignment: Qt.AlignVCenter
             }
         }
 

@@ -64,6 +64,44 @@
   hold one: New, Copy, Delete, Print, Create invoice, Settings and Help, each with an icon
   and its name. The names give way to the icons alone on a narrower window, and on a narrow
   screen the commands stay in the ⋮ menu as before.
+* [Enhancement] The corners of the fields are rounder: at three points the corner read as a
+  mistake in a square rather than as a curve.
+* [Enhancement] The page of the dialog carries the shade and the panels on it are the clear
+  surface, instead of the other way round: a filled area is seen before what is written
+  inside it, so grey panels were read before the document was. The three main panels carry
+  an icon in front of their name, so a panel is found by its shape before its name is read.
+* [Enhancement] The main button of a dialog is the colour of the text with the page's
+  colour written on it - black on white, white on black in a dark theme - instead of the
+  accent. The accent is now only what can be clicked.
+* [Enhancement] The commands of the document sit on the same line as the title of the
+  dialog, as icons, on the trailing edge: go to document, New, Copy, Delete and Print.
+  Create invoice, Settings and Help are in the ⋮ menu, where they have a name. The arrows
+  that walk through the documents keep the leading edge, drawn as quietly as they are
+  always there. The bar takes the colour of the page and has no rule under it: a bar is a
+  bar because of what is in it, not because it is painted as a strip.
+* [Enhancement] Beside the name of an invoice the dialog says where it stands with the
+  customer: paid, overdue by so many days, or due in so many. Three tones and no red, since
+  an invoice past its date is a situation to follow and not a fault: amber once the due date
+  has gone by, green for one that has been paid, quiet grey for one that is simply not due
+  yet, which is where most open invoices are. The due date is read from the document, so it follows the field while it is
+  changed, and the payment date from the InvoiceDatePayment column of the row; estimates
+  and tables without that column say nothing. What is waiting to be saved is said on a mark
+  of its own beside it, since the two can be true at once.
+* [Enhancement] The total of the document is in the bar at the bottom, beside Save, and is
+  no longer accent coloured: the blue of this dialog means that something can be clicked,
+  and a total is read.
+* [Enhancement] The totals hang under the trailing end of the items table instead of
+  sitting in a panel of their own, as they do on the printed page.
+* [Enhancement] The end text and the internal notes are two lines of one panel instead of
+  two panels, each folded when it is empty and opening by itself when it holds something.
+* [Enhancement] The figures of the dialog are set in tabular numerals, so a column of
+  amounts lines up on its decimal point and a figure does not change width while it is
+  typed.
+* [Enhancement] The heading of the items table is as quiet as the label that names a field,
+  and the line that closed every heading cell is gone: the table is read down its columns.
+* [Enhancement] The prefix of the address ("Dear Sir") moved into More customer fields,
+  which opens by itself on a document that has one. It was a box the width of the panel,
+  standing empty above the name on nearly every document.
 * [Fix] Saving two different documents without closing the dialog no longer discards the
   operation of the first one.
 

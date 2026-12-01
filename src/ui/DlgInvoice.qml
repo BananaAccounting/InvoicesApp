@@ -23,20 +23,9 @@ import "./components"
 import "../base/invoice.js" as InvoiceJs
 import "../base/invoicesopen.js" as InvoicesOpenJs
 
-/*
-   The window of one estimate or invoice.
-
-   It is built as a single page with a bar above it and a bar below it:
-
-   - the bar above says which document is open, how far along the table it is, and what it
-     totals, and holds the arrows that walk through the documents of the table plus the menu
-     of the commands that are not Save and Close;
-   - the page itself is the form, WdgInvoice, which is the only page the user normally sees.
-     Settings, and the pages that exist only in the internal build, are reached from that
-     menu and replace the form until they are left again;
-   - the bar below holds Save and Close, and nothing else: the two things one always wants
-     to find in the same place.
-*/
+/* The window of one estimate or invoice: a single page with a bar above and a bar below. The
+   bar above says which document is open and holds the arrows that walk the table plus the menu
+   of the commands that are not Save and Close. */
 Item {
     id: window
 
@@ -87,13 +76,9 @@ Item {
                                             invoice.json.document_info ?
                                                 getDocumentName().trim() : qsTr("Document")
 
-    /* The line under the title: what state the document is in, and where it sits in the
-       table. Both are easy to miss in a window title, and there is no window title at all
-       on a phone.
-
-       The state is a word on a coloured ground rather than more grey text: a document with
-       changes that are not saved is the one thing in this window worth catching the eye,
-       and it read as just another line of the same grey as everything around it. */
+    /* What state the document is in, and where it sits in the table: both are easy to miss
+       in a window title, and on a phone there is none. A word on a coloured ground rather
+       than more grey text, which is what an unsaved document used to be. */
     readonly property string documentState: {
         if (invoice.isReadOnly)
             return qsTr("Read only")
@@ -105,12 +90,81 @@ Item {
     // Amber while there is something to save, plain grey for a document that is only shown.
     readonly property bool documentStateIsWarning: !invoice.isReadOnly
 
+    /* How the open invoice stands against its due date: the same reading as the list of the
+       magnifier, said about the document on screen. */
+    readonly property string paymentState: {
+        if (!invoice.signalInvoiceChanged || !canTellPaidState || invoice.isNewDocument)
+            return ""
+        if (!invoice.json || !invoice.json.payment_info)
+            return ""
+
+        let table = getNavTable()
+        if (!table || navRowNr < 0)
+            return ""
+
+        if (table.value(navRowNr, "InvoiceDatePayment"))
+            return qsTr("Paid")
+
+        let dueDate = invoice.json.payment_info.due_date
+        if (!dueDate)
+            return ""
+        dueDate = dueDate.split("T")[0]
+
+        let daysLate = Math.max(0, InvoicesOpenJs.invoicesOpenDaysBetween(
+                                    dueDate, InvoicesOpenJs.invoicesOpenToday()))
+        return InvoicesOpenJs.invoicesOpenStateText({ 'dueDate': dueDate,
+                                                      'daysLate': daysLate })
+    }
+
+    /* Which tone the payment state is drawn in - see StatePill. Red only once the date has
+       gone by: a document not due yet is the ordinary case, and a mark of attention on the
+       ordinary case stops meaning anything. */
+    readonly property string paymentStateTone: {
+        if (!invoice.signalInvoiceChanged || !canTellPaidState || invoice.isNewDocument)
+            return "neutral"
+        if (!invoice.json || !invoice.json.payment_info)
+            return "neutral"
+
+        let table = getNavTable()
+        if (!table || navRowNr < 0)
+            return "neutral"
+        if (table.value(navRowNr, "InvoiceDatePayment"))
+            return "positive"
+
+        let dueDate = invoice.json.payment_info.due_date
+        if (!dueDate)
+            return "neutral"
+        return InvoicesOpenJs.invoicesOpenDaysBetween(
+                   dueDate.split("T")[0], InvoicesOpenJs.invoicesOpenToday()) > 0 ?
+                       "negative" : "neutral"
+    }
+
     // The total belongs beside the title on a wide window and on its own line on a narrow
     // one, where the row cannot hold both.
     readonly property bool compactHeader: wdgInvoice.compactLayout
 
+    /* When the commands of the document belong in the ⋮ menu: on the document, and only while
+       the bar has no room to show them itself. */
+    readonly property bool documentCommandsInMenu: currentPage === page_invoice && compactHeader
+
+    /* "Create invoice" is in the menu at every width, unlike the commands above, because
+       its icon cannot be told from the one for New invoice - see the bar. Named here
+       because the separator under it has to know whether anything is there to separate. */
+    readonly property bool createInvoiceInMenu: currentPage === page_invoice
+                                                && invoice.isEstimate() && !invoice.isNewDocument
+
     Keys.onEscapePressed: function(event) {
         focus = true
+
+        /* On a page other than the document, Escape leaves that page and not the window.
+           It used to close the window from anywhere - taking an unfinished document with
+           it, or asking about changes to a document not even on screen. */
+        if (currentPage !== page_invoice) {
+            currentPage = page_invoice
+            event.accepted = true
+            return
+        }
+
         if (invoice.isModified) {
             cancelConfirmDialog.open()
             event.accepted = true
@@ -260,10 +314,7 @@ Item {
     // the window is opened on it, and a document that is saved on the way out adds its own
     // operation to the same DocumentChange, which Banana applies once the window is closed.
 
-    /* The documents saved while this window was open, by the row they belong to. The table
-       itself is only written once the window closes, so a row that has already been saved
-       still holds its previous content: coming back to it would show the old figures and
-       quietly undo the editing. What was saved is kept here and shown instead. */
+    /* The documents saved while this window was open, by the row they belong to. */
     property var savedDocuments: ({})
 
     /* The rows marked for deletion while this window was open, by row. They are still rows
@@ -275,10 +326,7 @@ Item {
        out again: deletedRows is a plain object and notifies nothing on its own. */
     property int signalDeletedRowsChanged: 1
 
-    /* Bumped whenever the row the window stands on changes. The position is handed over
-       after the document is, and a tabPos notifies nothing when one of its own fields is
-       written, so without this counter the arrows would be reading the position the window
-       was opened with - or none at all. */
+    /* Bumped whenever the row the window stands on changes. */
     property int signalPositionChanged: 1
 
     readonly property int navRowCount: signalPositionChanged && invoice.signalInvoiceChanged ?
@@ -402,7 +450,10 @@ Item {
         wdgInvoice.updateView()
         updateTitle()
 
-        wdgInvoice.notify(invoice.isEstimate() ? qsTr("New estimate") : qsTr("New invoice"))
+        // News rather than a result: the title and the empty fields say it too, so it goes
+        // sooner and carries the quieter mark - see NotificationPopUp.kind.
+        wdgInvoice.notify(invoice.isEstimate() ? qsTr("New estimate") : qsTr("New invoice"),
+                          "info")
     }
 
     /** Marks the open document for deletion and moves on to the one beside it. The row
@@ -441,17 +492,7 @@ Item {
         wdgInvoice.notify(invoice.isEstimate() ? qsTr("Estimate deleted") : qsTr("Invoice deleted"))
     }
 
-    /* The documents of the table, for the list that goes straight to one of them.
-       Built from the columns of the row - RowId, InvoiceDate, InvoiceAddress,
-       InvoiceTotalAmount - and not from the document each row carries: those columns are
-       written on every save (see invoiceChangedFieldsGet) and hold exactly what the list
-       shows, so a table of several hundred rows is read without opening a single one of
-       them. Read once, when the list is opened: the table does not change while this
-       window is open, since the operations are applied as it closes.
-
-       Two corrections, the same two the arrows need: a row marked for deletion is left out,
-       and a row saved in this session is read from what was saved rather than from the
-       column, which still holds what was there before. */
+    /* The documents of the table, for the list that goes straight to one of them. */
     function collectDocuments() {
         let table = getNavTable()
         if (!table)
@@ -516,10 +557,8 @@ Item {
         // estimate is never paid, and a file whose table has no payment date column cannot
         // say - in both cases the state is left empty and the filter is not offered.
         let paid = Boolean(entry.paymentDate)
-        /* Never called "state": a delegate of the list is an Item, and every Item already
-           has a property of that name - the one its state machine uses. A model role called
-           "state" is quietly ignored, the delegate reads Item.state instead, and the cell
-           stays empty for ever without a word of warning. */
+        /* Never called "state": a delegate of the list is an Item, and every Item already has
+           a property of that name - the one its state machine uses. */
         let paymentState = ""
         if (canTellPaidState && !paid) {
             let dueDate = entry.dueDate ? entry.dueDate.split("T")[0] : ""
@@ -675,9 +714,10 @@ Item {
     // Visual content
 
     Rectangle {
-        // Window background
+        // The ground the form is laid on - see Stylesheet.pageColor. The panels on it and
+        // the bars above and below keep the clear colour.
         anchors.fill: parent
-        color: Stylesheet.baseColor
+        color: Stylesheet.pageColor
     }
 
     Rectangle { // The bar above the page
@@ -688,15 +728,10 @@ Item {
         anchors.top: parent.top
         implicitHeight: headerLayout.implicitHeight + 2 * Stylesheet.defaultMargin + safeAreaTop
         height: implicitHeight
-        color: Stylesheet.barColor
-
-        Rectangle { // Divides the bar from the page below it
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 1
-            color: Stylesheet.borderColor
-        }
+        /* The colour of the page, and no line under it. A bar is a bar because of what is
+           in it and where it is, not because it is drawn as a strip: painted apart and
+           ruled off, it read as a third surface above a window that already has two. */
+        color: Stylesheet.pageColor
 
         ColumnLayout {
             id: headerLayout
@@ -713,224 +748,214 @@ Item {
                 spacing: Stylesheet.spacingBase
 
                 StyledButton {
-                    // Back off a secondary page. It takes the place of the arrows, which
-                    // have nothing to walk through while Settings is open.
+                    /* Back off a secondary page, in the place of the arrows and drawn like
+                       them: a filled button here was heavier than the name of the page beside
+                       it. */
+                    id: backButton
+
+                    quiet: true
                     visible: window.currentPage !== window.page_invoice
-                    text: "‹  " + qsTr("Back")
+                    // The word is the button's own text, drawn by the content item below
+                    // beside the chevron; the default content item of a button draws the
+                    // text alone.
+                    text: qsTr("Back")
+                    Accessible.name: text
                     onClicked: window.currentPage = window.page_invoice
+
+                    contentItem: RowLayout {
+                        spacing: Stylesheet.spacingTight
+
+                        StyledIcon {
+                            name: "chevron-left"
+                            size: Stylesheet.iconSize
+                            color: Stylesheet.textColor
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        StyledLabel {
+                            text: backButton.text
+                            color: Stylesheet.textColor
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                    }
                 }
 
                 StyledButton {
+                    // Quiet: the arrows are always there, on every document, and a pair of
+                    // filled buttons beside the title weighed as much as the title.
                     id: previousButton
+                    quiet: true
                     visible: window.currentPage === window.page_invoice
                     enabled: window.canGoPrevious
-                    text: "‹"
                     Layout.minimumWidth: 40 * Stylesheet.pixelScaleRatio
                     Accessible.name: qsTr("Previous document")
+                    // Drawn as an arrow and nothing else: the one place in this bar where a
+                    // name is wanted and there is no room for one.
+                    toolTip: commandToolTip
+                    toolTipText: Accessible.name
+                    contentItem: StyledIcon {
+                        name: "chevron-left"
+                        size: Stylesheet.iconSize
+                        color: previousButton.enabled ? Stylesheet.textColor
+                                                      : Stylesheet.disabledColor
+                    }
                     onClicked: window.goToPreviousDocument()
                 }
 
                 StyledButton {
                     id: nextButton
+                    quiet: true
                     visible: window.currentPage === window.page_invoice
                     enabled: window.canGoNext
-                    text: "›"
                     Layout.minimumWidth: 40 * Stylesheet.pixelScaleRatio
                     Accessible.name: qsTr("Next document")
-                    onClicked: window.goToNextDocument()
-                }
-
-                StyledButton {
-                    // Straight to one document instead of walking to it: the arrows step,
-                    // this jumps. Beside them, because it is the same business.
-                    id: goToButton
-                    visible: window.currentPage === window.page_invoice
-                    enabled: window.navRowCount > 0
-                    Layout.minimumWidth: 40 * Stylesheet.pixelScaleRatio
-                    Accessible.name: qsTr("Go to document")
+                    toolTip: commandToolTip
+                    toolTipText: Accessible.name
                     contentItem: StyledIcon {
-                        name: "search"
-                        color: goToButton.enabled ? Stylesheet.textColor
-                                                  : Stylesheet.mutedTextColor
+                        name: "chevron-right"
+                        size: Stylesheet.iconSize
+                        color: nextButton.enabled ? Stylesheet.textColor
+                                                  : Stylesheet.disabledColor
                     }
-                    onClicked: window.openGoToDocument()
+                    onClicked: window.goToNextDocument()
                 }
 
                 ColumnLayout { // Which document, and what state it is in
                     Layout.fillWidth: true
                     spacing: 0
 
-                    StyledLabel {
-                        Layout.fillWidth: true
-                        // The name of the open document: the title of the window, so full
-                        // strength and the largest thing in the bar after the total.
-                        color: Stylesheet.textColor
-                        font: Stylesheet.documentTitleFont
-                        elide: Text.ElideRight
-                        text: window.currentPageTitle
-                    }
+                    Flow { // The name of the document, and how it stands
+                        /* A Flow and not a row: a row keeps everything on one line whatever it
+                           costs, and the two marks carry their full width and cannot give it
+                           up - on a narrow window they pushed the bar wider than the window. */
+                        id: titleFlow
 
-                    RowLayout { // How the document stands, and where it sits in the table
                         Layout.fillWidth: true
-                        visible: window.currentPage === window.page_invoice
                         spacing: Stylesheet.spacingBase
 
-                        Rectangle { // The state, on a ground of its own
-                            visible: window.documentState.length > 0
-                            implicitWidth: stateLabel.implicitWidth + 2 * Stylesheet.spacingBase
-                            implicitHeight: stateLabel.implicitHeight + Stylesheet.spacingTight
-                            radius: height / 2
-                            color: window.documentStateIsWarning ? Stylesheet.warningSurfaceColor
-                                                                 : Stylesheet.hoverColor
-
-                            StyledLabel {
-                                id: stateLabel
-                                anchors.centerIn: parent
-                                text: window.documentState
-                                color: window.documentStateIsWarning ? Stylesheet.warningColor
-                                                                     : Stylesheet.mutedTextColor
-                            }
-                        }
-
                         StyledLabel {
-                            Layout.fillWidth: true
-                            visible: text.length > 0
+                            // The name of the open document: the title of the window, so
+                            // full strength and the largest thing in the bar.
+                            // Never wider than the line it is on, or a long name would push
+                            // the bar open on its own.
+                            width: Math.min(implicitWidth, titleFlow.width)
+                            color: Stylesheet.textColor
+                            font: Stylesheet.documentTitleFont
                             elide: Text.ElideRight
-                            text: window.navPositionText
+                            text: window.currentPageTitle
                         }
+
+                        /* Two marks, because they say two different things and both can be
+                           true at once: what is waiting to be written to the file, and where
+                           the document stands with the customer. */
+
+                        StatePill {
+                            visible: window.currentPage === window.page_invoice
+                                     && window.documentState.length > 0
+                            text: window.documentState
+                            tone: window.documentStateIsWarning ? "warning" : "neutral"
+                        }
+
+                        StatePill {
+                            visible: window.currentPage === window.page_invoice
+                                     && window.paymentState.length > 0
+                            text: window.paymentState
+                            tone: window.paymentStateTone
+                        }
+                    }
+
+                    StyledLabel { // Where the document sits in the table
+                        Layout.fillWidth: true
+                        visible: window.currentPage === window.page_invoice
+                                 && text.length > 0
+                        elide: Text.ElideRight
+                        text: window.navPositionText
                     }
                 }
 
-                StyledLabel {
-                    // What the document comes to. Never shortened: when the row is too
-                    // narrow the total moves to the line below instead.
-                    visible: window.currentPage === window.page_invoice && !window.compactHeader
-                    Layout.minimumWidth: implicitWidth
-                    font: Stylesheet.totalFont
-                    color: Stylesheet.accentColor
-                    text: wdgInvoice.invoiceTotalText
-                }
+                RowLayout { // The commands, and the menu of what did not fit among them
+                    /* One group with nothing between its parts, so the ⋮ sits against the last
+                       icon instead of a space away from it. */
+                    spacing: 0
 
-                StyledButton {
-                    /* What the bars do not hold. On a narrow screen that is every command,
-                       since there is no toolbar there; on the desktop only the pages of the
-                       internal build, so for everyone else the button is not there at all. */
-                    id: menuButton
-                    visible: window.compactHeader || appSettings.isInternalVersion()
-                    text: "⋮"
-                    Layout.minimumWidth: 40 * Stylesheet.pixelScaleRatio
-                    Accessible.name: qsTr("More commands")
-                    onClicked: commandsMenu.popup(menuButton, 0, menuButton.height)
-                }
-            }
+                    RowLayout { // The commands of the document
+                        /* On the same line as the title: two bars above the form meant the
+                           document began a third of the way down the window. Icons without
+                           their names, which is what one line has room for; the name is in the
+                           tooltip. */
+                        id: toolBar
 
-            StyledLabel {
-                // The total on its own line, where the row above cannot hold it as well.
-                visible: window.currentPage === window.page_invoice && window.compactHeader
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignRight
-                font: Stylesheet.totalFont
-                color: Stylesheet.accentColor
-                text: wdgInvoice.invoiceTotalText
-            }
+                        visible: window.currentPage === window.page_invoice && !window.compactHeader
+                        spacing: 0
 
-            RowLayout { // The toolbar
-                /* The commands of the document, out in the open where they can be seen,
-                   instead of behind the ⋮ menu that held all of them. Only where there is
-                   room for them: on a narrow screen the menu is still the whole of it, and
-                   a row of buttons would have pushed the form off the bottom of the screen.
+                        StyledToolButton {
+                            // Straight to one document instead of walking to it: the arrows
+                            // step, this jumps. With the commands rather than with the arrows,
+                            // because it opens something, which is what the others do too.
+                            iconName: "search"
+                            text: qsTr("Go to document")
+                            showLabel: false
+                            toolTip: commandToolTip
+                            enabled: window.navRowCount > 0
+                            Accessible.name: text
+                            onClicked: window.openGoToDocument()
+                        }
 
-                   What is left in the menu is what does not earn a place here: the help,
-                   and the pages that only the internal build shows. */
-                id: toolBar
+                        StyledToolButton {
+                            iconName: "new"
+                            text: invoice.isEstimate() ? qsTr("New estimate") : qsTr("New invoice")
+                            showLabel: false
+                            toolTip: commandToolTip
+                            enabled: !invoice.isReadOnly
+                            Accessible.name: text
+                            onClicked: window.newDocument()
+                        }
 
-                visible: window.currentPage === window.page_invoice && !window.compactHeader
-                Layout.fillWidth: true
-                Layout.topMargin: Stylesheet.spacingTight
-                spacing: 0
+                        StyledToolButton {
+                            /* "Duplicate" and not "Copy": the same window calls the
+                               clipboard's Copy by that name in the menu of every field, and
+                               both came out as "Copia" in Italian. */
+                            iconName: "copy"
+                            text: qsTr("Duplicate")
+                            showLabel: false
+                            toolTip: commandToolTip
+                            enabled: !invoice.isNewDocument
+                            Accessible.name: text
+                            onClicked: wdgInvoice.duplicateInvoice()
+                        }
 
-                /* True when the names of the commands no longer fit beside their icons and
-                   the icons have to stand on their own. Measured on the room the bar has,
-                   not guessed from the width of the window.
+                        StyledToolButton {
+                            iconName: "delete"
+                            text: invoice.isEstimate() ? qsTr("Delete estimate") : qsTr("Delete invoice")
+                            showLabel: false
+                            toolTip: commandToolTip
+                            enabled: window.canDelete
+                            Accessible.name: text
+                            onClicked: deleteConfirmDialog.visible = true
+                        }
 
-                   The threshold is what the seven names come to in a long language, which
-                   is what has to fit: it cannot be measured, because the width the bar asks
-                   for is itself decided by this - the labels would then turn each other on
-                   and off for ever. */
-                readonly property bool iconsOnly: width > 0 && width < 860 * Stylesheet.pixelScaleRatio
+                        StyledToolButton {
+                            iconName: "print"
+                            text: qsTr("Print")
+                            showLabel: false
+                            toolTip: commandToolTip
+                            Accessible.name: text
+                            onClicked: wdgInvoice.printInvoice()
+                        }
+                    }
 
-                StyledToolButton {
-                    iconName: "new"
-                    text: invoice.isEstimate() ? qsTr("New estimate") : qsTr("New invoice")
-                    showLabel: !toolBar.iconsOnly
-                    enabled: !invoice.isReadOnly
-                    Accessible.name: text
-                    onClicked: window.newDocument()
-                }
-
-                StyledToolButton {
-                    iconName: "copy"
-                    text: qsTr("Copy")
-                    showLabel: !toolBar.iconsOnly
-                    enabled: !invoice.isNewDocument
-                    Accessible.name: text
-                    onClicked: wdgInvoice.duplicateInvoice()
-                }
-
-                StyledToolButton {
-                    iconName: "delete"
-                    text: invoice.isEstimate() ? qsTr("Delete estimate") : qsTr("Delete invoice")
-                    showLabel: !toolBar.iconsOnly
-                    enabled: window.canDelete
-                    Accessible.name: text
-                    onClicked: deleteConfirmDialog.visible = true
-                }
-
-                ToolBarSeparator {}
-
-                StyledToolButton {
-                    iconName: "print"
-                    text: qsTr("Print")
-                    showLabel: !toolBar.iconsOnly
-                    Accessible.name: text
-                    onClicked: wdgInvoice.printInvoice()
-                }
-
-                StyledToolButton {
-                    // Only an estimate becomes an invoice, so on an invoice this command
-                    // gives up its room rather than sitting there greyed out.
-                    iconName: "convert"
-                    text: qsTr("Create invoice")
-                    showLabel: !toolBar.iconsOnly
-                    visible: invoice.isEstimate() && !invoice.isNewDocument
-                    Accessible.name: text
-                    onClicked: wdgInvoice.createInvoiceFromEstimate()
-                }
-
-                ToolBarSeparator {}
-
-                StyledToolButton {
-                    iconName: "settings"
-                    text: qsTr("Settings")
-                    showLabel: !toolBar.iconsOnly
-                    Accessible.name: text
-                    onClicked: window.currentPage = window.page_settings
-                }
-
-                Item {
-                    // Holds the commands to the leading edge, whatever width the window
-                    // has, and pushes the help to the far end.
-                    Layout.fillWidth: true
-                }
-
-                StyledToolButton {
-                    // On its own at the trailing end: it is about the dialog, not about the
-                    // document the other commands act on.
-                    iconName: "help"
-                    text: qsTr("Help")
-                    showLabel: !toolBar.iconsOnly
-                    Accessible.name: text
-                    onClicked: showHelp()
+                    StyledToolButton {
+                        /* What the bar does not hold: Create invoice, the settings and the
+                           help on every screen, and the commands of the document where the bar
+                           has no room for them. */
+                        id: menuButton
+                        iconName: "more"
+                        text: qsTr("More commands")
+                        showLabel: false
+                        toolTip: commandToolTip
+                        Accessible.name: text
+                        onClicked: commandsMenu.popup(menuButton, 0, menuButton.height)
+                    }
                 }
             }
         }
@@ -952,6 +977,7 @@ Item {
             id: wdgInvoice
             invoice: invoice
             appSettings: appSettings
+            toolTip: commandToolTip
         }
 
         WdgSettings {
@@ -1051,6 +1077,27 @@ Item {
 
         spacing: Stylesheet.defaultMargin
 
+        RowLayout {
+            /* What the document comes to, where the eye goes when the work is done, next to
+               the button pressed when it gets there. The word and the figure are set apart:
+               one string at one size made the label as loud as the figure. */
+            visible: window.currentPage === window.page_invoice
+            Layout.minimumWidth: implicitWidth
+            spacing: Stylesheet.spacingBase
+
+            StyledLabel {
+                Layout.alignment: Qt.AlignBaseline
+                text: wdgInvoice.invoiceTotalLabel
+            }
+
+            StyledLabel {
+                Layout.alignment: Qt.AlignBaseline
+                font: Stylesheet.grandTotalFont
+                color: Stylesheet.textColor
+                text: wdgInvoice.invoiceTotalAmountText
+            }
+        }
+
         Item {
             // Pushes the two buttons to the trailing edge, where they stay whatever the
             // width of the window.
@@ -1058,21 +1105,17 @@ Item {
         }
 
         StyledButton {
-            // Allowed to shrink below its label: a cell too narrow for a long translation
-            // would otherwise push the last column off the edge. The label elides instead.
+            /* Allowed to shrink below its label: a cell too narrow for a long translation
+               would push the last column off the edge. Only on the document. */
             Layout.minimumWidth: 0
             text: qsTr("Save")
             primary: true
-            visible: !invoice.isReadOnly
+            visible: !invoice.isReadOnly && window.currentPage === window.page_invoice
             enabled: invoice.isModified
             onClicked: {
-                /* Saves and stays open. It used to close the window as well, which made
-                   sense while the window served one document: now that the arrows walk
-                   through the table, saving one document and going on to the next is the
-                   ordinary thing to do, and closing got in the way of it.
-
-                   Nothing reaches the file yet either way - the operations are applied by
-                   Banana when the window is finally closed. */
+                /* Saves and stays open: now that the arrows walk the table, saving one
+                   document and going on to the next is the ordinary thing to do. Nothing
+                   reaches the file either way until the window closes. */
                 // Acquire focus, if a text field is in edit mode it will commit changes
                 focus = true
                 if (!invoice.isReadOnly && invoice.isModified) {
@@ -1086,8 +1129,9 @@ Item {
         }
 
         StyledButton {
-            // Allowed to shrink below its label - see the button above.
+            // Allowed to shrink below its label, and only on the document - see above.
             Layout.minimumWidth: 0
+            visible: window.currentPage === window.page_invoice
             text: invoice.isModified && !invoice.isReadOnly ? qsTr("Cancel") : qsTr("Close")
             onClicked: {
                 // Acquire focus, if a text field is in edit mode it will commit changes
@@ -1102,134 +1146,154 @@ Item {
     }
 
 
-    /* Divides the toolbar into the groups a command belongs to: what makes or unmakes a
-       document, what sends it out, and the settings. */
-    component ToolBarSeparator: Rectangle {
-        Layout.preferredWidth: 1
-        Layout.preferredHeight: 18 * Stylesheet.pixelScaleRatio
-        Layout.leftMargin: Stylesheet.spacingBase
-        Layout.rightMargin: Stylesheet.spacingBase
-        Layout.alignment: Qt.AlignVCenter
-        color: Stylesheet.separatorColor
-    }
+    /* A word about the document, on a ground of its own, beside its name. */
+    component StatePill: Rectangle {
+        id: pill
 
-    /* An entry of this dialog's menus, drawn in the dialog's colours: the iOS style paints
-       menu backgrounds from images chosen by the application's colour scheme, which came out
-       dark grey with black text in light mode, and each desktop style reads its own palette
-       roles. The background needs an implicit size, or the menu appears not to open. */
-    component StyledMenuEntry: MenuItem {
-        id: entry
+        property alias text: pillLabel.text
 
-        palette.text: entry.down || entry.highlighted ? Stylesheet.accentTextColor : Stylesheet.textColor
-        palette.windowText: entry.palette.text
+        /** "warning", "negative", "positive", or anything else for the quiet one. A string
+            and not an enum: an inline component is not a type of its own everywhere, and an
+            enum declared in one cannot be named from outside it on every Qt this runs on. */
+        property string tone: "neutral"
 
-        // An invisible menu item still reserves its row, so it has to give up its height
-        // as well to disappear.
-        height: visible ? implicitHeight : 0
+        readonly property color toneColor:
+            tone === "warning" ? Stylesheet.warningColor :
+                tone === "negative" ? Stylesheet.negativeColor :
+                    tone === "positive" ? Stylesheet.positiveColor :
+                        Stylesheet.textColor
 
-        // The text is drawn here too, for the same reason as the background: the Material
-        // style, which Android uses, takes the colour of an entry from its own theme rather
-        // than from the palette, and that theme stayed light - black text on a dark menu.
-        contentItem: Text {
-            text: entry.text
-            font: entry.font
-            color: entry.down || entry.highlighted ? Stylesheet.accentTextColor :
-                       entry.enabled ? Stylesheet.textColor : Stylesheet.mutedTextColor
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-        }
+        readonly property color toneSurfaceColor:
+            tone === "warning" ? Stylesheet.warningSurfaceColor :
+                tone === "negative" ? Stylesheet.negativeSurfaceColor :
+                    tone === "positive" ? Stylesheet.positiveSurfaceColor :
+                        Stylesheet.hoverColor
 
-        background: Rectangle {
-            implicitWidth: 200 * Stylesheet.pixelScaleRatio
-            implicitHeight: 34 * Stylesheet.pixelScaleRatio
-            color: entry.down || entry.highlighted ? Stylesheet.accentColor : "transparent"
-            radius: Stylesheet.cornerRadiusSmall
+        implicitWidth: pillLabel.implicitWidth + 2 * Stylesheet.spacingBase
+        implicitHeight: pillLabel.implicitHeight + 2 * Stylesheet.spacingTight
+        radius: height / 2
+        color: pill.toneSurfaceColor
+
+        StyledLabel {
+            id: pillLabel
+            anchors.centerIn: parent
+            /* A word in a capsule, small and bold, at full strength. The quiet tone used to be
+               written in muted grey on a grey ground: a mark meant to be read at a glance,
+               drawn at the lowest contrast in the window. */
+            font: Stylesheet.pillFont
+            color: pill.toneColor
         }
     }
 
-    Menu {
+    StyledMenu {
         // Everything the bars do not hold. Opening the menu takes the active focus, which
         // commits whatever field was being edited.
         id: commandsMenu
 
-        // A lighter shade in dark mode so the menu stands out from the dialog, the system
-        // colours in the light theme: see Stylesheet.menuWindowColor. The palette is still
-        // handed to the style for the parts it draws itself, such as a scroll indicator.
-        palette.window: Stylesheet.menuWindowColor
-        palette.windowText: Stylesheet.systemPalette.windowText
-        palette.base: Stylesheet.menuBaseColor
-        palette.text: Stylesheet.textColor
-        palette.highlight: Stylesheet.accentColor
-        palette.highlightedText: Stylesheet.accentTextColor
-
-        background: Rectangle {
-            implicitWidth: 220 * Stylesheet.pixelScaleRatio
-            implicitHeight: 40 * Stylesheet.pixelScaleRatio
-            color: Stylesheet.menuWindowColor
-            border.color: Stylesheet.borderColor
-            radius: Stylesheet.cornerRadius
-        }
-
         /* The commands of the toolbar, for the narrow screen that has no toolbar. On the
            desktop they are out in the open and would be in the menu twice. */
 
-        StyledMenuEntry {
+        StyledMenuItem {
+            /* Finding a document was the one command of the bar that was never copied in here. */
+            iconName: "search"
+            text: qsTr("Find document")
+            visible: window.documentCommandsInMenu
+            enabled: window.navRowCount > 0
+            onTriggered: window.openGoToDocument()
+        }
+
+        StyledMenuItem {
+            iconName: "new"
             text: invoice.isEstimate() ? qsTr("New estimate") : qsTr("New invoice")
-            visible: window.compactHeader && !invoice.isReadOnly
+            visible: window.documentCommandsInMenu && !invoice.isReadOnly
             onTriggered: window.newDocument()
         }
 
-        StyledMenuEntry {
-            text: invoice.isEstimate() ? qsTr("Delete estimate") : qsTr("Delete invoice")
-            visible: window.compactHeader && window.canDelete
-            onTriggered: deleteConfirmDialog.visible = true
-        }
-
-        StyledMenuEntry {
+        StyledMenuItem {
+            iconName: "print"
             text: qsTr("Print")
-            visible: window.compactHeader
+            visible: window.documentCommandsInMenu
             onTriggered: wdgInvoice.printInvoice()
         }
 
-        StyledMenuEntry {
+        StyledMenuItem {
+            // Here at every width: its icon would have to be told from the one for New
+            // invoice at a glance, and it cannot be.
+            iconName: "convert"
             text: qsTr("Create invoice")
-            visible: window.compactHeader && invoice.isEstimate() && !invoice.isNewDocument
+            visible: window.createInvoiceInMenu
             onTriggered: wdgInvoice.createInvoiceFromEstimate()
         }
 
-        StyledMenuEntry {
-            text: qsTr("Copy")
-            visible: window.compactHeader && !invoice.isNewDocument
+        StyledMenuItem {
+            // See the button of the same command in the bar above.
+            iconName: "copy"
+            text: qsTr("Duplicate")
+            visible: window.documentCommandsInMenu && !invoice.isNewDocument
             onTriggered: wdgInvoice.duplicateInvoice()
         }
 
-        StyledMenuEntry {
+        /* Deleting the document is last among the commands that act on it and under a rule
+           of its own: it is the one command in this menu that cannot be taken back, and it
+           used to sit second from the top, right where the pointer lands. */
+
+        StyledMenuSeparator {
+            visible: window.documentCommandsInMenu && window.canDelete
+        }
+
+        StyledMenuItem {
+            iconName: "delete"
+            text: invoice.isEstimate() ? qsTr("Delete estimate") : qsTr("Delete invoice")
+            destructive: true
+            visible: window.documentCommandsInMenu && window.canDelete
+            onTriggered: deleteConfirmDialog.visible = true
+        }
+
+        /* What follows is here on every screen: it is about the dialog and not about the
+           document, and the bar above has room only for what acts on the document. */
+
+        StyledMenuSeparator {
+            /* Only where there is something above to be separated from. On a wide window
+               the menu holds the two commands below and nothing else, and the rule came out
+               across the top of it - a line that divides one thing from nothing. */
+            visible: window.documentCommandsInMenu || window.createInvoiceInMenu
+        }
+
+        StyledMenuItem {
+            iconName: "settings"
             text: qsTr("Settings")
-            visible: window.compactHeader
+            /* Not while it is the page on screen. */
+            visible: window.currentPage !== window.page_settings
             onTriggered: window.currentPage = window.page_settings
         }
 
-        StyledMenuEntry {
+        StyledMenuItem {
+            iconName: "help"
             text: qsTr("Help")
-            visible: window.compactHeader
             onTriggered: showHelp()
         }
 
-        StyledMenuEntry {
+        StyledMenuItem {
             text: qsTr("Source")
+            // Not while it is the page on screen - see Settings above.
             visible: appSettings.isInternalVersion()
+                     && window.currentPage !== window.page_source
             onTriggered: window.currentPage = window.page_source
         }
 
-        StyledMenuEntry {
+        StyledMenuItem {
             text: qsTr("Development")
+            // Not while it is the page on screen - see Settings above.
             visible: appSettings.isInternalVersion()
+                     && window.currentPage !== window.page_development
             onTriggered: window.currentPage = window.page_development
         }
 
-        StyledMenuEntry {
+        StyledMenuItem {
             text: qsTr("Changelog")
+            // Not while it is the page on screen - see Settings above.
             visible: appSettings.isInternalVersion()
+                     && window.currentPage !== window.page_changelog
             onTriggered: window.currentPage = window.page_changelog
         }
     }
@@ -1237,18 +1301,11 @@ Item {
     SimpleMessageDialog { // Error message dialog
         id: errorMessageDialog
         visible: false
-        // Under the bar above on a wide window, centred on a narrow one where the top of the
-        // screen belongs to the notch.
-        topY: pageStackLayout.y
-        centered: wdgInvoice.compactLayout
     }
 
     SimpleMessageDialog { // Error message dialog
         id: jsonErrorMessageDialog
         visible: false
-        topY: pageStackLayout.y
-        centered: wdgInvoice.compactLayout
-        standardButtons: Dialog.Ok
         onAccepted: {
             window.currentPage = window.page_source
         }
@@ -1256,15 +1313,15 @@ Item {
 
     SimpleMessageDialog { // Confirm discard edit dialog
         id: cancelConfirmDialog
-        centered: wdgInvoice.compactLayout
-        // Capped like the component's own default: this one asks for less room, but not
-        // more than the window has.
-        width: Math.min(300 * Stylesheet.pixelScaleRatio,
-                        parent.width - 2 * Stylesheet.defaultMargin)
-        height: Math.min(120 * Stylesheet.pixelScaleRatio,
-                         parent.height - 2 * Stylesheet.defaultMargin)
-        text: qsTr("Discard changes?")
-        standardButtons: Dialog.Discard | Dialog.Cancel
+        /* "Discard changes?" said what the button did and not what would happen. What is
+           lost is named here, and the document it belongs to with it: the question is
+           asked while another document may well have been in mind. */
+        kind: "warning"
+        title: qsTr("Unsaved changes")
+        text: qsTr("The changes to %1 will be lost.").arg(window.documentTitle)
+        confirmText: ""
+        discardText: qsTr("Don't save")
+        cancelText: qsTr("Cancel")
         visible: false;
         onRejected: {
             cancelConfirmDialog.close()
@@ -1279,13 +1336,12 @@ Item {
            never decided here: saving writes an operation into the DocumentChange, and that
            is the user's to ask for. */
         id: navConfirmDialog
-        centered: wdgInvoice.compactLayout
-        width: Math.min(340 * Stylesheet.pixelScaleRatio,
-                        parent.width - 2 * Stylesheet.defaultMargin)
-        height: Math.min(140 * Stylesheet.pixelScaleRatio,
-                         parent.height - 2 * Stylesheet.defaultMargin)
-        text: qsTr("Save the changes before opening another document?")
-        standardButtons: Dialog.Save | Dialog.Discard | Dialog.Cancel
+        kind: "warning"
+        title: qsTr("Unsaved changes")
+        text: qsTr("The changes to %1 have not been saved.").arg(window.documentTitle)
+        confirmText: qsTr("Save")
+        discardText: qsTr("Don't save")
+        cancelText: qsTr("Cancel")
         visible: false
         onAccepted: {
             invoice.save()
@@ -1306,15 +1362,16 @@ Item {
 
     SimpleMessageDialog { // Confirm the deletion of the open document
         id: deleteConfirmDialog
-        centered: wdgInvoice.compactLayout
-        width: Math.min(340 * Stylesheet.pixelScaleRatio,
-                        parent.width - 2 * Stylesheet.defaultMargin)
-        height: Math.min(150 * Stylesheet.pixelScaleRatio,
-                         parent.height - 2 * Stylesheet.defaultMargin)
-        text: invoice.isEstimate() ?
-                  qsTr("Delete this estimate? It is removed from the table when the dialog is closed.") :
-                  qsTr("Delete this invoice? It is removed from the table when the dialog is closed.")
-        standardButtons: Dialog.Yes | Dialog.No
+        /* The one answer in this dialog that destroys something, so the one button drawn
+           in red - and named Delete rather than Yes, which says nothing about what it is
+           agreeing to. */
+        kind: "delete"
+        // No branch on the kind of document: the name already says which it is.
+        title: qsTr("Delete %1?").arg(window.documentTitle)
+        text: qsTr("It is removed from the table when this window is closed.")
+        confirmText: qsTr("Delete")
+        confirmDestructive: true
+        cancelText: qsTr("Cancel")
         visible: false
         onAccepted: {
             window.deleteDocument()
@@ -1327,8 +1384,13 @@ Item {
     DlgGoToDocument {
         id: goToDocumentDialog
         visible: false
-        centered: wdgInvoice.compactLayout
         topY: pageStackLayout.y
+        // Near the top on a wide window, in the middle on a narrow one - this is a list to
+        // read, not a question to answer, so it is not centred like the confirmations.
+        centered: wdgInvoice.compactLayout
+        // Says what is being looked for, not what the dialog is: "Find document" names a
+        // mechanism, and whoever opens this is looking for an invoice.
+        title: invoice.isEstimate() ? qsTr("Find estimate") : qsTr("Find invoice")
 
         onDocumentChosen: function(rowNr) {
             // Through the same door the arrows use, so that unsaved changes are asked
@@ -1339,5 +1401,15 @@ Item {
 
     DlgPixelMetrics {
         id: pixelMetricsDialog
+    }
+
+    StyledToolTip {
+        /* The names of the commands in the bar. Declared last and given a z of its own, so
+           the bubble is painted over the form: it is a layer over the whole window, not a
+           thing in the bar. Not a popup - see the note at the top of StyledToolTip. */
+        id: commandToolTip
+
+        anchors.fill: parent
+        z: 100
     }
 }

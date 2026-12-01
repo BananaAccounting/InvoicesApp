@@ -18,22 +18,34 @@ import QtQuick.Layouts
 
 import "."
 
-/**
- * A titled panel that groups the fields belonging together: the customer, the document, the
- * totals. The children are declared directly inside it and are laid out in one column, so a
- * card is written the same way wherever it is used.
- *
- * With 'collapsible' the title opens and closes the card, and nothing below it is drawn while
- * it is closed. 'plain' drops the frame and the padding and makes the title a quiet
- * disclosure line: that is the form used for the secondary fields of a card, nested inside
- * the card itself, so the card has one prominent frame and not two.
- */
+/** A titled panel that groups the fields belonging together: the customer, the document, the
+    totals. The children are declared directly inside it and are laid out in one column, so a
+    card is written the same way wherever it is used. */
 Rectangle {
     id: card
 
     property string title: ""
     property bool collapsible: false
     property bool expanded: true
+
+    /** An icon in front of the title - see StyledIcon - so a panel is found by its shape
+        before its name is read. Empty on a nested group or a deliberately quiet panel. */
+    property string iconName: ""
+
+    /** A word about the panel that is not part of its name - "not printed", say. Beside the
+        title and quieter than it: inside the title, in brackets, it competed with the name
+        for the one glance the title gets. */
+    property string subtitle: ""
+
+    /** Something to do to the whole panel, at the far end of its title line: "Edit",
+        "Done". There because it acts on the panel and costs it no height. */
+    property string actionText: ""
+
+    /** A small drawing in front of that word - a pencil, a tick - see StyledIcon. The word
+        carries the meaning; this is what the eye finds first in a line of text. */
+    property string actionIconName: ""
+
+    signal actionTriggered()
 
     /** No frame, no padding, quiet title: a group nested inside another card. */
     property bool plain: false
@@ -44,16 +56,19 @@ Rectangle {
     /** Between the children of the card. Tight by default: they are fields of one group. */
     property alias contentSpacing: contentColumn.spacing
 
-    readonly property int cardPadding: plain ? 0 : 1.4 * Stylesheet.defaultMargin
-    readonly property int indicatorSize: 12 * Stylesheet.pixelScaleRatio
+    /** Between the title and what is under it. Twelve suits a column of fields; a table
+        wants less, so its column names read as one block with the title. */
+    property alias titleSpacing: layoutColumn.spacing
 
-    /* A card is a surface of its own, a shade away from the page, with a frame quiet enough
-       not to compete with the fields inside it. Drawn rather than outlined: a plain outline
-       on the colour of the page left the groups of the form hard to tell apart at a glance. */
-    color: plain ? "transparent" : Stylesheet.surfaceColor
+    readonly property int cardPadding: plain ? 0 : 1.4 * Stylesheet.defaultMargin
+    readonly property int indicatorSize: Stylesheet.iconSizeSmall
+
+    /* The card is the clear surface and the page carries the shade - see
+       Stylesheet.pageColor - with a faint edge, since the step from the page is small. */
+    color: plain ? "transparent" : Stylesheet.baseColor
     radius: plain ? 0 : 1.5 * Stylesheet.cornerRadius
     border.width: plain ? 0 : 1
-    border.color: Stylesheet.separatorColor
+    border.color: Stylesheet.surfaceBorderColor
 
     /* A fixed request rather than the width of the widest child: a label holding a whole
        sentence would otherwise decide how wide the card asks to be, and two cards side by
@@ -84,52 +99,123 @@ Rectangle {
                 spacing: Stylesheet.spacingBase
 
                 Item {
-                    // Leading indicator of a nested group, where it reads as a disclosure
-                    // triangle in front of its line.
-                    visible: card.collapsible && card.plain
+                    /* The disclosure mark, on the leading edge whatever kind of card it is:
+                       read before the name of the thing it opens. */
+                    visible: card.collapsible
                     implicitWidth: visible ? card.indicatorSize : 0
                     implicitHeight: card.indicatorSize
 
-                    StyledBranchIndicator {
-                        expanded: card.expanded
-                        color: Stylesheet.accentColor
+                    StyledIcon {
+                        anchors.centerIn: parent
+                        name: "chevron-right"
+                        size: Stylesheet.iconSizeSmall
+                        color: Stylesheet.labelColor
+                        rotation: card.expanded ? 90 : 0
+
+                        Behavior on rotation {
+                            NumberAnimation { duration: 120 }
+                        }
                     }
+                }
+
+                StyledIcon {
+                    // What the panel is about, in front of its name.
+                    visible: card.iconName.length > 0
+                    name: card.iconName
+                    color: Stylesheet.textColor
+                    size: Stylesheet.iconSize
+                    Layout.alignment: Qt.AlignVCenter
                 }
 
                 StyledLabel {
                     id: titleLabel
-                    Layout.fillWidth: true
+                    // Takes the room it needs when something follows it, all of it when
+                    // nothing does, so a long title still elides rather than pushing.
+                    Layout.fillWidth: card.subtitle.length === 0
+                                      && card.actionText.length === 0
+                    Layout.minimumWidth: 0
                     text: card.title
                     // A card's own title is a heading: full strength and bold. A nested
                     // group is a quiet line instead, like the label of a field.
-                    /* A nested group that opens and closes is a link, and its title is
-                       the whole of it: accent coloured, so that something which can be
-                       clicked does not read as inert text. The title of a card stays plain
-                       - there the triangle on the far side carries the affordance. */
-                    color: card.plain ? (card.collapsible ? Stylesheet.accentColor
+                    /* Written like the name of a group and not like a link: the chevron in
+                       front already says it can be clicked, and the accent is left to mean
+                       "this leads somewhere". */
+                    color: card.plain ? (card.collapsible ? Stylesheet.textColor
                                                           : Stylesheet.labelColor)
                                       : Stylesheet.textColor
                     font: card.plain ? Stylesheet.labelFont : Stylesheet.cardTitleFont
                     elide: Text.ElideRight
                 }
 
-                Item {
-                    // Trailing indicator of a card, on the edge opposite its title.
-                    visible: card.collapsible && !card.plain
-                    implicitWidth: visible ? card.indicatorSize : 0
-                    implicitHeight: card.indicatorSize
+                StyledLabel {
+                    visible: card.subtitle.length > 0
+                    Layout.minimumWidth: 0
+                    elide: Text.ElideRight
+                    text: card.subtitle
+                }
 
-                    StyledBranchIndicator {
-                        expanded: card.expanded
-                        color: Stylesheet.accentColor
+                Item {
+                    // Holds the title and what follows it to the leading edge.
+                    visible: card.subtitle.length > 0 || card.actionText.length > 0
+                    Layout.fillWidth: visible
+                }
+
+                Item {
+                    /* An Item holding a layout and a mouse area, rather than the layout
+                       itself: a mouse area declared inside a layout is laid out by it, and
+                       would take a column of the row instead of lying over it. */
+                    id: actionRow
+
+                    readonly property color contentColor: actionArea.containsMouse ?
+                                                              Stylesheet.accentColorHover
+                                                            : Stylesheet.accentColor
+
+                    visible: card.actionText.length > 0
+                    implicitWidth: actionContent.implicitWidth
+                    implicitHeight: actionContent.implicitHeight
+                    Layout.alignment: Qt.AlignVCenter
+
+                    RowLayout {
+                        id: actionContent
+
+                        anchors.fill: parent
+                        spacing: Stylesheet.spacingTight
+
+                        StyledIcon {
+                            visible: card.actionIconName.length > 0
+                            name: card.actionIconName
+                            size: Stylesheet.iconSizeSmall
+                            color: actionRow.contentColor
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        StyledLabel {
+                            id: actionLabel
+
+                            text: card.actionText
+                            color: actionRow.contentColor
+                            font: Stylesheet.scaledFont(1.0, Font.DemiBold)
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                    }
+
+                    MouseArea {
+                        // Over the word and the drawing both: the two are one command.
+                        id: actionArea
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: card.actionTriggered()
                     }
                 }
+
             }
 
             MouseArea {
-                // Declared last so it sits above the indicator's own mouse area: the whole
-                // line opens and closes the card, and the triangle cannot toggle itself
-                // separately and break the binding that keeps it in step.
+                // The whole line opens and closes the card. The chevron is a drawing with no
+                // mouse area of its own, so there is nothing here to sit above and nothing
+                // that can toggle itself out of step with the card.
                 anchors.fill: parent
                 enabled: card.collapsible
                 hoverEnabled: card.collapsible

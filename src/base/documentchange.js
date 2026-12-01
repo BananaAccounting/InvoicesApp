@@ -12,10 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/**
- * The class DocumentChange define some methods to simplify the construction
- * of a DocumentChange document.
- */
+/** The class DocumentChange define some methods to simplify the construction of a
+    DocumentChange document. */
 var DocumentChange = class DocumentChange {
 
     constructor() {
@@ -93,12 +91,9 @@ var DocumentChange = class DocumentChange {
         currentDoc.dataUnits.push(dataUnitTransactions);
     }
 
-    /**
-     * Marks a row of the table for deletion. The sequence is the row number the row has
-     * before any of these changes is applied, counted from 0 - the same numbering
-     * addOperationRowModify uses. Deleting does not renumber the rows that follow, so
-     * several deletions in one document each keep the number of their own row.
-     */
+    /** Marks a row for deletion. The sequence is the row number before any of these changes is
+        applied, counted from 0, as addOperationRowModify uses it. Deleting does not renumber
+        the rows that follow. */
     addOperationRowDelete(tableName, rowNr) {
         var row = {};
         row.operation = {};

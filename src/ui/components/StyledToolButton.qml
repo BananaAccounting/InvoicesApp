@@ -18,18 +18,8 @@ import QtQuick.Layouts
 
 import "."
 
-/**
- * A command of the toolbar: its icon and its name, side by side.
- *
- * The name is spelled out and not left to a tooltip, because this dialog has none - they
- * crashed the application as it closed and were taken out. An icon alone that is not
- * understood at first sight is never understood, and several of these commands are used
- * once a month: "Create invoice" and "New invoice" are a sentence apart, not a picture
- * apart. The label gives way only when the window is too narrow to hold it.
- *
- * Flat: a toolbar is a row of commands, not a row of boxes, so the frame appears under the
- * pointer instead of being painted all the time.
- */
+/** A command of the toolbar: its icon and its name, side by side. The name gives way only when
+    the window is too narrow, and falls back to a tooltip - see the toolTip property. */
 Button {
     id: button
 
@@ -39,7 +29,21 @@ Button {
     /** False leaves the icon on its own, where there is not enough room for the name. */
     property bool showLabel: true
 
-    readonly property color contentColor: !button.enabled ? Stylesheet.mutedTextColor
+    /** The window's StyledToolTip, or nothing. Passed in because a component cannot name
+        something declared in the window that uses it. */
+    property var toolTip: null
+
+    // Only where the name is not already beside the icon: a tooltip that repeats a label
+    // one centimetre away from it is noise.
+    onHoveredChanged: if (toolTip && !button.showLabel) toolTip.request(button, button.text)
+    // Not onClicked: a handler written here would be replaced by the one every instance of
+    // this button declares for itself, and the command would stop working.
+    onPressedChanged: if (toolTip && pressed) toolTip.dismiss()
+    onEnabledChanged: if (toolTip && !enabled) toolTip.request(button, button.text)
+
+    // A command that is off is drawn lighter than secondary text, not the same as it - see
+    // Stylesheet.disabledColor.
+    readonly property color contentColor: !button.enabled ? Stylesheet.disabledColor
                                                           : Stylesheet.textColor
 
     leftPadding: Stylesheet.spacingBase

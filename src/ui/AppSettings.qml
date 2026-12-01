@@ -54,12 +54,6 @@ QtObject {
         modified = false
     }
 
-    function clearSettings() {
-        data = Settings.getDefaultSettings()
-        modified = true
-        fieldsVisibilityChanged()
-    }
-
     function loadSettings() {
         data = Settings.getSettings()
         modified = true

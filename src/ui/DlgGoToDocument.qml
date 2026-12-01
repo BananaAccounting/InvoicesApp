@@ -20,14 +20,8 @@ import "./components"
 
 import "../base/utils.js" as Utils
 
-/**
- * Goes straight to one document of the table, instead of walking to it with the arrows.
- *
- * The list is handed in by whoever opens this - see DlgInvoice.collectDocuments(), which
- * reads it from the columns of the table rather than from the documents themselves. Here
- * there is only the choosing: type to narrow the list, the arrows to move through it,
- * Return to open, Escape to leave it alone.
- */
+/** Finds one document of the table and opens it, instead of walking to it with the arrows. The
+    list is handed in by whoever opens this - see DlgInvoice.collectDocuments(). */
 Dialog {
     id: dialog
 
@@ -48,24 +42,47 @@ Dialog {
     property bool centered: false
     property real topY: 0
 
+    /* The widths of the columns, in one place: the heading row and the rows under it read
+       them both, and a table whose heading has drifted from its body by three points is
+       worse than one with no heading at all. The customer takes whatever is left. */
+    readonly property real columnNumberWidth: 56 * Stylesheet.pixelScaleRatio
+    readonly property real columnDateWidth: 86 * Stylesheet.pixelScaleRatio
+    readonly property real columnStateWidth: 110 * Stylesheet.pixelScaleRatio
+    readonly property real columnAmountWidth: 100 * Stylesheet.pixelScaleRatio
+
+    /* Five columns need about four hundred points before the customer has anywhere to go.
+       Below that a row is folded into two lines - nothing is dropped, since every column is a
+       way of recognising the document you are looking for. */
+    readonly property bool narrow: width < 520 * Stylesheet.pixelScaleRatio
+
+    /** Inside the edge of the card, and the same amount on all four sides. */
+    readonly property real rowHeight: narrow ? 58 * Stylesheet.pixelScaleRatio
+                                             : 40 * Stylesheet.pixelScaleRatio
+
     signal documentChosen(int rowNr)
 
     x: Math.max(Stylesheet.defaultMargin, (parent.width - width) / 2)
     y: centered ? Math.max(Stylesheet.defaultMargin, (parent.height - height) / 2) : topY
 
-    width: Math.min(560 * Stylesheet.pixelScaleRatio,
+    width: Math.min(720 * Stylesheet.pixelScaleRatio,
                     parent.width - 2 * Stylesheet.defaultMargin)
-    height: Math.min(460 * Stylesheet.pixelScaleRatio,
+    height: Math.min(520 * Stylesheet.pixelScaleRatio,
                      parent.height - 2 * Stylesheet.defaultMargin)
 
     modal: true
     visible: false
-    padding: Stylesheet.defaultMargin
+    // Less of it on a narrow screen, where sixteen points on each side is a tenth of the
+    // width given to air.
+    padding: narrow ? Stylesheet.defaultMargin : 1.6 * Stylesheet.defaultMargin
 
-    background: Rectangle {
-        color: Stylesheet.baseColor
-        radius: Stylesheet.cornerRadius
-        border.color: Stylesheet.borderColor
+    /* The same card everything else in this dialog opens on - see StyledPopupBackground -
+       with a deeper shadow, because this one lies further above the page than a menu does
+       and that is the only thing that says so. */
+    background: StyledPopupBackground {
+        radius: Stylesheet.dialogRadius
+        shadowOffset: 8 * Stylesheet.pixelScaleRatio
+        shadowSize: 24 * Stylesheet.pixelScaleRatio
+        shadowStrength: 0.12
     }
 
     ListModel {
@@ -117,23 +134,56 @@ Dialog {
         documentChosen(rowNr)
     }
 
+    header: Item {
+        implicitHeight: headerLabel.implicitHeight + 2 * dialog.padding - Stylesheet.spacingBase
+
+        StyledLabel {
+            id: headerLabel
+            x: dialog.padding
+            y: dialog.padding
+            width: parent.width - 2 * dialog.padding
+            elide: Text.ElideRight
+            color: Stylesheet.textColor
+            font: Stylesheet.sectionTitleFont
+            text: dialog.title
+        }
+    }
+
     contentItem: ColumnLayout {
         spacing: Stylesheet.spacingBase
 
         StyledTextField {
             id: searchField
+
             Layout.fillWidth: true
-            placeholderText: qsTr("Number, customer, object, amount")
+            implicitHeight: 38 * Stylesheet.pixelScaleRatio
+
+            // Room for the lens, which is drawn inside the field rather than beside it:
+            // beside it, it is one more thing on the line; inside it, it is what the field
+            // is for.
+            leftPadding: 2 * Stylesheet.spacingBase + searchIcon.width
+            placeholderText: qsTr("Number, customer, object, amount...")
+
+            StyledIcon {
+                id: searchIcon
+                name: "search"
+                x: Stylesheet.spacingBase
+                anchors.verticalCenter: parent.verticalCenter
+                size: Stylesheet.iconSizeSmall
+                color: Stylesheet.mutedTextColor
+            }
 
             onTextChanged: dialog.applyFilter(text)
 
             // The list is walked from the field, so that the hands never leave it.
             Keys.onDownPressed: function(event) {
                 resultsView.incrementCurrentIndex()
+                resultsView.positionViewAtIndex(resultsView.currentIndex, ListView.Contain)
                 event.accepted = true
             }
             Keys.onUpPressed: function(event) {
                 resultsView.decrementCurrentIndex()
+                resultsView.positionViewAtIndex(resultsView.currentIndex, ListView.Contain)
                 event.accepted = true
             }
             Keys.onReturnPressed: function(event) {
@@ -150,7 +200,7 @@ Dialog {
             }
         }
 
-        RowLayout {
+        RowLayout { // What is being shown, and how much of it
             Layout.fillWidth: true
             spacing: Stylesheet.spacingBase
 
@@ -164,14 +214,66 @@ Dialog {
                 }
             }
 
+            StyledLabel {
+                // Beside the filter, because it is the filter's answer: how many documents
+                // are left of the ones there are.
+                text: qsTr("%1 documents").arg(results.count)
+            }
+
             Item {
                 Layout.fillWidth: true
             }
+        }
+
+        RowLayout { // The names of the columns
+            /* Outside the list, so they stay put while the rows go past. Gone where the
+               rows are folded into two lines: there are no columns left to name. */
+            visible: !dialog.narrow
+            Layout.fillWidth: true
+            Layout.topMargin: Stylesheet.spacingTight
+            spacing: Stylesheet.spacingBase
+
+            // The same margins the rows carry, so the names stand over their columns.
+            Item { implicitWidth: Stylesheet.spacingBase }
 
             StyledLabel {
-                visible: results.count === 0
-                text: qsTr("No document found")
+                Layout.preferredWidth: dialog.columnNumberWidth
+                text: qsTr("No.")
             }
+
+            StyledLabel {
+                Layout.preferredWidth: dialog.columnDateWidth
+                text: qsTr("Date")
+            }
+
+            StyledLabel {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                elide: Text.ElideRight
+                text: qsTr("Customer")
+            }
+
+            StyledLabel {
+                visible: dialog.canFilterUnpaid
+                Layout.preferredWidth: dialog.columnStateWidth
+                horizontalAlignment: Text.AlignRight
+                text: qsTr("Status")
+            }
+
+            StyledLabel {
+                Layout.preferredWidth: dialog.columnAmountWidth
+                horizontalAlignment: Text.AlignRight
+                text: qsTr("Amount")
+            }
+
+            Item { implicitWidth: Stylesheet.spacingBase + Stylesheet.spacingTight }
+        }
+
+        Rectangle {
+            visible: !dialog.narrow
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            color: Stylesheet.separatorColor
         }
 
         ListView {
@@ -188,7 +290,18 @@ Dialog {
 
             ScrollBar.vertical: ScrollBar {}
 
+            StyledLabel {
+                // Said in the middle of the empty list rather than in the line above it:
+                // the empty place is where the eye already is.
+                anchors.centerIn: parent
+                visible: results.count === 0
+                color: Stylesheet.mutedTextColor
+                text: qsTr("No document found")
+            }
+
             delegate: Item {
+                id: resultRow
+
                 required property int index
                 required property string number
                 required property string date
@@ -200,17 +313,80 @@ Dialog {
                 required property bool isCurrent
 
                 width: ListView.view.width
-                implicitHeight: Stylesheet.controlHeight + Stylesheet.spacingTight
+                implicitHeight: dialog.rowHeight
 
                 Rectangle {
+                    /* The same two states as a list of a combo box, in the same two colours:
+                       the row that is chosen, and the row the pointer is on. They are the
+                       lists of one dialog and there is no reason for them to be told apart. */
                     anchors.fill: parent
                     anchors.rightMargin: Stylesheet.spacingTight
                     radius: Stylesheet.cornerRadiusSmall
-                    color: index === resultsView.currentIndex ? Stylesheet.accentSurfaceColor :
-                               rowHover.hovered ? Stylesheet.hoverColor : "transparent"
+                    color: resultRow.index === resultsView.currentIndex ?
+                               Stylesheet.popupSelectedColor :
+                               rowHover.hovered ? Stylesheet.popupHoverColor : "transparent"
+                }
+
+                ColumnLayout { // Folded into two lines, where there is no room for five columns
+                    visible: dialog.narrow
+                    anchors.fill: parent
+                    anchors.leftMargin: Stylesheet.spacingBase
+                    anchors.rightMargin: Stylesheet.spacingBase + Stylesheet.spacingTight
+                    anchors.topMargin: Stylesheet.spacingTight
+                    anchors.bottomMargin: Stylesheet.spacingTight
+                    spacing: 0
+
+                    RowLayout { // What the document is
+                        Layout.fillWidth: true
+                        spacing: Stylesheet.spacingBase
+
+                        StyledLabel {
+                            color: Stylesheet.textColor
+                            font.bold: resultRow.isCurrent
+                            text: resultRow.number
+                        }
+
+                        StyledLabel {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            color: Stylesheet.textColor
+                            elide: Text.ElideRight
+                            text: resultRow.customer
+                        }
+
+                        StyledLabel {
+                            // The amount stays on the first line: it is half of what one
+                            // invoice is told from another by.
+                            color: Stylesheet.textColor
+                            horizontalAlignment: Text.AlignRight
+                            text: resultRow.amount
+                        }
+                    }
+
+                    RowLayout { // When, and how it stands
+                        Layout.fillWidth: true
+                        spacing: Stylesheet.spacingBase
+
+                        StyledLabel {
+                            text: resultRow.date
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        StyledLabel {
+                            visible: dialog.canFilterUnpaid
+                            Layout.minimumWidth: 0
+                            horizontalAlignment: Text.AlignRight
+                            elide: Text.ElideRight
+                            color: resultRow.isLate ? Stylesheet.negativeColor
+                                                    : Stylesheet.labelColor
+                            text: resultRow.paymentState
+                        }
+                    }
                 }
 
                 RowLayout {
+                    visible: !dialog.narrow
                     anchors.fill: parent
                     anchors.leftMargin: Stylesheet.spacingBase
                     anchors.rightMargin: Stylesheet.spacingBase + Stylesheet.spacingTight
@@ -218,16 +394,17 @@ Dialog {
 
                     StyledLabel {
                         // The number, and a mark on the document that is already open.
-                        Layout.minimumWidth: 70 * Stylesheet.pixelScaleRatio
+                        Layout.preferredWidth: dialog.columnNumberWidth
                         color: Stylesheet.textColor
-                        font.bold: isCurrent
+                        font.bold: resultRow.isCurrent
                         elide: Text.ElideRight
-                        text: number
+                        text: resultRow.number
                     }
 
                     StyledLabel {
-                        Layout.minimumWidth: 80 * Stylesheet.pixelScaleRatio
-                        text: date
+                        Layout.preferredWidth: dialog.columnDateWidth
+                        color: Stylesheet.textColor
+                        text: resultRow.date
                     }
 
                     StyledLabel {
@@ -235,25 +412,25 @@ Dialog {
                         Layout.minimumWidth: 0
                         color: Stylesheet.textColor
                         elide: Text.ElideRight
-                        text: customer
+                        text: resultRow.customer
                     }
 
                     StyledLabel {
-                        // How it stands, when the table can say: amber once the due date
-                        // has gone by, quiet while it has not.
-                        visible: paymentState.length > 0
-                        Layout.minimumWidth: 90 * Stylesheet.pixelScaleRatio
+                        /* Red once the date has gone by - the same red as the mark beside
+                           the number of the open invoice - and quiet while it has not. */
+                        visible: dialog.canFilterUnpaid
+                        Layout.preferredWidth: dialog.columnStateWidth
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideRight
-                        color: isLate ? Stylesheet.warningColor : Stylesheet.labelColor
-                        text: paymentState
+                        color: resultRow.isLate ? Stylesheet.negativeColor : Stylesheet.labelColor
+                        text: resultRow.paymentState
                     }
 
                     StyledLabel {
                         horizontalAlignment: Text.AlignRight
-                        Layout.minimumWidth: 80 * Stylesheet.pixelScaleRatio
+                        Layout.preferredWidth: dialog.columnAmountWidth
                         color: Stylesheet.textColor
-                        text: amount
+                        text: resultRow.amount
                     }
                 }
 
@@ -262,8 +439,12 @@ Dialog {
                 }
 
                 TapHandler {
-                    onTapped: {
-                        resultsView.currentIndex = index
+                    /* One tap chooses the row, two open it. A single tap used to open, so
+                       there was no way to look at a row - to read the whole of a customer's
+                       name, or what it comes to - without leaving the dialog on it. */
+                    onSingleTapped: resultsView.currentIndex = resultRow.index
+                    onDoubleTapped: {
+                        resultsView.currentIndex = resultRow.index
                         dialog.chooseCurrent()
                     }
                 }
@@ -271,24 +452,51 @@ Dialog {
         }
     }
 
-    footer: DialogButtonBox {
-        delegate: StyledButton {}
-        background: Rectangle {
-            x: 1
-            y: 1
-            color: Stylesheet.baseColor
+    footer: ColumnLayout {
+        spacing: 0
+
+        Rectangle {
+            // A rule across the whole card, edge to edge: the buttons are not part of the
+            // list, and the padding of the dialog is not where that is said.
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            color: Stylesheet.separatorColor
         }
 
-        StyledButton {
-            text: qsTr("Open")
-            primary: true
-            enabled: results.count > 0
-            DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
-        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.margins: dialog.padding
+            spacing: Stylesheet.spacingBase
 
-        StyledButton {
-            text: qsTr("Cancel")
-            DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            StyledLabel {
+                /* What the keyboard does, said once in the quiet grey. Everything in this
+                   dialog can be done without the pointer, and there is nothing on screen
+                   that says so. */
+                Layout.minimumWidth: 0
+                elide: Text.ElideRight
+                // Not where there is no keyboard to do any of it with, and no room to say so.
+                visible: !dialog.narrow
+                text: qsTr("↑↓ select · Enter opens · Esc closes")
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            StyledButton {
+                // Windows order: what the dialog is for first, and leaving it after.
+                text: qsTr("Open")
+                primary: true
+                // Nothing picked out, nothing to open - the list is empty, or the filter
+                // has emptied it.
+                enabled: resultsView.currentIndex >= 0
+                onClicked: dialog.chooseCurrent()
+            }
+
+            StyledButton {
+                text: qsTr("Cancel")
+                onClicked: dialog.visible = false
+            }
         }
     }
 
@@ -296,6 +504,5 @@ Dialog {
         NumberAnimation { property: "opacity"; from: 0.0; to: 1.0 }
     }
 
-    onAccepted: chooseCurrent()
     onRejected: visible = false
 }
