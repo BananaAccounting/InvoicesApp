@@ -43,6 +43,7 @@ QtObject {
     property int signalItemsVisibilityChanged: 1
     property int signalTranslationsChanged: 1
     property int signalNotificationsChanged: 1
+    property int signalPredefinedTextsChanged: 1
 
     // Other properties
     property DevSettings devSettings: null
@@ -116,6 +117,37 @@ QtObject {
         }
         modified = true
         signalNotificationsChanged++
+    }
+
+    // Predefined texts
+
+    /* The texts offered for one field of one document. Reading the counter makes this a
+       binding that is worked out again when a text is written or removed. */
+    function predefinedTexts(target, lang) {
+        if (signalPredefinedTextsChanged)
+            return Settings.predefinedTextsGet(data, target, lang)
+        return []
+    }
+
+    /* Every text, whatever its language and place: what the panel in the settings lists. */
+    function allPredefinedTexts() {
+        if (signalPredefinedTextsChanged)
+            return data.predefined_texts ? data.predefined_texts : []
+        return []
+    }
+
+    /* Saved into the settings of the document, like every other setting here: written to
+       the file when the document is saved, not now. */
+    function savePredefinedText(text) {
+        Settings.predefinedTextSave(data, text)
+        modified = true
+        signalPredefinedTextsChanged++
+    }
+
+    function removePredefinedText(id) {
+        Settings.predefinedTextRemove(data, id)
+        modified = true
+        signalPredefinedTextsChanged++
     }
 
     // Other methods

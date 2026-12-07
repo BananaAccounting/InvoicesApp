@@ -87,8 +87,10 @@ Item {
         return ""
     }
 
-    // Amber while there is something to save, plain grey for a document that is only shown.
-    readonly property bool documentStateIsWarning: !invoice.isReadOnly
+    /* Amber while there is something to save, accent for a document that is only shown. The
+       locked document used to say so in a banner across the top of the form as well; the
+       mark alone carries it, as long as it is not drawn in the quiet grey tone. */
+    readonly property string documentStateTone: invoice.isReadOnly ? "accent" : "warning"
 
     /* How the open invoice stands against its due date: the same reading as the list of the
        magnifier, said about the document on screen. */
@@ -199,6 +201,20 @@ Item {
                             // Alt + Right: the next document of the table
                             goToNextDocument()
                             event.accepted = true
+                        } else if (currentPage === page_invoice &&
+                                   (event.modifiers & Qt.AltModifier) &&
+                                   event.key === Qt.Key_Home) {
+                            // Alt + Home: the first document of the table. Home on its own
+                            // belongs to the field being written in, and the items table
+                            // uses it too: the modifier is what keeps these out of the way.
+                            goToFirstDocument()
+                            event.accepted = true
+                        } else if (currentPage === page_invoice &&
+                                   (event.modifiers & Qt.AltModifier) &&
+                                   event.key === Qt.Key_End) {
+                            // Alt + End: the last document of the table
+                            goToLastDocument()
+                            event.accepted = true
                         }
                     }
 
@@ -211,11 +227,12 @@ Item {
 
     Component.onCompleted: {
         appSettings.loadSettings()
-        // Check for changing dialog title
-        if (Banana.document.cursor.tableName === "Invoices")
-            setIsEstimate(false)
-        else
-            setIsEstimate(true)
+        /* A first guess from the table the cursor sits in, so the window is not empty of a
+           kind before the document arrives. It is only a guess: a document can be opened
+           from a table that is neither Invoices nor Estimates - the Extract table of
+           "Show open invoices", for one - and the kind is then read from the document
+           itself, see setInvoice. */
+        setIsEstimate(Banana.document.cursor.tableName === "Estimates")
     }
 
     // Interface
@@ -273,6 +290,12 @@ Item {
 
     function setInvoice(json) {
         invoice.setInvoice(json)
+        /* The kind of document is written in the document itself - "10" an invoice, "17" an
+           estimate - and that is the one thing that is right whatever table it was opened
+           from. main.js sets the kind as well, but only from the name of the table, which
+           says nothing when the row was reached through an Extract table. */
+        if (json && json.document_info && json.document_info.doc_type)
+            invoice.setIsEstimate(json.document_info.doc_type === "17")
         wdgInvoice.updateView()
         updateTitle()
     }
@@ -390,6 +413,32 @@ Item {
     function goToNextDocument() {
         let rowNr = findLiveRow(navRowNr, 1)
         if (rowNr >= 0)
+            goToDocument(rowNr)
+    }
+
+    /** The first row of the table that is not marked for deletion, counted from whichever
+        end the step says: forwards from the top, backwards from the bottom. -1 when every
+        row of the table is on its way out. */
+    function findEdgeLiveRow(step) {
+        if (navRowCount <= 0)
+            return -1
+        let rowNr = step > 0 ? 0 : navRowCount - 1
+        for (; rowNr >= 0 && rowNr < navRowCount; rowNr += step) {
+            if (!isRowDeleted(rowNr))
+                return rowNr
+        }
+        return -1
+    }
+
+    function goToFirstDocument() {
+        let rowNr = findEdgeLiveRow(1)
+        if (rowNr >= 0 && rowNr !== navRowNr)
+            goToDocument(rowNr)
+    }
+
+    function goToLastDocument() {
+        let rowNr = findEdgeLiveRow(-1)
+        if (rowNr >= 0 && rowNr !== navRowNr)
             goToDocument(rowNr)
     }
 
@@ -780,6 +829,33 @@ Item {
                     }
                 }
 
+                /* The four steps of the table, two on either side of the name of the document:
+                   the ends outside, the single steps inside, as on a player. They sit in the
+                   bar and not in the menu because they are used over and over - see the
+                   roadmap, "Navigazione rapida". Alt + Home / End and Alt + Left / Right do
+                   the same from the keyboard. */
+
+                StyledButton {
+                    /* The two ends of the table are a desktop thing: on a phone the bar has
+                       barely room for the name of the document, and the thumb is on the
+                       single step rather than on a jump of a thousand rows. */
+                    id: firstButton
+                    quiet: true
+                    visible: window.currentPage === window.page_invoice && !window.compactHeader
+                    enabled: window.canGoPrevious
+                    Layout.minimumWidth: 40 * Stylesheet.pixelScaleRatio
+                    Accessible.name: qsTr("First document")
+                    toolTip: commandToolTip
+                    toolTipText: Accessible.name
+                    contentItem: StyledIcon {
+                        name: "first"
+                        size: Stylesheet.iconSize
+                        color: firstButton.enabled ? Stylesheet.textColor
+                                                   : Stylesheet.disabledColor
+                    }
+                    onClicked: window.goToFirstDocument()
+                }
+
                 StyledButton {
                     // Quiet: the arrows are always there, on every document, and a pair of
                     // filled buttons beside the title weighed as much as the title.
@@ -802,6 +878,85 @@ Item {
                     onClicked: window.goToPreviousDocument()
                 }
 
+                ColumnLayout { // Which document, and what state it is in
+                    /* Only as wide as what it holds, so the two arrows on its right sit
+                       against the name instead of away at the end of the bar: the four
+                       steps and the name are one group, and the group is at the left of
+                       the bar. The whole of the room left over goes to the spacer after
+                       the last of them. */
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Math.max(titleFlow.contentWidth,
+                                                  Math.ceil(navPositionLabel.implicitWidth) + 1)
+                    /* The name of the document is never cut: the bar gives it the room it
+                       asks for before anything else, and on a window too narrow for the rest
+                       it is the mark beside it that goes to the line below. Half the window
+                       all the same, or a document with a long name would leave no room for
+                       the commands. */
+                    Layout.minimumWidth: Math.min(Math.ceil(titleLabel.implicitWidth) + 1,
+                                                  window.width / 2)
+                    spacing: 0
+
+                    Flow { // The name of the document, and how it stands
+                        /* A Flow and not a row: a row keeps everything on one line whatever it
+                           costs, and the two marks carry their full width and cannot give it
+                           up - on a narrow window they pushed the bar wider than the window. */
+                        id: titleFlow
+
+                        Layout.fillWidth: true
+                        spacing: Stylesheet.spacingBase
+
+                        /* The width the name and the mark need on one line, worked out from
+                           what they ask for and not from how they ended up laid out: a width
+                           read back from the Flow's own arrangement would feed into the
+                           arrangement again.
+
+                           Rounded up and then a pixel more: what a text asks for is a real
+                           number, the width it is given is whole, and the half pixel lost in
+                           between was enough for the last letter of the name to be dropped
+                           for an ellipsis. */
+                        readonly property real contentWidth: Math.ceil(titleLabel.implicitWidth) + 1
+                                                             + (stateMark.visible ?
+                                                                    spacing + Math.ceil(stateMark.implicitWidth)
+                                                                    : 0)
+
+                        StyledLabel {
+                            id: titleLabel
+                            // The name of the open document: the title of the window, so
+                            // full strength and the largest thing in the bar.
+                            // Never wider than the line it is on, or a long name would push
+                            // the bar open on its own.
+                            width: Math.min(Math.ceil(implicitWidth) + 1, titleFlow.width)
+                            color: Stylesheet.textColor
+                            font: Stylesheet.documentTitleFont
+                            elide: Text.ElideRight
+                            text: window.currentPageTitle
+                        }
+
+                        /* What is waiting to be written to the file, beside the name it is
+                           about. How the document stands with the customer is the other
+                           mark, outside this group - see paymentMark below. */
+
+                        StatePill {
+                            id: stateMark
+                            visible: window.currentPage === window.page_invoice
+                                     && window.documentState.length > 0
+                            text: window.documentState
+                            tone: window.documentStateTone
+                        }
+                    }
+
+                    StyledLabel { // Where the document sits in the table
+                        id: navPositionLabel
+                        Layout.fillWidth: true
+                        visible: window.currentPage === window.page_invoice
+                                 && text.length > 0
+                        // Centred under the name of the document, as on the sketch of the bar.
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: window.navPositionText
+                    }
+                }
+
                 StyledButton {
                     id: nextButton
                     quiet: true
@@ -820,57 +975,44 @@ Item {
                     onClicked: window.goToNextDocument()
                 }
 
-                ColumnLayout { // Which document, and what state it is in
+                StyledButton {
+                    id: lastButton
+                    quiet: true
+                    // Not on a narrow window - see firstButton.
+                    visible: window.currentPage === window.page_invoice && !window.compactHeader
+                    enabled: window.canGoNext
+                    Layout.minimumWidth: 40 * Stylesheet.pixelScaleRatio
+                    Accessible.name: qsTr("Last document")
+                    toolTip: commandToolTip
+                    toolTipText: Accessible.name
+                    contentItem: StyledIcon {
+                        name: "last"
+                        size: Stylesheet.iconSize
+                        color: lastButton.enabled ? Stylesheet.textColor
+                                                  : Stylesheet.disabledColor
+                    }
+                    onClicked: window.goToLastDocument()
+                }
+
+                StatePill {
+                    /* How the document stands with the customer - overdue, due, paid. Outside
+                       the group of the name and the steps, on the far side of the buttons: it
+                       is about the document rather than part of its name, and a mark that
+                       comes and goes between the name and the arrows would shift them. */
+                    id: paymentMark
+                    Layout.leftMargin: Stylesheet.spacingBase
+                    Layout.alignment: Qt.AlignVCenter
+                    visible: window.currentPage === window.page_invoice
+                             && window.paymentState.length > 0
+                    text: window.paymentState
+                    tone: window.paymentStateTone
+                }
+
+                Item {
+                    /* The empty room between the group of the document and the commands. It
+                       is here and not in the title, which used to take the whole bar: the
+                       four steps belong beside the name they step from. */
                     Layout.fillWidth: true
-                    spacing: 0
-
-                    Flow { // The name of the document, and how it stands
-                        /* A Flow and not a row: a row keeps everything on one line whatever it
-                           costs, and the two marks carry their full width and cannot give it
-                           up - on a narrow window they pushed the bar wider than the window. */
-                        id: titleFlow
-
-                        Layout.fillWidth: true
-                        spacing: Stylesheet.spacingBase
-
-                        StyledLabel {
-                            // The name of the open document: the title of the window, so
-                            // full strength and the largest thing in the bar.
-                            // Never wider than the line it is on, or a long name would push
-                            // the bar open on its own.
-                            width: Math.min(implicitWidth, titleFlow.width)
-                            color: Stylesheet.textColor
-                            font: Stylesheet.documentTitleFont
-                            elide: Text.ElideRight
-                            text: window.currentPageTitle
-                        }
-
-                        /* Two marks, because they say two different things and both can be
-                           true at once: what is waiting to be written to the file, and where
-                           the document stands with the customer. */
-
-                        StatePill {
-                            visible: window.currentPage === window.page_invoice
-                                     && window.documentState.length > 0
-                            text: window.documentState
-                            tone: window.documentStateIsWarning ? "warning" : "neutral"
-                        }
-
-                        StatePill {
-                            visible: window.currentPage === window.page_invoice
-                                     && window.paymentState.length > 0
-                            text: window.paymentState
-                            tone: window.paymentStateTone
-                        }
-                    }
-
-                    StyledLabel { // Where the document sits in the table
-                        Layout.fillWidth: true
-                        visible: window.currentPage === window.page_invoice
-                                 && text.length > 0
-                        elide: Text.ElideRight
-                        text: window.navPositionText
-                    }
                 }
 
                 RowLayout { // The commands, and the menu of what did not fit among them
@@ -978,6 +1120,8 @@ Item {
             invoice: invoice
             appSettings: appSettings
             toolTip: commandToolTip
+            // The list of predefined texts ends with the way to the page that holds them.
+            onSettingsRequested: window.currentPage = window.page_settings
         }
 
         WdgSettings {
@@ -1152,7 +1296,7 @@ Item {
 
         property alias text: pillLabel.text
 
-        /** "warning", "negative", "positive", or anything else for the quiet one. A string
+        /** "warning", "negative", "positive", "accent", or anything else for the quiet one. A string
             and not an enum: an inline component is not a type of its own everywhere, and an
             enum declared in one cannot be named from outside it on every Qt this runs on. */
         property string tone: "neutral"
@@ -1161,13 +1305,15 @@ Item {
             tone === "warning" ? Stylesheet.warningColor :
                 tone === "negative" ? Stylesheet.negativeColor :
                     tone === "positive" ? Stylesheet.positiveColor :
-                        Stylesheet.textColor
+                        tone === "accent" ? Stylesheet.accentColor :
+                            Stylesheet.textColor
 
         readonly property color toneSurfaceColor:
             tone === "warning" ? Stylesheet.warningSurfaceColor :
                 tone === "negative" ? Stylesheet.negativeSurfaceColor :
                     tone === "positive" ? Stylesheet.positiveSurfaceColor :
-                        Stylesheet.hoverColor
+                        tone === "accent" ? Stylesheet.accentSurfaceColor :
+                            Stylesheet.hoverColor
 
         implicitWidth: pillLabel.implicitWidth + 2 * Stylesheet.spacingBase
         implicitHeight: pillLabel.implicitHeight + 2 * Stylesheet.spacingTight
@@ -1192,6 +1338,9 @@ Item {
 
         /* The commands of the toolbar, for the narrow screen that has no toolbar. On the
            desktop they are out in the open and would be in the menu twice. */
+
+        /* The four steps of the table are in the bar above and nowhere else - see the
+           buttons around the name of the document. */
 
         StyledMenuItem {
             /* Finding a document was the one command of the bar that was never copied in here. */

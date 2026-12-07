@@ -559,8 +559,102 @@ function getDefaultSettings() {
             }
         ],
 
+        /* The texts the user writes once and puts into a document with one click - see
+           predefinedTextsGet. Empty to begin with: they are the user's own, and an
+           extension that arrives with sentences of its own in the end text of every
+           invoice would be writing on their behalf. */
+        'predefined_texts': [],
+
         'creator' : getCreatorInfo()
     };
+}
+
+/* A predefined text: an id of its own, a name to recognise it by, the language and the
+   place it belongs to, and the text itself.
+
+   target is 'begin' or 'end' - the two fields of the Texts card. They are not the same
+   kind of sentence ("Dear...", "Payable within 30 days"), so a text written for one is
+   never offered for the other.
+
+   is_default marks the one proposed first for its language and place. At most one per
+   pair, which predefinedTextSave keeps true by clearing the others. */
+function predefinedTextNew(lang, target) {
+    return {
+        'id': 'text_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
+        'name': "",
+        'lang': lang || "",
+        'target': target === 'end' ? 'end' : 'begin',
+        'content': "",
+        'is_default': false
+    };
+}
+
+/* The texts for one field of one document, the default first and the rest by name.
+
+   lang is the language of the document, not of the application: an invoice written in
+   German offers the German texts whatever language the program is in. Texts saved
+   without a language belong to every document, so they are always offered. */
+function predefinedTextsGet(settings, target, lang) {
+    if (!settings || !settings.predefined_texts)
+        return [];
+
+    let lang2 = lang ? lang.substring(0, 2).toLowerCase() : "";
+    let texts = settings.predefined_texts.filter(function (text) {
+        if (text.target !== target)
+            return false;
+        if (!text.lang)
+            return true;
+        return !lang2 || text.lang.substring(0, 2).toLowerCase() === lang2;
+    });
+
+    texts.sort(function (a, b) {
+        if (Boolean(a.is_default) !== Boolean(b.is_default))
+            return a.is_default ? -1 : 1;
+        return a.name.localeCompare(b.name);
+    });
+
+    return texts;
+}
+
+/* Writes one text, new or changed, and returns it. Marking it as the default clears the
+   flag on the others of the same language and place, so the rule that there is only one
+   holds whatever the caller does. */
+function predefinedTextSave(settings, text) {
+    if (!settings)
+        return null;
+    if (!settings.predefined_texts)
+        settings.predefined_texts = [];
+
+    if (text.is_default) {
+        for (let i = 0; i < settings.predefined_texts.length; ++i) {
+            let other = settings.predefined_texts[i];
+            if (other.id !== text.id && other.target === text.target && other.lang === text.lang)
+                other.is_default = false;
+        }
+    }
+
+    for (let i = 0; i < settings.predefined_texts.length; ++i) {
+        if (settings.predefined_texts[i].id === text.id) {
+            settings.predefined_texts[i] = text;
+            return text;
+        }
+    }
+
+    settings.predefined_texts.push(text);
+    return text;
+}
+
+function predefinedTextRemove(settings, id) {
+    if (!settings || !settings.predefined_texts)
+        return false;
+
+    for (let i = 0; i < settings.predefined_texts.length; ++i) {
+        if (settings.predefined_texts[i].id === id) {
+            settings.predefined_texts.splice(i, 1);
+            return true;
+        }
+    }
+    return false;
 }
 
 function getSettingsRequiringAdvancedPlan() {

@@ -63,21 +63,30 @@ Item {
             case "info": return infoIcon
             case "warning": return warningIcon
             case "person-plus": return personPlusIcon
+            case "book": return bookIcon
             case "arrow-up": return arrowIcon
             case "arrow-down": return arrowIcon
             case "chevron-left": return chevronIcon
             case "chevron-right": return chevronIcon
+            case "first": return chevronIcon
+            case "last": return chevronIcon
             }
             return null
         }
     }
 
-    Component { // The step to the document before or after this one
+    Component { // The step to the document before or after this one, or to the end of the table
         id: chevronIcon
         Item {
             /* Drawn rather than written as "‹" and "›": those take the size of the text
                around them and the shape the platform's font gives them. */
             id: chevron
+
+            readonly property bool pointsLeft: root.name === "chevron-left" || root.name === "first"
+
+            /* "first" and "last" are the same chevron with a bar across its point: the step
+               that cannot be taken again, because there is nothing beyond it. */
+            readonly property bool hasBar: root.name === "first" || root.name === "last"
 
             /* Laid out on the box this is given and not on root.size: a Control stretches its
                contentItem to the room left by its padding, so an icon drawn to the size it
@@ -89,10 +98,15 @@ Item {
             readonly property real side: Math.min(width, height)
             readonly property real halfWidth: side * 0.17
             readonly property real halfHeight: side * 0.3
+
+            // The bar takes the far edge, so the chevron steps back from it instead of
+            // growing into it: both marks keep the width one chevron alone would have.
+            readonly property real shift: hasBar ? side * 0.1 : 0
+
             readonly property real near: width / 2 +
-                (root.name === "chevron-left" ? halfWidth : -halfWidth)
+                (pointsLeft ? halfWidth + shift : -halfWidth - shift)
             readonly property real far: width / 2 +
-                (root.name === "chevron-left" ? -halfWidth : halfWidth)
+                (pointsLeft ? -halfWidth + shift : halfWidth - shift)
             readonly property real topY: height / 2 - halfHeight
             readonly property real bottomY: height / 2 + halfHeight
 
@@ -109,6 +123,17 @@ Item {
                     PathLine { x: chevron.far; y: chevron.height * 0.5 }
                     PathLine { x: chevron.near; y: chevron.bottomY }
                 }
+            }
+
+            Rectangle { // The wall the chevron stops against
+                visible: chevron.hasBar
+                width: root.stroke * 1.4
+                height: chevron.bottomY - chevron.topY
+                x: chevron.pointsLeft ? chevron.width / 2 - chevron.side * 0.3
+                                      : chevron.width / 2 + chevron.side * 0.3 - width
+                y: chevron.topY
+                radius: width / 2
+                color: root.color
             }
         }
     }
@@ -213,6 +238,50 @@ Item {
                     PathLine { x: root.size * 0.40; y: root.size * 0.78 }
                     PathLine { x: root.size * 0.12; y: root.size * 0.88 }
                 }
+            }
+        }
+    }
+
+    Component { // The texts kept to hand: a book, closed, seen from the front
+        id: bookIcon
+        Item {
+            Rectangle { // the cover
+                x: parent.width * 0.16
+                y: parent.height * 0.14
+                width: parent.width * 0.68
+                height: parent.height * 0.72
+                radius: root.stroke * 1.5
+                color: "transparent"
+                border.width: root.stroke
+                border.color: root.color
+            }
+
+            Rectangle { // the spine, set in from the edge so it reads as a book and not a page
+                x: parent.width * 0.34 - root.stroke / 2
+                y: parent.height * 0.14
+                width: root.stroke
+                height: parent.height * 0.72
+                color: root.color
+            }
+
+            // Two marks for the writing on it. At this size a third one closes up into
+            // a block of grey.
+            Rectangle {
+                x: parent.width * 0.46
+                y: parent.height * 0.36 - root.stroke / 2
+                width: parent.width * 0.26
+                height: root.stroke
+                radius: height / 2
+                color: root.color
+            }
+
+            Rectangle {
+                x: parent.width * 0.46
+                y: parent.height * 0.54 - root.stroke / 2
+                width: parent.width * 0.18
+                height: root.stroke
+                radius: height / 2
+                color: root.color
             }
         }
     }

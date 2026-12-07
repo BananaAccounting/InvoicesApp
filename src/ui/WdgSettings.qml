@@ -18,6 +18,7 @@ import QtQuick.Layouts
 
 import "../base/settings.js" as Settings
 import "../base/vatcodes.js" as VatCodes
+import "../base/languages.js" as Languages
 import "./components"
 
 Item {
@@ -37,6 +38,20 @@ Item {
        Screen, whose unit differs across devices. */
     readonly property bool compactLayout: scrollView.availableWidth > 0 &&
                                           scrollView.availableWidth < 560 * Stylesheet.pixelScaleRatio
+
+    /* The text waiting to be deleted while the question is on screen. */
+    property string pendingDeleteTextId: ""
+    property string pendingDeleteTextName: ""
+
+    /** Where a predefined text belongs, in one line: the field it is for, its language, and
+        whether it is the one proposed first. */
+    function predefinedTextSummary(text) {
+        let parts = [text.target === "end" ? qsTr("End text") : qsTr("Begin text")]
+        parts.push(text.lang ? Languages.getLanguageName(text.lang) : qsTr("All languages"))
+        if (text.is_default)
+            parts.push(qsTr("proposed first"))
+        return parts.join(" · ")
+    }
 
     property string programLanguage: Banana.application.locale.substring(0, 2)
     property string documentLanguage: invoice.json && invoice.json.document_info.locale && invoice.signalInvoiceChanged?
@@ -687,6 +702,132 @@ Item {
             }
 
             StyledCard {
+                /* The texts the user keeps to hand, listed whatever their language: the
+                   panel is where they are managed, and a list filtered by the language of
+                   the document open behind would hide most of them. */
+                iconName: "text"
+                title: qsTr("Predefined texts")
+                Layout.fillWidth: true
+
+                StyledLabel {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    wrapMode: Text.WordWrap
+                    color: Stylesheet.labelColor
+                    text: qsTr("Texts to put into the begin or end text of a document with one click. They are offered in the language of the document.")
+                }
+
+                StyledLabel {
+                    // Nothing kept yet: said once, rather than an empty panel with a button.
+                    visible: appSettings.allPredefinedTexts().length === 0
+                    Layout.fillWidth: true
+                    Layout.topMargin: Stylesheet.spacingBase
+                    wrapMode: Text.WordWrap
+                    text: qsTr("No predefined text yet.")
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Stylesheet.spacingBase
+                    spacing: Stylesheet.spacingTight
+
+                    Repeater {
+                        model: appSettings.allPredefinedTexts()
+
+                        delegate: Item {
+                            id: textRow
+
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            implicitHeight: textRowLayout.implicitHeight + Stylesheet.spacingBase
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Stylesheet.cornerRadiusSmall
+                                color: textRowArea.containsMouse ? Stylesheet.popupHoverColor
+                                                                 : "transparent"
+                            }
+
+                            MouseArea {
+                                id: textRowArea
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                // Nothing on the row itself: the two commands say what can
+                                // be done with it.
+                                acceptedButtons: Qt.NoButton
+                            }
+
+                            RowLayout {
+                                id: textRowLayout
+
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: Stylesheet.spacingTight
+                                anchors.rightMargin: Stylesheet.spacingTight
+                                spacing: Stylesheet.spacingBase
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    spacing: 0
+
+                                    StyledLabel {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        elide: Text.ElideRight
+                                        text: textRow.modelData.name
+                                    }
+
+                                    StyledLabel {
+                                        /* Where it belongs, in one quiet line: the same text
+                                           may be kept twice, once per language, and the name
+                                           alone would not tell them apart. */
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        elide: Text.ElideRight
+                                        font: Stylesheet.pillFont
+                                        color: Stylesheet.labelColor
+                                        text: root.predefinedTextSummary(textRow.modelData)
+                                    }
+                                }
+
+                                /* The word beside the icon, not a tooltip: this page has no
+                                   tooltip of its own, and a row of bare icons in a list of
+                                   texts gives no sign of which one destroys something. */
+
+                                StyledToolButton {
+                                    iconName: "pencil"
+                                    text: qsTr("Edit")
+                                    onClicked: dlgPredefinedText.openFor(textRow.modelData)
+                                }
+
+                                StyledToolButton {
+                                    iconName: "delete"
+                                    text: qsTr("Delete")
+                                    onClicked: {
+                                        root.pendingDeleteTextId = textRow.modelData.id
+                                        root.pendingDeleteTextName = textRow.modelData.name
+                                        dlgDeletePredefinedText.visible = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                StyledButton {
+                    text: qsTr("New text")
+                    Layout.topMargin: Stylesheet.spacingBase
+                    Layout.minimumWidth: styleButtonMinWidth
+                    onClicked: dlgPredefinedText.openFor(
+                                   Settings.predefinedTextNew(root.documentLanguage, "end"))
+                }
+            }
+
+            StyledCard {
                 /* Last, and no longer pushed to the foot of the window: it used to be held
                    down there by a stretch above it, which left a field of nothing between the
                    settings and the two buttons that undo them. */
@@ -767,6 +908,31 @@ Item {
     SimpleMessageDialog {
         id: errorMessageDialog
         visible: false
+    }
+
+    DlgPredefinedText {
+        id: dlgPredefinedText
+
+        onTextSaved: function (text) {
+            appSettings.savePredefinedText(text)
+        }
+    }
+
+    SimpleMessageDialog {
+        id: dlgDeletePredefinedText
+
+        visible: false
+        kind: "delete"
+        title: qsTr("Delete this predefined text?")
+        text: qsTr("\"%1\" is removed from the texts kept in this document. The documents that use it are not touched.").arg(root.pendingDeleteTextName)
+        confirmText: qsTr("Delete")
+        confirmDestructive: true
+        cancelText: qsTr("Cancel")
+
+        onAccepted: {
+            appSettings.removePredefinedText(root.pendingDeleteTextId)
+            visible = false
+        }
     }
 
     SimpleMessageDialog {

@@ -261,6 +261,72 @@ Item {
     readonly property bool beginTextShown: hasBeginText || beginTextRequested
     readonly property bool endTextShown: hasEndText || endTextRequested
 
+    /** Asks the dialog for its settings page: the texts are kept there, and the list that
+        offers them ends with the way to get to them. */
+    signal settingsRequested()
+
+    /* The language of the document, which is the one the texts are chosen by - not the
+       language the program is running in. */
+    readonly property string documentLocale:
+        invoice.signalInvoiceChanged && invoice.json && invoice.json.document_info &&
+        invoice.json.document_info.locale ? invoice.json.document_info.locale : ""
+
+    function predefinedTextsFor(target) {
+        return appSettings.predefinedTexts(target, documentLocale)
+    }
+
+    /* Matched on the name and on the text itself: a text is remembered by how it begins at
+       least as often as by what it was called. */
+    function filterPredefinedTexts(texts, query) {
+        let search = query ? query.trim().toLowerCase() : ""
+        if (!search)
+            return texts
+
+        return texts.filter(function (text) {
+            return text.name.toLowerCase().indexOf(search) >= 0 ||
+                   text.content.toLowerCase().indexOf(search) >= 0
+        })
+    }
+
+    /* Which field a chosen text is on its way to, and the text itself, while the question
+       of what to do with it is on screen. */
+    property string pendingTextTarget: ""
+    property string pendingTextContent: ""
+
+    /* Puts a chosen text into its field. A field with something in it already is not
+       written over without asking: what is there was typed by hand, and this is one click
+       away from the book. */
+    function applyPredefinedText(target, content) {
+        let current = target === "end" ? ivoice_notes.text : ivoice_begin_text.text
+        if (current && current.trim().length > 0) {
+            pendingTextTarget = target
+            pendingTextContent = content
+            dlgPredefinedTextConflict.open()
+            return
+        }
+        writePredefinedText(target, content, false)
+    }
+
+    /* Written into the document and into the field both: the field reads a sub-property of
+       the json, and changing one of those does not tell the binding anything. Setting the
+       text is what typing into it would have done anyway. */
+    function writePredefinedText(target, content, append) {
+        if (target === "end") {
+            let endText = append && ivoice_notes.text ? ivoice_notes.text + "\n" + content
+                                                      : content
+            endTextRequested = true
+            ivoice_notes.text = endText
+            invoice.json.note = [{ 'date': null, 'description': endText }]
+        } else {
+            let beginText = append && ivoice_begin_text.text ?
+                                ivoice_begin_text.text + "\n" + content : content
+            beginTextRequested = true
+            ivoice_begin_text.text = beginText
+            invoice.json.document_info.text_begin = beginText
+        }
+        setDocumentModified()
+    }
+
     /** Asks for the id of the new contact; the row itself is written by onContactConfirmed
         below, once the user has confirmed it. */
     function createContactFromAddress() {
@@ -361,6 +427,10 @@ Item {
 
         property string label: ""
 
+        /** The mark in front of the word: a plus for what it adds, a book for what it
+            takes from the texts kept in the settings. */
+        property string iconName: "plus"
+
         signal activated()
 
         implicitWidth: addLinkRow.implicitWidth
@@ -377,7 +447,7 @@ Item {
             spacing: Stylesheet.spacingTight
 
             StyledIcon {
-                name: "plus"
+                name: addLink.iconName
                 size: Stylesheet.iconSizeSmall
                 color: addLink.contentColor
                 Layout.alignment: Qt.AlignVCenter
@@ -398,6 +468,188 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: addLink.activated()
+        }
+    }
+
+    /* The list of texts kept for one field, opened from the book beside its label.
+
+       A Popup and not a StyledMenu: a menu is a list of commands and cannot hold a field to
+       type in, and this list is searched once there are more than a handful of texts in it.
+       It borrows the menu's card and its measurements so the two look like one thing. */
+    component PredefinedTextMenu: Popup {
+        id: textMenu
+
+        /** Which field this list belongs to: "begin" or "end". A text written for one is
+            never offered for the other. */
+        property string target: "begin"
+
+        signal chosen(string content)
+        signal manageRequested()
+
+        readonly property var texts: window.predefinedTextsFor(target)
+
+        // Searched only when the list is long enough to be worth searching: a field over
+        // three entries is furniture.
+        readonly property bool searchable: texts.length > 6
+
+        readonly property var shownTexts: window.filterPredefinedTexts(texts, searchField.text)
+
+        readonly property real rowHeight: Stylesheet.popupItemHeight
+
+        implicitWidth: 280 * Stylesheet.pixelScaleRatio
+        // Never wider than the window it opens in, which on a phone is narrower than that.
+        width: Math.min(implicitWidth, window.width - 2 * Stylesheet.defaultMargin)
+
+        padding: Stylesheet.popupPadding
+        modal: false
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+
+        background: StyledPopupBackground { }
+
+        // A child is not measured by the popup it is declared in: without these two the
+        // card draws at nothing and the list hangs outside it.
+        contentWidth: availableWidth
+        contentHeight: menuColumn.implicitHeight
+
+        onAboutToShow: searchField.text = ""
+
+        onOpened: {
+            if (searchable)
+                searchField.forceActiveFocus()
+        }
+
+        ColumnLayout {
+            id: menuColumn
+
+            width: textMenu.availableWidth
+            spacing: Stylesheet.spacingTight
+
+            StyledTextField {
+                id: searchField
+
+                visible: textMenu.searchable
+                filled: true
+                placeholderText: qsTr("Search text...")
+                Layout.fillWidth: true
+                Layout.bottomMargin: Stylesheet.spacingTight
+            }
+
+            StyledLabel {
+                // Nothing to offer: said plainly, rather than an empty card that looks broken.
+                visible: textMenu.shownTexts.length === 0
+                Layout.fillWidth: true
+                Layout.margins: Stylesheet.popupItemPadding
+                wrapMode: Text.Wrap
+                color: Stylesheet.labelColor
+                text: textMenu.texts.length === 0 ? qsTr("No predefined text yet.")
+                                                  : qsTr("No text matches the search.")
+            }
+
+            ListView {
+                id: textList
+
+                visible: textMenu.shownTexts.length > 0
+                clip: true
+                model: textMenu.shownTexts
+                Layout.fillWidth: true
+                // Five entries and then it scrolls, so a long list never grows past the
+                // window it is opening in front of.
+                Layout.preferredHeight: Math.min(contentHeight, 5 * textMenu.rowHeight)
+
+                ScrollIndicator.vertical: ScrollIndicator { }
+
+                delegate: Item {
+                    id: textRow
+
+                    required property var modelData
+
+                    width: ListView.view.width
+                    height: textMenu.rowHeight
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Stylesheet.cornerRadiusSmall
+                        color: rowArea.containsMouse ? Stylesheet.popupHoverColor : "transparent"
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Stylesheet.popupItemPadding
+                        anchors.rightMargin: Stylesheet.popupItemPadding
+                        spacing: Stylesheet.spacingTight
+
+                        StyledLabel {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
+                            text: textRow.modelData.name
+                        }
+
+                        StyledLabel {
+                            /* The one proposed first for this language and field. Said in a
+                               word rather than with a tick: a tick here would read as "this
+                               is the text the document already has". */
+                            visible: Boolean(textRow.modelData.is_default)
+                            font: Stylesheet.pillFont
+                            color: Stylesheet.labelColor
+                            text: qsTr("default")
+                        }
+                    }
+
+                    MouseArea {
+                        id: rowArea
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            textMenu.close()
+                            textMenu.chosen(textRow.modelData.content)
+                        }
+                    }
+                }
+            }
+
+            StyledMenuSeparator {
+                Layout.fillWidth: true
+            }
+
+            Item {
+                id: manageRow
+
+                Layout.fillWidth: true
+                implicitHeight: textMenu.rowHeight
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Stylesheet.cornerRadiusSmall
+                    color: manageArea.containsMouse ? Stylesheet.popupHoverColor : "transparent"
+                }
+
+                StyledLabel {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: Stylesheet.popupItemPadding
+                    anchors.rightMargin: Stylesheet.popupItemPadding
+                    elide: Text.ElideRight
+                    color: Stylesheet.accentColor
+                    text: qsTr("Manage predefined texts")
+                }
+
+                MouseArea {
+                    id: manageArea
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        textMenu.close()
+                        textMenu.manageRequested()
+                    }
+                }
+            }
         }
     }
 
@@ -554,52 +806,17 @@ Item {
         id: currenciesModel
     }
 
-    ColumnLayout { // The form: a banner for a locked document, then one scrolling page
+    ColumnLayout { // The form: one scrolling page
+        /* A locked document says so in the mark beside its name in the bar above - see
+           StatePill in DlgInvoice. It used to say it here too, in a banner across the whole
+           width of the form, which took a line of the page away on every read only
+           document to repeat what the mark already carries. */
         anchors.fill: parent
         anchors.margins: Stylesheet.defaultMargin
         spacing: Stylesheet.defaultMargin
 
         // Hack for qt6, to resolve overlapping items after dialog load
         visible: appSettings.loaded
-
-        Rectangle { // Read only banner
-            // A locked document otherwise looks exactly like an editable one: the only
-            // other hint is the "[Read only]" line under the title, which is easy to miss.
-            Layout.fillWidth: true
-            visible: invoice.isReadOnly
-            implicitHeight: readOnlyLabel.implicitHeight + Stylesheet.defaultMargin
-            color: Stylesheet.accentSurfaceColor
-            radius: Stylesheet.cornerRadiusSmall
-            border.width: 1
-            border.color: Stylesheet.accentColor
-
-            Rectangle {
-                // Accent stripe, same language as the notification pop up
-                id: readOnlyStripe
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.margins: 1
-                width: 4 * Stylesheet.pixelScaleRatio
-                radius: Stylesheet.cornerRadiusSmall
-                color: Stylesheet.accentColor
-            }
-
-            StyledLabel {
-                id: readOnlyLabel
-                anchors.verticalCenter: parent.verticalCenter
-                // Anchored to the stripe, so the gap stays right if either changes width
-                anchors.left: readOnlyStripe.right
-                anchors.right: parent.right
-                anchors.leftMargin: Stylesheet.defaultMargin
-                anchors.rightMargin: Stylesheet.defaultMargin
-                // A notice, not a label naming a field: full strength, and at the size of
-                // something meant to be read rather than glanced at.
-                color: Stylesheet.textColor
-                font: Stylesheet.bodyFont
-                text: qsTr("This document is read only and cannot be modified.")
-            }
-        }
 
         ScrollView { // The page
             id: scrollView
@@ -1856,10 +2073,42 @@ Item {
                         }
                     }
 
-                    StyledLabel {
+                    RowLayout {
+                        /* The name of the field, and beside it the way to fill it from the
+                           texts kept in the settings. */
                         visible: window.beginTextShown
-                        text: qsTr("Begin text")
+                        Layout.fillWidth: true
                         Layout.topMargin: Stylesheet.spacingBase
+                        spacing: Stylesheet.spacingBase
+
+                        StyledLabel {
+                            text: qsTr("Begin text")
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        AddTextLink {
+                            visible: !invoice.isReadOnly
+                            iconName: "book"
+                            label: qsTr("Insert predefined text")
+                            onActivated: beginTextMenu.open()
+
+                            PredefinedTextMenu {
+                                id: beginTextMenu
+
+                                target: "begin"
+                                // Hung from the right edge of the command, which sits at the
+                                // right edge of the panel: from the left it would open out of
+                                // the window.
+                                x: parent.width - width
+                                y: parent.height + Stylesheet.spacingTight
+
+                                onChosen: function (content) {
+                                    window.applyPredefinedText("begin", content)
+                                }
+                                onManageRequested: window.settingsRequested()
+                            }
+                        }
                     }
 
                     StyledTextArea {
@@ -1895,10 +2144,37 @@ Item {
                                                                : invoiceItemsTable
                     }
 
-                    StyledLabel {
+                    RowLayout {
                         visible: window.endTextShown
-                        text: qsTr("End text")
+                        Layout.fillWidth: true
                         Layout.topMargin: Stylesheet.spacingBase
+                        spacing: Stylesheet.spacingBase
+
+                        StyledLabel {
+                            text: qsTr("End text")
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        AddTextLink {
+                            visible: !invoice.isReadOnly
+                            iconName: "book"
+                            label: qsTr("Insert predefined text")
+                            onActivated: endTextMenu.open()
+
+                            PredefinedTextMenu {
+                                id: endTextMenu
+
+                                target: "end"
+                                x: parent.width - width
+                                y: parent.height + Stylesheet.spacingTight
+
+                                onChosen: function (content) {
+                                    window.applyPredefinedText("end", content)
+                                }
+                                onManageRequested: window.settingsRequested()
+                            }
+                        }
                     }
 
                     StyledTextArea {
@@ -1950,6 +2226,11 @@ Item {
                                 ivoice_begin_text.forceActiveFocus()
                             }
                         }
+
+                        /* Only the two commands that open a field here. The book that fills
+                           it from the predefined texts belongs beside the field itself, once
+                           it is open: here it stood in a row of commands that are all about
+                           making the field appear. */
 
                         AddTextLink {
                             visible: !window.endTextShown
@@ -3380,6 +3661,45 @@ Item {
                                 invoiceItemsTable.signalUpdateTableHeight++
                             }
 
+                            /* The row again, just under it: what was typed into it, and not
+                               what was worked out from it.
+
+                               A deep copy, because the row keeps its price and its discount
+                               in objects of their own: copied by reference, typing a price
+                               into the copy would change the original too.
+
+                               The totals go, and so do the prices the engine works out for
+                               the other VAT mode: carried over as they stand they would be
+                               right until the first change to the copy and wrong from then
+                               on. calculateInvoice puts them back a moment later. */
+                            function duplicateItemRow(rowIndex) {
+                                if (rowIndex < 0 || rowIndex >= invoice.json.items.length)
+                                    return
+
+                                let copy = JSON.parse(JSON.stringify(invoice.json.items[rowIndex]))
+
+                                delete copy.total_amount_vat_exclusive
+                                delete copy.total_amount_vat_inclusive
+                                if (copy.unit_price) {
+                                    delete copy.unit_price.calculated_amount_vat_exclusive
+                                    delete copy.unit_price.calculated_amount_vat_inclusive
+                                }
+
+                                invoice.json.items.splice(rowIndex + 1, 0, copy)
+                                invoice.setIsModified(true)
+                                calculateInvoice()
+                                updateViewItems()
+                                invoiceItemsTable.signalUpdateTableHeight++
+
+                                // On the description of the copy, which is what is usually
+                                // changed about it. Column 4 is the description - see
+                                // estimateWordWrapLines, which measures the same one.
+                                invoiceItemsTable.focus = true
+                                let index = invoiceItemsModel.index(rowIndex + 1, 4)
+                                invoiceItemsTable.selectionModel.setCurrentIndex(
+                                            index, ItemSelectionModel.SelectCurrent)
+                            }
+
                             function removeItemRow(rowIndex) {
                                 if (rowIndex >= 0 && rowIndex < invoiceItemsModel.rowCount) {
                                     invoice.json.items.splice(rowIndex, 1)
@@ -3629,13 +3949,36 @@ Item {
                             id: itemRowMenu
 
                             property int targetRow: -1
-                            readonly property bool onNewRow: targetRow < 0
-                                                             || invoiceItemsTable.isNewRow(targetRow)
+
+                            /* Whether the row the menu was opened on is the trailing "*" one.
+
+                               signalInvoiceChanged is read although nothing is done with it:
+                               what tells the "*" row from the others is the number of items,
+                               and an array that grows notifies nothing. Without it this was
+                               worked out again only when targetRow took a new value - so
+                               adding a row from the "*" row and opening the menu there again,
+                               on what is now a row of its own, still answered that there was
+                               nothing to remove. */
+                            readonly property bool onNewRow: {
+                                invoice.signalInvoiceChanged
+                                return targetRow < 0 || invoiceItemsTable.isNewRow(targetRow)
+                            }
 
                             StyledMenuItem {
                                 iconName: "plus"
                                 text: qsTr("Add")
                                 onTriggered: invoiceItemsTable.addItemRow(itemRowMenu.targetRow)
+                            }
+
+                            StyledMenuItem {
+                                /* Hidden on the trailing "*" row rather than drawn greyed
+                                   out, which is how the three below it behave: one disabled
+                                   entry among hidden ones reads as a command that has
+                                   broken. */
+                                iconName: "copy"
+                                text: qsTr("Duplicate row")
+                                visible: !itemRowMenu.onNewRow
+                                onTriggered: invoiceItemsTable.duplicateItemRow(itemRowMenu.targetRow)
                             }
 
                             StyledMenuItem {
@@ -4206,6 +4549,25 @@ Item {
     SimpleMessageDialog { // Error message dialog
         id: errorMessageDialog
         visible: false
+    }
+
+    SimpleMessageDialog {
+        /* A predefined text chosen for a field that is not empty. Three answers and not
+           two: the text that is there may be worth keeping, with the new one after it. */
+        id: dlgPredefinedTextConflict
+
+        visible: false
+        kind: "warning"
+        title: qsTr("The field already contains a text")
+        text: qsTr("Do you want to replace what is written, or add the predefined text after it?")
+        confirmText: qsTr("Replace")
+        discardText: qsTr("Add after")
+        cancelText: qsTr("Cancel")
+
+        onAccepted: window.writePredefinedText(window.pendingTextTarget,
+                                               window.pendingTextContent, false)
+        onDiscarded: window.writePredefinedText(window.pendingTextTarget,
+                                                window.pendingTextContent, true)
     }
 
     DlgLincense {
