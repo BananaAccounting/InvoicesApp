@@ -123,9 +123,10 @@ Item {
         notify(invoice.isEstimate() ? qsTr("Estimate saved") : qsTr("Invoice saved"))
     }
 
-    /* The contacts created while this dialog was open, by id. They reach the Contacts
-       table only when the dialog closes, so until then the table cannot be asked about
-       them. */
+    /* The contacts created while this dialog was open, by id. A contact is normally written
+       to the Contacts table as it is created - see Invoice.addContact - but that write is
+       not guaranteed to go through, and when it does not the row arrives only as the dialog
+       closes. Kept here so the address is at hand whichever of the two happened. */
     property var createdContacts: ({})
 
     /** True when there is an address worth keeping as a contact: a name of some kind. */
@@ -929,9 +930,10 @@ Item {
                                            contact, where the address has to be typed. */
                                         window.customerAddressEditing = false
                                         var contactId = key
-                                        /* A contact created here is not in the Contacts table
-                                           yet - it is written when the dialog is closed - so
-                                           reading it from the table would hand back an empty
+                                        /* Read from what was typed rather than from the
+                                           Contacts table: a contact created here is usually
+                                           in the table already, but when its row could not be
+                                           written yet the table would hand back an empty
                                            address and wipe the one it was made from. */
                                         if (window.createdContacts[contactId]) {
                                             invoice.json.customer_info =
@@ -1478,7 +1480,13 @@ Item {
                                     filled: true
                                     Layout.fillWidth: true
                                     readOnly: invoice.isReadOnly
-                                    text: invoice.json && invoice.json.document_info.number ? invoice.json.document_info.number : "{invoice_no}"
+                                    /* Written by updateViewDocumentInfo and not bound to the
+                                       json: a binding is worked out again only when the json
+                                       is another object, and a document duplicated is the same
+                                       object with a new number written into it - the field
+                                       went on showing the number of the document it came from.
+                                       Typing in the field would have undone the binding in any
+                                       case. */
                                     onEditingFinished: {
                                         if (modified) {
                                             invoice.json.document_info.number = text
@@ -1501,17 +1509,8 @@ Item {
                                     id: invoice_date
                                     filled: true
                                     Layout.fillWidth: true
-                                    property int updateText: 1 // Binding for updating the text
-
                                     readOnly: invoice.isReadOnly
-                                    text: {
-                                        if (updateText && invoice.json && invoice.json.document_info.date) {
-                                            var dateString = invoice.json.document_info.date.split('T')[0]
-                                            Banana.Converter.toLocaleDateFormat(dateString)
-                                        } else {
-                                            ""
-                                        }
-                                    }
+                                    // Written by updateViewDocumentInfo - see invoice_number.
 
                                     onEditingFinished: {
                                         if (modified) {
@@ -1521,7 +1520,7 @@ Item {
                                             if (!localDate || localDate.length === 0) {
                                                 errorMessageDialog.text = qsTr("Invalid date: " + text)
                                                 errorMessageDialog.visible = true
-                                                updateText++
+                                                update()
                                                 return
                                             }
                                             // Set date
@@ -1530,15 +1529,16 @@ Item {
                                             setDocumentModified()
                                         }
                                     }
+                                    function update() {
+                                        text = getDate()
+                                    }
+
                                     function getDate() {
-                                        if (updateText > 0) {
-                                            if (invoice.json && invoice.json.document_info.date) {
-                                                var dateString = invoice.json.document_info.date.split('T')[0]
-                                                return Banana.Converter.toLocaleDateFormat(dateString)
-                                            }
+                                        if (invoice.json && invoice.json.document_info.date) {
+                                            var dateString = invoice.json.document_info.date.split('T')[0]
+                                            return Banana.Converter.toLocaleDateFormat(dateString)
                                         }
                                         return ""
-
                                     }
                                 }
                             }
@@ -1559,8 +1559,7 @@ Item {
                                     filled: true
                                     Layout.fillWidth: true
                                     readOnly: invoice.isReadOnly
-
-                                    text: getDate()
+                                    // Written by updateViewDocumentInfo - see invoice_number.
 
                                     onEditingFinished: {
                                         if (modified) {
@@ -2064,7 +2063,7 @@ Item {
                         filled: true
                         readOnly: invoice.isReadOnly
                         Layout.fillWidth: true
-                        text: invoice.json && invoice.json.document_info.description ? invoice.json.document_info.description : ""
+                        // Written by updateViewDocumentInfo - see invoice_number.
                         onEditingFinished: {
                             if (modified) {
                                 invoice.json.document_info.description = text
@@ -2334,8 +2333,8 @@ Item {
                                             verticalAlignment: Qt.AlignVCenter
 
                                             clip: true
-                                            text: invoiceItemsModel.headers[model.column].title
-                                            horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                            text: invoiceItemsTable.columnTitle(model.column)
+                                            horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                             /* The name of a column, said as quietly as the
                                                label that names a field. The figures under it
                                                are what there is to read; the heading only says
@@ -2668,7 +2667,7 @@ Item {
 
                                         readOnly: true
                                         borderless: true
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         /* A "+" on the trailing row instead of the "*" the
                                            model puts there. */
                                         text: invoiceItemsTable.isNewRow(row) ? "+" : model.display
@@ -2864,7 +2863,7 @@ Item {
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
-                                                             invoiceItemsModel.headers[model.column].title : ""
+                                                             invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
 
                                         // Capped to the dialog width, see address_customer_selector.
@@ -2949,11 +2948,11 @@ Item {
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
-                                                             invoiceItemsModel.headers[model.column].title : ""
+                                                             invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
 
                                         property int updateText: 1  // Binding for updating the text
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: updateText && model.display ? Banana.Converter.toLocaleDateFormat( model.display) : ""
                                         readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_item_column_date")
 
@@ -3020,11 +3019,11 @@ Item {
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
-                                                             invoiceItemsModel.headers[model.column].title : ""
+                                                             invoiceItemsTable.columnTitle(model.column) : ""
                                         id: textArea
                                         selected: current && invoiceItemsTable.activeFocus
 
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: model.display
                                         readOnly: invoice.isReadOnly
 
@@ -3122,10 +3121,10 @@ Item {
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
-                                                             invoiceItemsModel.headers[model.column].title : ""
+                                                             invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
 
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         /** Abbiamo rimosso il "Banana.Converter.toLocaleNumberF
                                             ormat(model.display)" per permettere all'utente di
                                             inserire la quantità come un testo libero, in modo
@@ -3178,10 +3177,10 @@ Item {
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
-                                                             invoiceItemsModel.headers[model.column].title : ""
+                                                             invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
 
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: model.display
                                         readOnly: invoice.isReadOnly
                                         enabled: !invoiceItemsTable.isTotalRow(model.row)
@@ -3229,10 +3228,10 @@ Item {
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
-                                                             invoiceItemsModel.headers[model.column].title : ""
+                                                             invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
 
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: toLocaleItemNumberFormat(model.display)
                                         readOnly: invoice.isReadOnly
                                         enabled: !invoiceItemsTable.isTotalRow(model.row)
@@ -3304,10 +3303,10 @@ Item {
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         selected: current && invoiceItemsTable.activeFocus
 
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: toLocaleItemDiscountFormat(model.display)
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
-                                                             invoiceItemsModel.headers[model.column].title :
+                                                             invoiceItemsTable.columnTitle(model.column) :
                                                              (hovered ? qsTr("30% or 30.00") : "")
                                         readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_item_column_discount")
                                         enabled: !invoiceItemsTable.isTotalRow(model.row)
@@ -3364,7 +3363,7 @@ Item {
                                         selected: current && invoiceItemsTable.activeFocus
 
                                         readOnly: true
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: toLocaleItemTotalFormat(model.display, model.row)
                                         // Subtotal rows carry the figure that matters on that line
                                         font.bold: invoice.signalInvoiceChanged &&
@@ -3520,7 +3519,7 @@ Item {
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
 
-                                        horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                        horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: model.display
                                         readOnly: invoice.isReadOnly
 
@@ -3758,10 +3757,35 @@ Item {
                             }
 
                             function isNewRow(row) {
+                                /* Asked before there is a document to ask about: the cells
+                                   are built, and their bindings worked out, while the window
+                                   is being put together and setInvoice has not been called
+                                   yet. Without this the log filled with "cannot read property
+                                   items of null" every time the dialog opened. */
+                                if (!invoice.json || !invoice.json.items)
+                                    return false
                                 if (row >= invoice.json.items.length) {
                                     return true
                                 }
                                 return false
+                            }
+
+                            /** The name of a column, for the cells that write it in
+                                themselves while the row is empty.
+
+                                Read through a function and not from the array: the cells of
+                                a column are built before the column is in the array of
+                                headers, and reading .title of nothing was a warning in the
+                                log for every cell of every empty row. */
+                            function columnTitle(column) {
+                                let header = invoiceItemsModel.headers[column]
+                                return header ? header.title : ""
+                            }
+
+                            /** The alignment of a column - see columnTitle. */
+                            function columnAlign(column) {
+                                let header = invoiceItemsModel.headers[column]
+                                return header ? header.align : Qt.AlignLeft
                             }
 
                             function isTotalRow(row) {
@@ -4599,13 +4623,13 @@ Item {
             if (!invoice.addContact(fields))
                 return
 
-            // Kept here as well, because the Contacts table does not hold it yet.
+            // Kept here as well, in case the row could not be written yet - see createdContacts.
             createdContacts[contactId] = JSON.parse(JSON.stringify(customerInfo))
 
             invoice.json.customer_info.number = contactId
 
-            // Shown in the selector straight away: its list is read from the Contacts
-            // table, which this contact will only reach when the dialog is closed.
+            // Added to the selector by hand: its list is read once from the Contacts table
+            // and is not read again when a row is written to it.
             customerAddressesModel.append({
                 'key': contactId,
                 'descr': Contacts.contactBriefDescriptionFromCustomerInfo(contactId, customerInfo),
@@ -4989,6 +5013,7 @@ Item {
         endTextRequested = false
 
         updateViewAddress()
+        updateViewDocumentInfo()
         updateViewVatMode()
         updateViewItems()
         invoiceItemsTable.updateColDescrWidth();
@@ -5017,6 +5042,23 @@ Item {
         address_email.text = invoice.json.customer_info.email ? invoice.json.customer_info.email : ""
         address_vat_number.text = invoice.json.customer_info.vat_number ? invoice.json.customer_info.vat_number : ""
         address_fiscal_number.text = invoice.json.customer_info.fiscal_number ? invoice.json.customer_info.fiscal_number : ""
+    }
+
+    /* The number, the subject and the two dates of the document. Written here rather than
+       bound to the json, as the address is: what the document says about itself changes while
+       the json
+       stays the same object - a document duplicated keeps its object and is given a new
+       number and new dates - and a binding would not be worked out again. */
+    function updateViewDocumentInfo() {
+        if (!invoice.json || !invoice.json.document_info)
+            return
+
+        invoice_number.text = invoice.json.document_info.number ?
+                    invoice.json.document_info.number : "{invoice_no}"
+        invoice_description.text = invoice.json.document_info.description ?
+                    invoice.json.document_info.description : ""
+        invoice_date.update()
+        invoice_due_date.update()
     }
 
     function updateViewVatMode() {

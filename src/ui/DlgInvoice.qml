@@ -505,9 +505,9 @@ Item {
                           "info")
     }
 
-    /** Marks the open document for deletion and moves on to the one beside it. The row
-        leaves the table when Banana applies the DocumentChange, once this window is
-        closed - see Invoice.deleteDocument. */
+    /** Deletes the open document and moves on to the one beside it. The row normally leaves
+        the table there and then; when it could not, it is marked and taken out as this
+        window closes - see Invoice.deleteDocument. */
     function deleteDocument() {
         // Acquire focus, if a text field is in edit mode it will commit changes
         focus = true
@@ -524,6 +524,32 @@ Item {
 
         if (!invoice.deleteDocument())
             return
+
+        if (invoice.lastDeleteRemovedRow) {
+            /* The row is out of the table, so every row after it has moved up one and
+               nothing that was remembered by row number is about the right row any more.
+               Thrown away rather than renumbered: savedDocuments only spares a read of the
+               table, and the rows that are gone from deletedRows were never there - a
+               deletion is only carried out this way when nothing else is waiting. */
+            savedDocuments = ({})
+            deletedRows = ({})
+            signalDeletedRowsChanged++
+
+            /* The row that moved up into its place is the document after it. There is none
+               when the row deleted was the last one, and then the one before it is shown. */
+            let rowCount = getNavTableRowCount()
+            let rowNr = deletedRowNr < rowCount ? deletedRowNr : rowCount - 1
+            if (rowNr < 0) {
+                // Nothing left in the table to show.
+                closeDialog()
+                return
+            }
+
+            loadDocument(rowNr)
+            wdgInvoice.notify(invoice.isEstimate() ? qsTr("Estimate deleted")
+                                                   : qsTr("Invoice deleted"))
+            return
+        }
 
         deletedRows[rowKey(deletedRowNr)] = true
         // Whatever was saved for it is no longer worth showing: the row is going.
@@ -878,71 +904,38 @@ Item {
                     onClicked: window.goToPreviousDocument()
                 }
 
-                ColumnLayout { // Which document, and what state it is in
+                ColumnLayout { // Which document, and where it sits in the table
                     /* Only as wide as what it holds, so the two arrows on its right sit
                        against the name instead of away at the end of the bar: the four
                        steps and the name are one group, and the group is at the left of
                        the bar. The whole of the room left over goes to the spacer after
-                       the last of them. */
+                       the last of them.
+
+                       Rounded up and then a pixel more, here and below: what a text asks for
+                       is a real number, the width it is given is whole, and the half pixel
+                       lost in between was enough for the last letter of the name to be
+                       dropped for an ellipsis. */
                     Layout.fillWidth: true
-                    Layout.maximumWidth: Math.max(titleFlow.contentWidth,
+                    Layout.maximumWidth: Math.max(Math.ceil(titleLabel.implicitWidth) + 1,
                                                   Math.ceil(navPositionLabel.implicitWidth) + 1)
                     /* The name of the document is never cut: the bar gives it the room it
-                       asks for before anything else, and on a window too narrow for the rest
-                       it is the mark beside it that goes to the line below. Half the window
-                       all the same, or a document with a long name would leave no room for
-                       the commands. */
+                       asks for before anything else. Half the window all the same, or a
+                       document with a long name would leave no room for the commands. */
                     Layout.minimumWidth: Math.min(Math.ceil(titleLabel.implicitWidth) + 1,
                                                   window.width / 2)
                     spacing: 0
 
-                    Flow { // The name of the document, and how it stands
-                        /* A Flow and not a row: a row keeps everything on one line whatever it
-                           costs, and the two marks carry their full width and cannot give it
-                           up - on a narrow window they pushed the bar wider than the window. */
-                        id: titleFlow
-
+                    StyledLabel {
+                        id: titleLabel
+                        // The name of the open document: the title of the window, so
+                        // full strength and the largest thing in the bar.
+                        /* Nothing stands beside the name any more: every mark is outside the
+                           steps, after the last of them - see documentMarks below. */
                         Layout.fillWidth: true
-                        spacing: Stylesheet.spacingBase
-
-                        /* The width the name and the mark need on one line, worked out from
-                           what they ask for and not from how they ended up laid out: a width
-                           read back from the Flow's own arrangement would feed into the
-                           arrangement again.
-
-                           Rounded up and then a pixel more: what a text asks for is a real
-                           number, the width it is given is whole, and the half pixel lost in
-                           between was enough for the last letter of the name to be dropped
-                           for an ellipsis. */
-                        readonly property real contentWidth: Math.ceil(titleLabel.implicitWidth) + 1
-                                                             + (stateMark.visible ?
-                                                                    spacing + Math.ceil(stateMark.implicitWidth)
-                                                                    : 0)
-
-                        StyledLabel {
-                            id: titleLabel
-                            // The name of the open document: the title of the window, so
-                            // full strength and the largest thing in the bar.
-                            // Never wider than the line it is on, or a long name would push
-                            // the bar open on its own.
-                            width: Math.min(Math.ceil(implicitWidth) + 1, titleFlow.width)
-                            color: Stylesheet.textColor
-                            font: Stylesheet.documentTitleFont
-                            elide: Text.ElideRight
-                            text: window.currentPageTitle
-                        }
-
-                        /* What is waiting to be written to the file, beside the name it is
-                           about. How the document stands with the customer is the other
-                           mark, outside this group - see paymentMark below. */
-
-                        StatePill {
-                            id: stateMark
-                            visible: window.currentPage === window.page_invoice
-                                     && window.documentState.length > 0
-                            text: window.documentState
-                            tone: window.documentStateTone
-                        }
+                        color: Stylesheet.textColor
+                        font: Stylesheet.documentTitleFont
+                        elide: Text.ElideRight
+                        text: window.currentPageTitle
                     }
 
                     StyledLabel { // Where the document sits in the table
@@ -994,18 +987,50 @@ Item {
                     onClicked: window.goToLastDocument()
                 }
 
-                StatePill {
-                    /* How the document stands with the customer - overdue, due, paid. Outside
-                       the group of the name and the steps, on the far side of the buttons: it
-                       is about the document rather than part of its name, and a mark that
-                       comes and goes between the name and the arrows would shift them. */
-                    id: paymentMark
+                Flow {
+                    /* Every mark the document carries - what is waiting to be written to the
+                       file, and how it stands with the customer. All of them together and all
+                       of them outside the group of the name and the steps, on the far side of
+                       the buttons: they are about the document rather than part of its name,
+                       and a mark that comes and goes between the name and the arrows would
+                       shift the arrows.
+
+                       A Flow and not a row: a row keeps everything on one line whatever it
+                       costs, and a mark carries its full width and cannot give it up - on a
+                       narrow window two of them would push the bar wider than the window.
+                       Here the second drops to the line below instead.
+
+                       The width is worked out from what the marks ask for and not from how
+                       they ended up laid out: a width read back from the Flow's own
+                       arrangement would feed into the arrangement again. */
+                    id: documentMarks
+
                     Layout.leftMargin: Stylesheet.spacingBase
                     Layout.alignment: Qt.AlignVCenter
-                    visible: window.currentPage === window.page_invoice
-                             && window.paymentState.length > 0
-                    text: window.paymentState
-                    tone: window.paymentStateTone
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: contentWidth
+                    spacing: Stylesheet.spacingBase
+
+                    readonly property real contentWidth:
+                            (stateMark.visible ? Math.ceil(stateMark.implicitWidth) : 0)
+                            + (paymentMark.visible ? Math.ceil(paymentMark.implicitWidth) : 0)
+                            + (stateMark.visible && paymentMark.visible ? spacing : 0)
+
+                    StatePill { // What is waiting to be written to the file
+                        id: stateMark
+                        visible: window.currentPage === window.page_invoice
+                                 && window.documentState.length > 0
+                        text: window.documentState
+                        tone: window.documentStateTone
+                    }
+
+                    StatePill { // How it stands with the customer - overdue, due, paid
+                        id: paymentMark
+                        visible: window.currentPage === window.page_invoice
+                                 && window.paymentState.length > 0
+                        text: window.paymentState
+                        tone: window.paymentStateTone
+                    }
                 }
 
                 Item {
@@ -1258,8 +1283,9 @@ Item {
             enabled: invoice.isModified
             onClicked: {
                 /* Saves and stays open: now that the arrows walk the table, saving one
-                   document and going on to the next is the ordinary thing to do. Nothing
-                   reaches the file either way until the window closes. */
+                   document and going on to the next is the ordinary thing to do. The row is
+                   written to its table straight away - see Invoice.save - while the file
+                   itself is saved by the user, as always. */
                 // Acquire focus, if a text field is in edit mode it will commit changes
                 focus = true
                 if (!invoice.isReadOnly && invoice.isModified) {

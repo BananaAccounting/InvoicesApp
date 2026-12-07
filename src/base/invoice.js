@@ -227,7 +227,13 @@ function invoiceDuplicateObj(invoiceObj, tabPos) {
     }
     var settingsNewDocs = getSettings().new_documents;
     let isEstimate = invoiceIsEstimate(invoiceObj);
+    let previousNumber = invoiceObj.document_info.number;
     invoiceObj.document_info.number = invoiceGetNextNumber(isEstimate);
+    /* The subject usually carries the number of the document - "Invoice 993 - Special
+       delivery" - and a copy that keeps the number of the document it came from is wrong on
+       the page that goes to the customer. */
+    invoiceObj.document_info.description = invoiceTextWithNewNumber(
+        invoiceObj.document_info.description, previousNumber, invoiceObj.document_info.number);
     invoiceObj.document_info.date = new Date().toISOString().substring(0, 10);
     var due_date_days = isEstimate ?
         Number(settingsNewDocs.estimate_validity_days) :
@@ -238,6 +244,27 @@ function invoiceDuplicateObj(invoiceObj, tabPos) {
     invoiceUpdateSupplierInfo(invoiceObj);
 
     return invoiceObj;
+}
+
+/**
+ * Writes the new number of a document over the old one in a text of that document, such as
+ * its subject.
+ *
+ * Only where the old number stands on its own: a number next to a letter or a digit is part
+ * of something else - "993" in "Invoice 993" is the document, "993" in "9931" or in "AB993"
+ * is not - and the text of the customer is not ours to rewrite beyond the number itself.
+ */
+function invoiceTextWithNewNumber(text, previousNumber, newNumber) {
+    if (!text || !previousNumber || !newNumber || previousNumber === newNumber)
+        return text;
+
+    var escaped = String(previousNumber).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    var re = new RegExp('(^|[^0-9A-Za-z])' + escaped + '(?![0-9A-Za-z])', 'g');
+    // Written through a function: a replacement given as text would read a "$" in the new
+    // number as a mark of its own.
+    return text.replace(re, function (match, before) {
+        return before + newNumber;
+    });
 }
 
 function invoiceIsEstimate(invoiceObj) {
