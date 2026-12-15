@@ -26,11 +26,30 @@ TextArea {
    selectedTextColor: Stylesheet.selectedTextColor
    wrapMode: TextEdit.Wrap
 
+   /* Material keeps a strip free above the box for a floating placeholder, but only inside a
+      view that clips - which the items table is. The box then began lower than the fields
+      beside it and was shorter than its row. These fields carry no placeholder. Zero on the
+      other platforms too, which is what their styles use anyway. */
+   topInset: 0
+
    background: Rectangle {
+      /* Material works out the space above the text from the height the background asks for:
+         (implicitBackgroundHeight - height of the placeholder) / 2. A plain Rectangle asks for
+         nothing, so that came out negative and the text was drawn outside the box. The height
+         of a control is asked for instead; Material's own 56 would make every description in
+         the items table that tall. Nothing on the other platforms: they pad by fixed amounts
+         and a height here would only make an empty field taller than it is today. */
+      implicitHeight: Qt.platform.os === "android" ? 34 * Stylesheet.pixelScaleRatio : 0
+
       color: Stylesheet.baseColor
-      border.color: textArea.activeFocus | selected ? "#354793" : "#bdbebf"
-      border.width: 1
-      radius: 2.0 * Stylesheet.pixelScaleRatio
+      // "selected" is the current cell of the items table - see StyledTextField.
+      border.color: textArea.activeFocus || textArea.selected ? Stylesheet.accentColor : Stylesheet.borderColor
+      border.width: textArea.activeFocus || textArea.selected ? 2 : 1
+      radius: Stylesheet.cornerRadiusSmall
+
+      Behavior on border.color {
+          ColorAnimation { duration: 120 }
+      }
    }
 
 
@@ -100,6 +119,13 @@ TextArea {
    Menu {
       id: baseContextMenu
       focus: false
+
+      // On the desktop the style draws the menu from its palette, which stays light in dark
+      // mode: the dialog's own colours are handed to it, as for the menus in DlgInvoice.qml.
+      palette.window: Stylesheet.menuWindowColor
+      palette.windowText: Stylesheet.systemPalette.windowText
+      palette.base: Stylesheet.menuBaseColor
+      palette.text: Stylesheet.textColor
 
       MenuItem {
          text: qsTr("Cut")

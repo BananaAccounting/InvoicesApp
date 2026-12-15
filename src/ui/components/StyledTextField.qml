@@ -32,9 +32,18 @@ TextField {
 
    background: Rectangle {
       color: Stylesheet.baseColor
-      border.color: textField.activeFocus || selected ? "#354793" : borderless ? Stylesheet.baseColor : "#bdbebf"
-      border.width: 1
-      radius: 2.0 * Stylesheet.pixelScaleRatio
+      // "selected" is the current cell of the items table, which keeps the keyboard on
+      // itself and sends what is typed to that cell: marked like a focused field, because
+      // that is what it behaves like. Whoever sets it has to clear it when the keyboard
+      // goes elsewhere, or a cell is left looking as though it were still being edited.
+      border.color: textField.activeFocus || textField.selected ? Stylesheet.accentColor :
+                        borderless ? Stylesheet.baseColor : Stylesheet.borderColor
+      border.width: textField.activeFocus || textField.selected ? 2 : 1
+      radius: Stylesheet.cornerRadiusSmall
+
+      Behavior on border.color {
+          ColorAnimation { duration: 120 }
+      }
    }
 
    /** Context menu of text field */
@@ -133,6 +142,13 @@ TextField {
    Menu {
       id: baseContextMenu
       focus: false
+
+      // On the desktop the style draws the menu from its palette, which stays light in dark
+      // mode: the dialog's own colours are handed to it, as for the menus in DlgInvoice.qml.
+      palette.window: Stylesheet.menuWindowColor
+      palette.windowText: Stylesheet.systemPalette.windowText
+      palette.base: Stylesheet.menuBaseColor
+      palette.text: Stylesheet.textColor
 
       MenuItem {
          text: qsTr("Cut")

@@ -29,10 +29,21 @@ Item {
 
     // Style properties
     property int stylePropertyWidth: 220 * Stylesheet.pixelScaleRatio
+    property int styleLabelWidth: 260 * Stylesheet.pixelScaleRatio
     property int styleButtonMinWidth: 140 * Stylesheet.pixelScaleRatio
     property int styleSectionSeparatorHeight: 4 * Stylesheet.defaultMargin
     property int styleColumnSpacing: 2.5 * Stylesheet.defaultMargin
     property int styleRowSpacing: 0.5 * Stylesheet.defaultMargin
+
+    /* True when a label and its control no longer fit side by side. The threshold is what a
+       row measures - label, control, gap, margins - so it follows those constants, and it is
+       measured on the scroll area rather than on Screen, whose unit differs across devices.
+
+       The per view rows keep their three switches on one line: the columns are the views, so
+       a switch pushed onto the next line would stand for a different view than its title. */
+    readonly property bool compactLayout: scrollView.availableWidth > 0 &&
+                                          scrollView.availableWidth < styleLabelWidth + stylePropertyWidth +
+                                                                      styleColumnSpacing + 2 * Stylesheet.defaultMargin
 
     property string programLanguage: Banana.application.locale.substring(0, 2)
     property string documentLanguage: invoice.json && invoice.json.document_info.locale && invoice.signalInvoiceChanged?
@@ -62,8 +73,13 @@ Item {
         anchors.margins: Stylesheet.defaultMargin
         //anchors.topMargin: styleSectionSeparatorHeight / 2
 
+        // Pinned to the viewport: left unset, a ScrollView takes its content width from the
+        // widest child, here a label's full text on one line, and would then hand every
+        // fillWidth below 700 points on a 400 point screen. Height is left alone.
+        contentWidth: availableWidth - ScrollBar.vertical.width
+
         ColumnLayout {
-            width: scrollView.availableWidth
+            width: scrollView.contentWidth
             height: scrollView.availableHeight
 
             ColumnLayout {
@@ -71,7 +87,8 @@ Item {
 
                 StyledLabel{
                     text: qsTr("New documents")
-                    font.bold: true
+                    color: Stylesheet.textColor
+                    font: Stylesheet.sectionTitleFont
                 }
 
                 StyledLabel {
@@ -81,15 +98,21 @@ Item {
                     text: qsTr("Changes to the following settings are applied to the current document and to future documents. If you only wish to change the current document use the Invoice tab.")
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     Layout.topMargin: styleSectionSeparatorHeight / 2
 
                     StyledLabel{
                         text: qsTr("Invoice title")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "new_invoice_title"
                         implicitWidth: stylePropertyWidth
                         text: appSettings.signalTranslationsChanged ?
@@ -106,12 +129,18 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("Estimate title")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "new_estimate_title"
                         implicitWidth: stylePropertyWidth
                         text: appSettings.signalTranslationsChanged  ?
@@ -128,13 +157,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("VAT mode")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledKeyDescrComboBox {
+                        Layout.fillWidth: root.compactLayout
                         id: settings_vat_mode
                         implicitWidth: stylePropertyWidth
 
@@ -161,13 +196,19 @@ Item {
                      }
                  }
 
-                 RowLayout {
+                 GridLayout {
+                     columns: root.compactLayout ? 1 : 2
+                     Layout.fillWidth: root.compactLayout
                      StyledLabel{
                          text: qsTr("Default VAT code")
-                         Layout.fillWidth: true
+                         Layout.preferredWidth: styleLabelWidth
+                         Layout.fillWidth: root.compactLayout
+                         Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                         wrapMode: Text.WordWrap
                      }
 
                      StyledKeyDescrComboBox {
+                         Layout.fillWidth: root.compactLayout
                          id: settings_default_vat_code
                          implicitWidth: stylePropertyWidth
 
@@ -194,13 +235,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("Currency")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         implicitWidth: stylePropertyWidth
                         text: appSettings.data.new_documents.currency
                         onEditingFinished: {
@@ -215,13 +262,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("Decimals")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         implicitWidth: stylePropertyWidth
                         text: appSettings.data.new_documents.decimals_amounts.toString()
                         validator: IntValidator{bottom: 0; top: 24;}
@@ -243,13 +296,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("Total rounding")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         implicitWidth: stylePropertyWidth
                         text: Banana.Converter.toLocaleNumberFormat(appSettings.data.new_documents.rounding_total)
                         validator: DoubleValidator{bottom: 0.00; top: 1.00; decimals: 24;}
@@ -267,13 +326,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("Invoice payment term (days)")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         implicitWidth: stylePropertyWidth
                         text: appSettings.data.new_documents.payment_term_days
                         validator: IntValidator{bottom: 0; top: 3650;}
@@ -287,13 +352,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("Estimate validity (days)")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         implicitWidth: stylePropertyWidth
                         text: appSettings.data.new_documents.estimate_validity_days
                         validator: IntValidator{bottom: 0; top: 3650;}
@@ -322,16 +393,23 @@ Item {
 
                 StyledLabel{
                     text: qsTr("Invoice custom fields")
-                    font.bold: true
+                    color: Stylesheet.textColor
+                    font: Stylesheet.sectionTitleFont
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Custom field 1"), "show_invoice_custom_field_1")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "invoice_custom_field_1"
                         Layout.alignment: Qt.AlignRight
                         implicitWidth: stylePropertyWidth
@@ -350,13 +428,19 @@ Item {
 
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Custom field 2"), "show_invoice_custom_field_2")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "invoice_custom_field_2"
                         Layout.alignment: Qt.AlignRight
                         implicitWidth: stylePropertyWidth
@@ -375,13 +459,19 @@ Item {
 
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Custom field 3"), "show_invoice_custom_field_3")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "invoice_custom_field_3"
                         Layout.alignment: Qt.AlignRight
                         implicitWidth: stylePropertyWidth
@@ -399,13 +489,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Custom field 4"), "show_invoice_custom_field_4")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "invoice_custom_field_4"
                         Layout.alignment: Qt.AlignRight
                         implicitWidth: stylePropertyWidth
@@ -423,13 +519,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Custom field 5"), "show_invoice_custom_field_5")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "invoice_custom_field_5"
                         Layout.alignment: Qt.AlignRight
                         implicitWidth: stylePropertyWidth
@@ -447,13 +549,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Custom field 6"), "show_invoice_custom_field_6")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "invoice_custom_field_6"
                         Layout.alignment: Qt.AlignRight
                         implicitWidth: stylePropertyWidth
@@ -471,13 +579,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Custom field 7"), "show_invoice_custom_field_7")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "invoice_custom_field_7"
                         Layout.alignment: Qt.AlignRight
                         implicitWidth: stylePropertyWidth
@@ -495,13 +609,19 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Custom field 8"), "show_invoice_custom_field_8")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        Layout.fillWidth: root.compactLayout
                         property string trId: "invoice_custom_field_8"
                         Layout.alignment: Qt.AlignRight
                         implicitWidth: stylePropertyWidth
@@ -528,23 +648,30 @@ Item {
                 color: Stylesheet.buttonColor
             }
             ColumnLayout {
-                width: scrollView.availableWidth
+                // Without this the section sizes itself to its content, and nothing inside is
+                // told how much room it has. A plain "width" does not do it: a layout owns the
+                // size of its children.
+                Layout.fillWidth: true
                 height: scrollView.availableHeight
 
                 StyledLabel{
                     text: qsTr("Interface")
-                    font.bold: true
+                    color: Stylesheet.textColor
+                    font: Stylesheet.sectionTitleFont
                 }
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight / 2
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("Views")
-                        font.bold: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -558,10 +685,19 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Title")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
+                        // Three of these share one row and stay on it even when narrow: each
+                        // column is a view, so a field pushed onto the next line would edit a
+                        // different view than the title above it says.
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 60 * Stylesheet.pixelScaleRatio : 0
                         property string viewId: appSettings.view_id_base
                         Layout.alignment: Qt.AlignHCenter
                         text: appSettings.getSettingsViewTitle(viewId)
@@ -575,6 +711,11 @@ Item {
                     }
 
                     StyledTextField {
+                        // Three of these share one row and stay on it even when narrow: each
+                        // column is a view, so a field pushed onto the next line would edit a
+                        // different view than the title above it says.
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 60 * Stylesheet.pixelScaleRatio : 0
                         property string viewId: appSettings.view_id_short
                         Layout.alignment: Qt.AlignHCenter
                         text: appSettings.getSettingsViewTitle(viewId)
@@ -588,6 +729,11 @@ Item {
                     }
 
                     StyledTextField {
+                        // Three of these share one row and stay on it even when narrow: each
+                        // column is a view, so a field pushed onto the next line would edit a
+                        // different view than the title above it says.
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 60 * Stylesheet.pixelScaleRatio : 0
                         property string viewId: appSettings.view_id_long
                         Layout.alignment: Qt.AlignHCenter
                         text: appSettings.getSettingsViewTitle(viewId)
@@ -602,7 +748,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Visible")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSwitch {
@@ -638,28 +788,39 @@ Item {
             }
 
             ColumnLayout {
-                width: scrollView.availableWidth
+                // Without this the section sizes itself to its content, and nothing inside is
+                // told how much room it has. A plain "width" does not do it: a layout owns the
+                // size of its children.
+                Layout.fillWidth: true
                 height: scrollView.availableHeight
 
                 StyledLabel{
                     text: qsTr("Invoice fields")
-                    font.bold: true
+                    color: Stylesheet.textColor
+                    font: Stylesheet.sectionTitleFont
                     Layout.bottomMargin: styleRowSpacing
                 }
 
                 StyledLabel{
+                    // Wraps, and fills the width so that it has something to wrap against:
+                    // without both, this one sentence is the widest thing on the page.
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                     text: qsTr("In this section you can select which fields are displayed.")
                 }
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("General")
-                        font.bold: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -673,7 +834,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Fields not empty")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -697,14 +862,17 @@ Item {
                 }
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("Parameters")
-                        font.bold: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -718,7 +886,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Decimals")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -741,7 +913,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Total rounding")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -764,7 +940,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Language")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -787,8 +967,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Currency")
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -811,7 +994,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("VAT mode")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -834,14 +1021,17 @@ Item {
                 }
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("Details")
-                        font.bold: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -855,7 +1045,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Invoice number")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -878,7 +1072,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Invoice date")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -901,7 +1099,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Due date")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -924,7 +1126,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Order number")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -947,7 +1153,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Order date")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -970,7 +1180,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Invoice title")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -993,7 +1207,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Begin text")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1016,7 +1234,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("End text")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1039,7 +1261,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Internal notes")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1062,7 +1288,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Invoice summary")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1085,14 +1315,17 @@ Item {
                 }
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("Custom fields")
-                        font.bold: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -1106,7 +1339,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Custom field 1")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1129,7 +1366,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Custom field 2")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1152,7 +1393,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Custom field 3")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1175,7 +1420,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Custom field 4")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1198,7 +1447,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Custom field 5")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1221,7 +1474,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Custom field 6")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1244,7 +1501,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Custom field 7")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1267,7 +1528,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Custom field 8")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1290,15 +1555,17 @@ Item {
                 }
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("Address")
-                        font.bold: true
-                        Layout.fillWidth: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -1312,7 +1579,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Customer selector")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1335,7 +1606,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Business name")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1358,7 +1633,11 @@ Item {
 
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Business unit"), "show_invoice_address_business_unit")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1381,7 +1660,11 @@ Item {
 
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Business unit 2"), "show_invoice_address_business_unit_2")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1404,7 +1687,11 @@ Item {
 
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Business unit 3"), "show_invoice_address_business_unit_3")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1427,7 +1714,11 @@ Item {
 
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Business unit 4"), "show_invoice_address_business_unit_4")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1450,7 +1741,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Prefix")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1473,7 +1768,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("First and last name")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1496,7 +1795,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Address street")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1519,7 +1822,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Building number")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1542,7 +1849,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Address extra")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1565,7 +1876,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Post box")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1588,7 +1903,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Country and locality")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1611,7 +1930,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Email")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1634,7 +1957,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Phone")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1657,7 +1984,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("VAT number")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1680,7 +2011,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Fiscal number")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1706,16 +2041,18 @@ Item {
                 // We commentend also the code block related into WdgInvoice->getTableHeight()
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight
                     visible: false;
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("Items")
-                        font.bold: true
-                        Layout.fillWidth: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -1729,7 +2066,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Height of visible content in rows (0 = all rows)")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledTextField {
@@ -1793,15 +2134,17 @@ Item {
                 }
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("Item columns")
-                        font.bold: true
-                        Layout.fillWidth: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -1815,7 +2158,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Row")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1838,7 +2185,11 @@ Item {
 
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Type"), "show_invoice_item_column_type")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1861,7 +2212,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Number")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1884,7 +2239,11 @@ Item {
 
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Item date"), "show_invoice_item_column_date")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1907,7 +2266,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Quantity")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1930,7 +2293,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Unit")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1953,7 +2320,11 @@ Item {
 
                     StyledLabel{
                         text: addLicenseRequirementText(qsTr("Discount"), "show_invoice_item_column_discount")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -1976,15 +2347,17 @@ Item {
                 }
 
                 GridLayout {
-                    columns: 4
-                    columnSpacing: styleColumnSpacing
+                    columns: root.compactLayout ? 3 : 4
+                    Layout.fillWidth: root.compactLayout
+                    columnSpacing: root.compactLayout ? Stylesheet.defaultMargin : styleColumnSpacing
                     rowSpacing: styleRowSpacing
                     Layout.topMargin: styleSectionSeparatorHeight
 
                     StyledLabel{
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
                         text: qsTr("Totals")
-                        font.bold: true
-                        Layout.fillWidth: true
+                        color: Stylesheet.textColor
+                        font: Stylesheet.sectionTitleFont
                         Layout.bottomMargin: styleRowSpacing
                     }
 
@@ -1998,7 +2371,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Discount")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -2021,7 +2398,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Rounding")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -2044,7 +2425,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Deposit")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -2067,7 +2452,11 @@ Item {
 
                     StyledLabel{
                         text: qsTr("Summary")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.columnSpan: root.compactLayout ? 3 : 1
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledSettingsSwitch {
@@ -2099,24 +2488,33 @@ Item {
             }
 
             ColumnLayout {
-                width: scrollView.availableWidth
+                // Without this the section sizes itself to its content, and nothing inside is
+                // told how much room it has. A plain "width" does not do it: a layout owns the
+                // size of its children.
+                Layout.fillWidth: true
                 height: scrollView.availableHeight
 
                 StyledLabel{
                     text: qsTr("Tools")
-                    font.bold: true
+                    color: Stylesheet.textColor
+                    font: Stylesheet.sectionTitleFont
                 }
 
                 Item {
                     Layout.fillHeight: true
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     visible: appSettings.isInternalVersion()
 
                     StyledLabel{
                         text: qsTr("Edit current settings")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledButton {
@@ -2131,10 +2529,15 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("Restore default settings")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledButton {
@@ -2144,10 +2547,15 @@ Item {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
+                    columns: root.compactLayout ? 1 : 2
+                    Layout.fillWidth: root.compactLayout
                     StyledLabel{
                         text: qsTr("Clear settings")
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: styleLabelWidth
+                        Layout.fillWidth: root.compactLayout
+                        Layout.minimumWidth: root.compactLayout ? 100 * Stylesheet.pixelScaleRatio : 0
+                        wrapMode: Text.WordWrap
                     }
 
                     StyledButton {
@@ -2179,7 +2587,7 @@ Item {
                 appSettings.setSettings(newSettings)
                 visible = false
             } catch (err) {
-                errorMessageDialog.text = err.message()
+                errorMessageDialog.text = err.message
                 errorMessageDialog.visible = true
             }
         }

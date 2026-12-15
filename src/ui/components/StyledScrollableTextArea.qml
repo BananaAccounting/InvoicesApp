@@ -47,9 +47,13 @@ Item {
 
       background : Rectangle {
          color: Stylesheet.baseColor
-         border.color: scrollView.activeFocus ? "#354793" : "#bdbebf"
-         border.width: scrollView.activeFocus ? 1 : 1
-         radius: scrollView.activeFocus ? 2 * Stylesheet.pixelScaleRatio : 1
+         border.color: scrollView.activeFocus ? Stylesheet.accentColor : Stylesheet.borderColor
+         border.width: scrollView.activeFocus ? 2 : 1
+         radius: Stylesheet.cornerRadiusSmall
+
+         Behavior on border.color {
+             ColorAnimation { duration: 120 }
+         }
       }
 
       TextArea {
@@ -124,6 +128,13 @@ Item {
    Menu {
       id: baseContextMenu
       focus: false
+
+      // On the desktop the style draws the menu from its palette, which stays light in dark
+      // mode: the dialog's own colours are handed to it, as for the menus in DlgInvoice.qml.
+      palette.window: Stylesheet.menuWindowColor
+      palette.windowText: Stylesheet.systemPalette.windowText
+      palette.base: Stylesheet.menuBaseColor
+      palette.text: Stylesheet.textColor
 
       MenuItem {
          text: qsTr("Cut")

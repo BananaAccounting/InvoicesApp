@@ -62,7 +62,7 @@ QtObject {
                 return true
             } catch(err) {
                 error = true
-                errorString = err.message()
+                errorString = err.message
             }
         }
         return false

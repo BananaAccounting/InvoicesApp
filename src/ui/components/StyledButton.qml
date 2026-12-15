@@ -21,6 +21,13 @@ Button {
    id: button
    scale: state === "Pressed" ? 0.98 : 1.0
 
+   // A primary button uses the banana blue accent, for the main action of a dialog (e.g. Save).
+   property bool primary: false
+
+   // Disabled buttons always fall back to the plain neutral look, primary or not:
+   // a disabled accent-colored button reads as "active but oddly colored", not "off".
+   readonly property bool showAsPrimary: primary && enabled
+
    leftPadding: Stylesheet.defaultMargin
    rightPadding: Stylesheet.defaultMargin
 
@@ -34,24 +41,29 @@ Button {
    contentItem: Label {
       id: labelId
       text: button.text
+      font.bold: button.showAsPrimary
       horizontalAlignment: Text.AlignHCenter
       verticalAlignment: Text.AlignVCenter
-      color: button.enabled ? Stylesheet.textColor : "gray"
+      // Only ever takes effect where a button is deliberately allowed to shrink below its
+      // label (Layout.minimumWidth: 0). Everywhere else the button is at least as wide as
+      // its text, so there is nothing to elide.
+      elide: Text.ElideRight
+      color: !button.enabled ? Stylesheet.mutedTextColor :
+                 button.showAsPrimary ? Stylesheet.accentTextColor : Stylesheet.textColor
    }
 
    states: [State {
       name: "Hovering"
          PropertyChanges {
             target: background
-            color: "#e6e6e6"
+            color: button.showAsPrimary ? Stylesheet.accentColorHover : Stylesheet.hoverColor
          }
       },
    State {
       name: "Pressed"
       PropertyChanges {
          target: background
-         color: "#e6e6e6"
-         border.color: "white"
+         color: button.showAsPrimary ? Stylesheet.accentColorPressed : Stylesheet.pressedColor
       }
    }]
 
@@ -73,15 +85,16 @@ Button {
    ]
 
    background: Rectangle {
-      color: Stylesheet.buttonColor
+      color: button.showAsPrimary ? Stylesheet.accentColor : Stylesheet.buttonColor
       implicitHeight: 34 * Stylesheet.pixelScaleRatio
       // implicitWidth: contentItem.Width
-      radius: 2.0 * Stylesheet.pixelScaleRatio
-      border.width: 1
-      border.color: "#e6e6e6"
+      radius: Stylesheet.cornerRadius
+      border.width: button.showAsPrimary ? 0 : 1
+      border.color: Stylesheet.borderColor
    }
 
    MouseArea {
+        enabled: button.enabled
         hoverEnabled: true
         anchors.fill: button
         onEntered: { button.state='Hovering'}

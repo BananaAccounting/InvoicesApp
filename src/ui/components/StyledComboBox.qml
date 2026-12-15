@@ -22,17 +22,53 @@ ComboBox {
     indicator.width: 20 * Stylesheet.pixelScaleRatio
     indicator.height: 20 * Stylesheet.pixelScaleRatio
 
+    hoverEnabled: true
+
     // Popup minimun widht (popup can be larger than the control
     property int popupMinWidth: 0
 
     // Popup alignment, to the left or right to the control
     property int popupAlign: Qt.AlignLeft
 
+    // The current cell of the items table, marked like a focused control - see
+    // StyledTextField, which carries the same property for the same reason.
+    property bool selected: false
+
     background: Rectangle {
         color: Stylesheet.baseColor
-        border.width: 1
-        border.color: "#bdbebf"
-        radius: 2.0 * Stylesheet.pixelScaleRatio
+        // The border (never covered by inner content) carries both the hover and the
+        // focus cue: thin accent outline on hover, thicker on focus.
+        border.width: control.activeFocus || control.selected ? 2 : 1
+        border.color: control.activeFocus || control.selected || control.hovered ?
+                          Stylesheet.accentColor : Stylesheet.borderColor
+        radius: Stylesheet.cornerRadiusSmall
+
+        Behavior on border.color {
+            ColorAnimation { duration: 120 }
+        }
+    }
+
+    delegate: ItemDelegate {
+        id: itemDelegate
+        width: control.width
+        text: control.textRole ?
+                  (Array.isArray(control.model) ? modelData[control.textRole] : model[control.textRole]) :
+                  modelData
+        highlighted: control.highlightedIndex === index
+        hoverEnabled: true
+
+        background: Rectangle {
+            color: itemDelegate.highlighted ? Stylesheet.accentColor :
+                       itemDelegate.hovered ? Stylesheet.hoverColor : "transparent"
+        }
+
+        contentItem: Text {
+            text: itemDelegate.text
+            font: itemDelegate.font
+            color: itemDelegate.highlighted ? Stylesheet.accentTextColor : Stylesheet.textColor
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
     }
 
     popup: Popup {
@@ -52,8 +88,8 @@ ComboBox {
 
         background: Rectangle {
             color: Stylesheet.baseColor
-            border.color: "#354793"
-            radius: 2 * Stylesheet.pixelScaleRatio
+            border.color: Stylesheet.accentColor
+            radius: Stylesheet.cornerRadiusSmall
         }
     }
 

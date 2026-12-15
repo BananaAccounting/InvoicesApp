@@ -36,9 +36,29 @@ Item {
     required property AppSettings appSettings
     required property Invoice invoice
 
-    property string currentView: appSettings.data.interface.invoice.current_view ?
-                                     appSettings.data.interface.invoice.current_view :
-                                     appSettings.view_id_base
+    /* True when the fields cannot fit side by side and stack into one column. Measured on
+       the room available, not on Screen.width, whose unit differs across devices. Scaled,
+       like the widths it stands for: label 100 + field 300 + spacer 100 + address 320. */
+    readonly property bool compactLayout: columnLayout.width > 0 &&
+                                          columnLayout.width < 850 * Stylesheet.pixelScaleRatio
+
+    /* Shown either next to the view selector or, when compact, on its own row below it:
+       defined once so the two placements cannot drift apart. */
+    readonly property string invoiceTotalText:
+        qsTr("Total") + (invoice.signalInvoiceChanged && invoice.json && invoice.json.document_info.currency ?
+                             " " + invoice.json.document_info.currency.toLocaleUpperCase() : "") +
+        " " + toLocaleNumberFormat(invoice.json ? invoice.json.billing_info.total_to_pay : "", true)
+
+    // "Invoice 123" or "Estimate 123", set by the dialog: see DlgInvoice.getDocumentName.
+    property string documentName: ""
+
+    /* The view picked, and the one shown: a narrow screen always shows the form in full.
+       Kept apart so a phone does not overwrite the choice saved on the desktop. */
+    property string selectedView: appSettings.data.interface.invoice.current_view ?
+                                      appSettings.data.interface.invoice.current_view :
+                                      appSettings.view_id_base
+
+    readonly property string currentView: compactLayout ? appSettings.view_id_full : selectedView
 
     onCurrentViewChanged: {
         invoiceItemsTable.updateColDescrWidth()
@@ -121,6 +141,35 @@ Item {
         loadItems()
         loadTaxRates()
         invoiceItemsTable.updateColDescrWidth()
+    }
+
+    /* An entry of the row menu, drawn like StyledMenuEntry in DlgInvoice.qml and for the
+       same reason: see there. The background needs an implicit size, or the menu
+       appears not to open. */
+    component StyledMenuEntry: MenuItem {
+        id: entry
+
+        palette.text: entry.down || entry.highlighted ? Stylesheet.accentTextColor : Stylesheet.textColor
+        palette.windowText: entry.palette.text
+
+        // The text is drawn here too, for the same reason as the background: the Material
+        // style, which Android uses, takes the colour of an entry from its own theme rather
+        // than from the palette, and that theme stayed light - black text on a dark menu.
+        contentItem: Text {
+            text: entry.text
+            font: entry.font
+            color: entry.down || entry.highlighted ? Stylesheet.accentTextColor :
+                       entry.enabled ? Stylesheet.textColor : Stylesheet.mutedTextColor
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+
+        background: Rectangle {
+            implicitWidth: 200 * Stylesheet.pixelScaleRatio
+            implicitHeight: 34 * Stylesheet.pixelScaleRatio
+            color: entry.down || entry.highlighted ? Stylesheet.accentColor : "transparent"
+            radius: Stylesheet.cornerRadiusSmall
+        }
     }
 
     TableModel {
@@ -297,16 +346,56 @@ Item {
 
         anchors.fill: parent
         anchors.margins: Stylesheet.defaultMargin
-        spacing: Stylesheet.defaultMargin
+        // Between sections, not between fields: see Stylesheet.spacingSection.
+        spacing: Stylesheet.spacingSection
 
         // Hack for qt6, to resolve overlapping items after dialog load
         visible: appSettings.loaded
 
-        RowLayout { // Views bar
-            spacing: 20 * Stylesheet.pixelScaleRatio
+        Rectangle { // Read only banner
+            // Until now a locked document looked exactly like an editable one: the only
+            // hint was the "[Read only]" suffix in the window title, which is easy to miss.
+            Layout.fillWidth: true
+            visible: invoice.isReadOnly
+            implicitHeight: readOnlyLabel.implicitHeight + Stylesheet.defaultMargin
+            color: Stylesheet.accentSurfaceColor
+            radius: Stylesheet.cornerRadiusSmall
+            border.width: 1
+            border.color: Stylesheet.accentColor
 
-            // Hack for qt6, to resolve overlapping items after dialog load
-            visible: appSettings.loaded
+            Rectangle {
+                // Accent stripe, same language as the notification pop up
+                id: readOnlyStripe
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.margins: 1
+                width: 4 * Stylesheet.pixelScaleRatio
+                radius: Stylesheet.cornerRadiusSmall
+                color: Stylesheet.accentColor
+            }
+
+            StyledLabel {
+                id: readOnlyLabel
+                anchors.verticalCenter: parent.verticalCenter
+                // Anchored to the stripe, so the gap stays right if either changes width
+                anchors.left: readOnlyStripe.right
+                anchors.right: parent.right
+                anchors.leftMargin: Stylesheet.defaultMargin
+                anchors.rightMargin: Stylesheet.defaultMargin
+                // A notice, not a label naming a field: full strength.
+                color: Stylesheet.textColor
+                text: qsTr("This document is read only and cannot be modified.")
+            }
+        }
+
+        RowLayout { // Views bar
+            spacing: 6 * Stylesheet.pixelScaleRatio
+
+            // Hack for qt6, to resolve overlapping items after dialog load.
+            // Hidden entirely on a narrow screen: there the form is always shown in full,
+            // so the selector would offer a choice that has no effect - see currentView.
+            visible: appSettings.loaded && !window.compactLayout
 
             // See onUpdateLayoutButtonClicked
             // StyledButton {
@@ -320,84 +409,98 @@ Item {
                 text: qsTr("Views:")
             }
 
-            StyledLabel{
-                property string viewId: appSettings.view_id_base
-                text: appSettings.getViewTitle(viewId)
-                visible: appSettings.isViewVisible(viewId)
-                font.bold: currentView === viewId
-                font.underline: currentView != viewId
-                color: currentView === viewId ? Stylesheet.textColor : Stylesheet.linkColor
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        currentView = parent.viewId
-                        appSettings.data.interface.invoice.current_view = parent.viewId
-                    }
-                    cursorShape: currentView === parent.viewId ? Qt.ArrowCursor : Qt.PointingHandCursor
-                }
-            }
-
-            StyledLabel{
-                property string viewId: appSettings.view_id_short
-                text: appSettings.getViewTitle(viewId)
-                visible: appSettings.isViewVisible(viewId)
-                font.bold: currentView === viewId
-                font.underline: currentView != viewId
-                color: currentView === viewId ? Stylesheet.textColor : Stylesheet.linkColor
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        currentView = parent.viewId
-                        appSettings.data.interface.invoice.current_view = parent.viewId
-                    }
-                    cursorShape: currentView === parent.viewId ? Qt.ArrowCursor : Qt.PointingHandCursor
-                }
-            }
-
-            StyledLabel{
-                property string viewId: appSettings.view_id_long
-                text: appSettings.getViewTitle(viewId)
-                visible: appSettings.isViewVisible(viewId)
-                font.bold: currentView === viewId
-                font.underline: currentView != viewId
-                color: currentView === viewId ? Stylesheet.textColor : Stylesheet.linkColor
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        currentView = parent.viewId
-                        appSettings.data.interface.invoice.current_view = parent.viewId
-                    }
-                    cursorShape: currentView === parent.viewId ? Qt.ArrowCursor : Qt.PointingHandCursor
-                }
-            }
-
-            StyledLabel{
-                property string viewId: appSettings.view_id_full
-                text: appSettings.getDefaultViewTitle(viewId)
-                font.bold: currentView === viewId
-                font.underline: currentView != viewId
-                color: currentView === viewId ? Stylesheet.textColor : Stylesheet.linkColor
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        currentView = parent.viewId
-                        appSettings.data.interface.invoice.current_view = parent.viewId
-                    }
-                    cursorShape: currentView === parent.viewId ? Qt.ArrowCursor : Qt.PointingHandCursor
-                }
-            }
-
-            Item {
+            Flow {
+                // Wraps onto a second line: on a phone the four view names together are
+                // wider than the screen, and a RowLayout would push the last one out of
+                // sight. Filling the width also keeps the total pinned right when wide.
                 Layout.fillWidth: true
+                spacing: 6 * Stylesheet.pixelScaleRatio
+
+                StyledViewLink {
+                    property string viewId: appSettings.view_id_base
+                    text: appSettings.getViewTitle(viewId)
+                    visible: appSettings.isViewVisible(viewId)
+                    selected: currentView === viewId
+                    onClicked: {
+                        selectedView = viewId
+                        appSettings.data.interface.invoice.current_view = viewId
+                    }
+                }
+
+                StyledViewLink {
+                    property string viewId: appSettings.view_id_short
+                    text: appSettings.getViewTitle(viewId)
+                    visible: appSettings.isViewVisible(viewId)
+                    selected: currentView === viewId
+                    onClicked: {
+                        selectedView = viewId
+                        appSettings.data.interface.invoice.current_view = viewId
+                    }
+                }
+
+                StyledViewLink {
+                    property string viewId: appSettings.view_id_long
+                    text: appSettings.getViewTitle(viewId)
+                    visible: appSettings.isViewVisible(viewId)
+                    selected: currentView === viewId
+                    onClicked: {
+                        selectedView = viewId
+                        appSettings.data.interface.invoice.current_view = viewId
+                    }
+                }
+
+                StyledViewLink {
+                    property string viewId: appSettings.view_id_full
+                    text: appSettings.getDefaultViewTitle(viewId)
+                    selected: currentView === viewId
+                    onClicked: {
+                        selectedView = viewId
+                        appSettings.data.interface.invoice.current_view = viewId
+                    }
+                }
             }
 
             StyledLabel {
+                // Alongside the selector while both fit. This row cannot shrink below the
+                // sum of its children, so instead of widening the whole form on a narrow
+                // screen, the total moves to the row below.
+                visible: !window.compactLayout
                 font.bold: true
+                color: Stylesheet.accentColor
                 //Layout.minimumWidth: 320 * Stylesheet.pixelScaleRatio
-                text: qsTr("Total") + (invoice.signalInvoiceChanged && invoice.json && invoice.json.document_info.currency ? " " + invoice.json.document_info.currency.toLocaleUpperCase() : "") +
-                      " " + toLocaleNumberFormat(invoice.json ? invoice.json.billing_info.total_to_pay : "", true)
+                text: window.invoiceTotalText
             }
 
+        }
+
+        RowLayout { // Document and total, own row on a narrow display
+            visible: window.compactLayout
+            Layout.fillWidth: true
+            // Ends where the form below ends: it leaves room for the scroll bar, and the
+            // total stuck out past the section rules and the table. Measured, so it follows
+            // whatever width the bar has.
+            Layout.rightMargin: Math.max(0, scrollView.width - scrollView.leftPadding - columnLayout.width)
+            spacing: Stylesheet.spacingBase
+
+            StyledLabel {
+                // Which document is open: the window title says it on the desktop, but
+                // not on a phone, where a closed Info section left it nowhere in sight.
+                // A value, so full strength; the accent stays on the total.
+                Layout.fillWidth: true
+                color: Stylesheet.textColor
+                elide: Text.ElideRight
+                text: window.documentName
+            }
+
+            StyledLabel {
+                // Never shortened: when the row is too narrow, the document name gives
+                // way instead. The row fills the width of the column, which is anchored
+                // to the dialog, so it cannot widen the column the way the views bar did.
+                Layout.minimumWidth: implicitWidth
+                font.bold: true
+                color: Stylesheet.accentColor
+                text: window.invoiceTotalText
+            }
         }
 
         ScrollView { // Invoice content
@@ -411,6 +514,11 @@ Item {
             Layout.topMargin: Stylesheet.defaultMargin
             contentHeight: columnLayout.height
 
+            // The page never scrolls sideways: left unset, a ScrollView takes its content
+            // width from its child, and one element wider than the screen drags the whole
+            // form. The trade: such an element is cut off instead. The table scrolls itself.
+            contentWidth: availableWidth - ScrollBar.vertical.width
+
             ColumnLayout { // everything that is within the Scroll
 
                 id: columnLayout
@@ -419,29 +527,60 @@ Item {
                 spacing: Stylesheet.defaultMargin
 
                 GridLayout {  // Top part
-                    columns: 3
+                    // Normally: invoice data | spacer | address, side by side.
+                    // On a narrow display everything stacks instead, so the address block
+                    // goes below the invoice data rather than off the right edge.
+                    columns: window.compactLayout ? 1 : 3
+                    columnSpacing: Stylesheet.spacingSection
+                    rowSpacing: Stylesheet.spacingSection
+
+                    // Without this the grid takes the width of its content and the fields have
+                    // nothing to fill against. Unconditional: a layout inside a layout already
+                    // fills, so a compactLayout test here would only take that away when wide.
+                    Layout.fillWidth: true
 
                     GridLayout {// Invoice info
                         // in 2 columns from Invoice No up to the invoice_end_text
                         // column 1 is for the Labels
                         // column 2 is for the data
+                        // (a single column on a narrow display: label above its field)
 
                         id: invoice_info
-                        columns: 2
+                        columns: window.compactLayout ? 1 : 2
+                        // Tight between the lines of one group, wider between a label and
+                        // its field: see Stylesheet.spacingTight and spacingBase.
+                        rowSpacing: Stylesheet.spacingTight
+                        columnSpacing: Stylesheet.spacingBase
 
                         Layout.alignment:  Qt.AlignBottom
                         Layout.fillWidth: true
 
+                        StyledSectionHeader {
+                            // The four headings exist only in the single column layout, where
+                            // the table is otherwise a long scroll away. No column span: the
+                            // grid is one column wide exactly when they are visible.
+                            id: sectionInfo
+                            visible: window.compactLayout
+                            // The first heading of the form has no section above it to keep
+                            // its distance from: the extra gap the headings ask for only added
+                            // to the space already left above the scrolling area.
+                            Layout.topMargin: 0
+                            expanded: true
+                            title: qsTr("Info")
+                            Layout.fillWidth: true
+                        }
+
                         StyledLabel{
-                            text: qsTr("Invoice No")
+                            text: invoice.isEstimate() ? qsTr("Estimate No") : qsTr("Invoice No")
                             Layout.minimumWidth: 100 * Stylesheet.pixelScaleRatio
                             visible: invoice_number.visible
                         }
 
                         StyledTextField {
                             id: invoice_number
-                            visible: focus || isInvoiceFieldVisible("show_invoice_number", text)
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_number", text)) && (!window.compactLayout || sectionInfo.expanded)
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             readOnly: invoice.isReadOnly
                             text: invoice.json && invoice.json.document_info.number ? invoice.json.document_info.number : "{invoice_no}"
                             onEditingFinished: {
@@ -461,7 +600,8 @@ Item {
                         StyledKeyDescrComboBox {
                             id: invoice_language
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            visible: isInvoiceFieldVisible("show_invoice_language")
+                            Layout.fillWidth: window.compactLayout
+                            visible: (isInvoiceFieldVisible("show_invoice_language")) && (!window.compactLayout || sectionInfo.expanded)
                             enabled: !invoice.isReadOnly
 
                             editable: true
@@ -492,8 +632,9 @@ Item {
 
                         StyledKeyDescrComboBox {
                             id: invoice_currency
-                            visible: isInvoiceFieldVisible("show_invoice_currency")
+                            visible: (isInvoiceFieldVisible("show_invoice_currency")) && (!window.compactLayout || sectionInfo.expanded)
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             editable: true
                             enabled: !invoice.isReadOnly
                             model: currenciesModel
@@ -528,7 +669,8 @@ Item {
                         StyledKeyDescrComboBox {
                             id: invoice_vat_mode
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            visible: isInvoiceFieldVisible("show_invoice_vat_mode")
+                            Layout.fillWidth: window.compactLayout
+                            visible: (isInvoiceFieldVisible("show_invoice_vat_mode")) && (!window.compactLayout || sectionInfo.expanded)
                             enabled: !invoice.isReadOnly
 
                             editable: false
@@ -553,7 +695,7 @@ Item {
                         }
 
                         StyledLabel{
-                            text: qsTr("Invoice date")
+                            text: invoice.isEstimate() ? qsTr("Estimate date") : qsTr("Invoice date")
                             Layout.minimumWidth: 100 * Stylesheet.pixelScaleRatio
                             visible: invoice_date.visible
                         }
@@ -561,7 +703,8 @@ Item {
                         StyledTextField {
                             id: invoice_date
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            visible: focus || isInvoiceFieldVisible("show_invoice_date", text)
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_date", text)) && (!window.compactLayout || sectionInfo.expanded)
                             property int updateText: 1 // Binding for updating the text
 
                             readOnly: invoice.isReadOnly
@@ -604,7 +747,9 @@ Item {
                         }
 
                         StyledLabel{
-                            text: qsTr("Due date")
+                            // Same field for both documents: on an estimate payment_info.due_date holds
+                            // the end of its validity, computed from the estimate validity days.
+                            text: invoice.isEstimate() ? qsTr("Validity") : qsTr("Due date")
                             Layout.minimumWidth: 100 * Stylesheet.pixelScaleRatio
                             visible: invoice_due_date.visible
                         }
@@ -612,7 +757,8 @@ Item {
                         StyledTextField {
                             id: invoice_due_date
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            visible: focus || isInvoiceFieldVisible("show_invoice_due_date", text)
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_due_date", text)) && (!window.compactLayout || sectionInfo.expanded)
                             readOnly: invoice.isReadOnly
 
                             text: getDate()
@@ -659,8 +805,9 @@ Item {
 
                         StyledTextField {
                             id: invoice_order_no
-                            visible: focus || isInvoiceFieldVisible("show_invoice_order_number", text)
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_order_number", text)) && (!window.compactLayout || sectionInfo.expanded)
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             readOnly: invoice.isReadOnly
                             text: invoice.json && invoice.json.document_info.order_number ? invoice.json.document_info.order_number : ""
                             onEditingFinished: {
@@ -679,8 +826,9 @@ Item {
 
                         StyledTextField {
                             id: invoice_order_date
-                            visible: focus || isInvoiceFieldVisible("show_invoice_order_date", text)
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_order_date", text)) && (!window.compactLayout || sectionInfo.expanded)
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             readOnly: invoice.isReadOnly
                             text: invoice.json && invoice.json.document_info.order_date ? toLocaleDateTimeFormat(invoice.json.document_info.order_date) : ""
                             onEditingFinished: {
@@ -692,8 +840,11 @@ Item {
                         }
 
                         StyledLabel{
-                            Layout.columnSpan: 2
-                            height: Stylesheet.defaultMargin
+                            // Spacer between groups of fields: "height" is ignored inside a
+                            // layout, Layout.preferredHeight is what reserves the gap, and the
+                            // span has to follow the column count.
+                            Layout.columnSpan: window.compactLayout ? 1 : 2
+                            Layout.preferredHeight: Stylesheet.defaultMargin
                             visible: invoice_decimal_amounts.visible || invoice_rounding_total.visible
                         }
 
@@ -705,9 +856,10 @@ Item {
 
                         StyledTextField {
                             id: invoice_decimal_amounts
-                            visible: focus || isInvoiceFieldVisible("show_invoice_decimals")
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_decimals")) && (!window.compactLayout || sectionInfo.expanded)
                             text: invoice.json && invoice.json.document_info.decimals_amounts ? invoice.json.document_info.decimals_amounts : ""
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             readOnly: invoice.isReadOnly
 
                             onEditingFinished: {
@@ -727,10 +879,11 @@ Item {
 
                         StyledTextField {
                             id: invoice_rounding_total
-                            visible: focus || isInvoiceFieldVisible("show_invoice_rounding_totals")
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_rounding_totals")) && (!window.compactLayout || sectionInfo.expanded)
                             text: invoice.json && invoice.json.document_info.rounding_total ?
                                       Banana.Converter.toLocaleNumberFormat(invoice.json.document_info.rounding_total) : ""
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             readOnly: invoice.isReadOnly
 
                             onEditingFinished: {
@@ -743,22 +896,33 @@ Item {
                             }
                         }
 
-                        StyledLabel{
-                            Layout.columnSpan: 2
-                            height: Stylesheet.defaultMargin
+                        StyledSectionHeader {
+                            id: sectionExtra
+                            visible: window.compactLayout
+                            title: qsTr("Additional info")
+                            Layout.fillWidth: true
                         }
 
                         StyledLabel{
-                            Layout.columnSpan: 2
-                            height: Stylesheet.defaultMargin
-                            visible: invoice_custom_field_1.visible |
+                            // Spacer between groups of fields - see the first one above.
+                            // Side by side only: stacked, the heading above separates them.
+                            visible: !window.compactLayout
+                            Layout.columnSpan: window.compactLayout ? 1 : 2
+                            Layout.preferredHeight: Stylesheet.defaultMargin
+                        }
+
+                        StyledLabel{
+                            // Spacer between groups of fields - see the first one above.
+                            Layout.columnSpan: window.compactLayout ? 1 : 2
+                            Layout.preferredHeight: Stylesheet.defaultMargin
+                            visible: !window.compactLayout && (invoice_custom_field_1.visible |
                                      invoice_custom_field_2.visible |
                                      invoice_custom_field_3.visible |
                                      invoice_custom_field_4.visible |
                                      invoice_custom_field_5.visible |
                                      invoice_custom_field_6.visible |
                                      invoice_custom_field_7.visible |
-                                     invoice_custom_field_8.visible
+                                     invoice_custom_field_8.visible)
                         }
 
                         StyledLabel{
@@ -774,8 +938,11 @@ Item {
                             id: invoice_custom_field_1
                             property string customFieldId: "custom_field_1"
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_custom_field_1", text)
+                            // Like the fields above it: a fixed width, growing only where the form is
+                            // stacked and everything has to fit the screen. It filled on the desktop too
+                            // before, which made the custom fields the only ones stretching with the window.
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_custom_field_1", text)) && (!window.compactLayout || sectionExtra.expanded)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_custom_field_1")
                             text: invoiceCustomFieldGet(invoice.json, customFieldId)
                             onEditingFinished: {
@@ -804,8 +971,11 @@ Item {
                             id: invoice_custom_field_2
                             property string customFieldId: "custom_field_2"
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_custom_field_2", text)
+                            // Like the fields above it: a fixed width, growing only where the form is
+                            // stacked and everything has to fit the screen. It filled on the desktop too
+                            // before, which made the custom fields the only ones stretching with the window.
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_custom_field_2", text)) && (!window.compactLayout || sectionExtra.expanded)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_custom_field_2")
                             text: invoiceCustomFieldGet(invoice.json, customFieldId)
                             onEditingFinished: {
@@ -834,8 +1004,11 @@ Item {
                             id: invoice_custom_field_3
                             property string customFieldId: "custom_field_3"
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_custom_field_3", text)
+                            // Like the fields above it: a fixed width, growing only where the form is
+                            // stacked and everything has to fit the screen. It filled on the desktop too
+                            // before, which made the custom fields the only ones stretching with the window.
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_custom_field_3", text)) && (!window.compactLayout || sectionExtra.expanded)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_custom_field_3")
                             text: invoiceCustomFieldGet(invoice.json, customFieldId)
                             onEditingFinished: {
@@ -864,8 +1037,11 @@ Item {
                             id: invoice_custom_field_4
                             property string customFieldId: "custom_field_4"
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_custom_field_4", text)
+                            // Like the fields above it: a fixed width, growing only where the form is
+                            // stacked and everything has to fit the screen. It filled on the desktop too
+                            // before, which made the custom fields the only ones stretching with the window.
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_custom_field_4", text)) && (!window.compactLayout || sectionExtra.expanded)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_custom_field_4")
                             text: invoiceCustomFieldGet(invoice.json, customFieldId)
                             onEditingFinished: {
@@ -894,8 +1070,11 @@ Item {
                             id: invoice_custom_field_5
                             property string customFieldId: "custom_field_5"
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_custom_field_5", text)
+                            // Like the fields above it: a fixed width, growing only where the form is
+                            // stacked and everything has to fit the screen. It filled on the desktop too
+                            // before, which made the custom fields the only ones stretching with the window.
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_custom_field_5", text)) && (!window.compactLayout || sectionExtra.expanded)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_custom_field_5")
                             text: invoiceCustomFieldGet(invoice.json, customFieldId)
                             onEditingFinished: {
@@ -924,8 +1103,11 @@ Item {
                             id: invoice_custom_field_6
                             property string customFieldId: "custom_field_6"
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_custom_field_6", text)
+                            // Like the fields above it: a fixed width, growing only where the form is
+                            // stacked and everything has to fit the screen. It filled on the desktop too
+                            // before, which made the custom fields the only ones stretching with the window.
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_custom_field_6", text)) && (!window.compactLayout || sectionExtra.expanded)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_custom_field_6")
                             text: invoiceCustomFieldGet(invoice.json, customFieldId)
                             onEditingFinished: {
@@ -954,8 +1136,11 @@ Item {
                             id: invoice_custom_field_7
                             property string customFieldId: "custom_field_7"
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_custom_field_7", text)
+                            // Like the fields above it: a fixed width, growing only where the form is
+                            // stacked and everything has to fit the screen. It filled on the desktop too
+                            // before, which made the custom fields the only ones stretching with the window.
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_custom_field_7", text)) && (!window.compactLayout || sectionExtra.expanded)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_custom_field_7")
                             text: invoiceCustomFieldGet(invoice.json, customFieldId)
                             onEditingFinished: {
@@ -984,8 +1169,11 @@ Item {
                             id: invoice_custom_field_8
                             property string customFieldId: "custom_field_8"
                             Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
-                            Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_custom_field_8", text)
+                            // Like the fields above it: a fixed width, growing only where the form is
+                            // stacked and everything has to fit the screen. It filled on the desktop too
+                            // before, which made the custom fields the only ones stretching with the window.
+                            Layout.fillWidth: window.compactLayout
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_custom_field_8", text)) && (!window.compactLayout || sectionExtra.expanded)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_custom_field_8")
                             text: invoiceCustomFieldGet(invoice.json, customFieldId)
                             onEditingFinished: {
@@ -1002,16 +1190,28 @@ Item {
                         }
 
                         StyledLabel{
-                            Layout.columnSpan: 2
-                            height: Stylesheet.defaultMargin
-                            visible: invoice_custom_field_1.visible |
+                            // Spacer between groups of fields - see the first one above.
+                            Layout.columnSpan: window.compactLayout ? 1 : 2
+                            Layout.preferredHeight: Stylesheet.defaultMargin
+                            // Side by side only: stacked, the heading below separates them.
+                            visible: !window.compactLayout && (invoice_custom_field_1.visible |
                                      invoice_custom_field_2.visible |
                                      invoice_custom_field_3.visible |
                                      invoice_custom_field_4.visible |
                                      invoice_custom_field_5.visible |
                                      invoice_custom_field_6.visible |
                                      invoice_custom_field_7.visible |
-                                     invoice_custom_field_8.visible
+                                     invoice_custom_field_8.visible)
+                        }
+
+                        StyledSectionHeader {
+                            // Replaces the plain rule that used to divide these two groups:
+                            // the heading already marks the boundary, and a rule as well
+                            // would draw two lines where one is meant.
+                            id: sectionTexts
+                            visible: window.compactLayout
+                            title: qsTr("Texts")
+                            Layout.fillWidth: true
                         }
 
                         StyledLabel{
@@ -1025,7 +1225,7 @@ Item {
                             id: invoice_description
                             readOnly: invoice.isReadOnly
                             Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_title", text)
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_title", text)) && (!window.compactLayout || sectionTexts.expanded)
                             text: invoice.json && invoice.json.document_info.description ? invoice.json.document_info.description : ""
                             onEditingFinished: {
                                 if (modified) {
@@ -1044,7 +1244,7 @@ Item {
                         StyledTextArea {
                             id: ivoice_begin_text
                             Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_begin_text", text)
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_begin_text", text)) && (!window.compactLayout || sectionTexts.expanded)
                             readOnly: invoice.isReadOnly
                             text: invoice.json && invoice.json.document_info && invoice.json.document_info.text_begin
                                   ? invoice.json.document_info.text_begin  : ""
@@ -1069,7 +1269,7 @@ Item {
                         StyledTextArea {
                             id: ivoice_notes
                             Layout.fillWidth: true
-                            visible: focus || isInvoiceFieldVisible("show_invoice_end_text", text)
+                            visible: (focus || isInvoiceFieldVisible("show_invoice_end_text", text)) && (!window.compactLayout || sectionTexts.expanded)
                             readOnly: invoice.isReadOnly
                             text: invoice.json && invoice.json.note && invoice.json.note[0] &&
                                   invoice.json.note[0].description ? invoice.json.note[0].description : ""
@@ -1091,12 +1291,29 @@ Item {
                     }
 
                     Item { // ??Space between two elements
+                        // Only meaningful side by side: stacked it would just be an empty row
+                        visible: !window.compactLayout
                         Layout.preferredWidth: 100 * Stylesheet.pixelScaleRatio
+                    }
+
+                    StyledSectionHeader {
+                        // Sits outside the address block it controls, so that collapsing
+                        // the block does not take its own heading away with it.
+                        id: sectionAddress
+                        visible: window.compactLayout
+                        title: qsTr("Address")
+                        Layout.fillWidth: true
                     }
 
                     ColumnLayout { // Address
                         // In a single vertical column
+                        // Collapsed as a whole by its heading above, which is why that
+                        // heading is a sibling and not a child of this block.
+                        visible: !window.compactLayout || sectionAddress.expanded
                         Layout.alignment: Qt.AlignTop
+                        // As in the Top part grid above: without this the block keeps the
+                        // width of its widest field and the combo box arrow ends up off screen.
+                        Layout.fillWidth: true
 
                         StyledLabel{
                             text: qsTr("Customer")
@@ -1106,8 +1323,12 @@ Item {
                         StyledKeyDescrComboBox {
                             id: address_customer_selector
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             visible: focus || isInvoiceFieldVisible("show_invoice_customer_selector")
-                            popupMinWidth: 400  * Stylesheet.pixelScaleRatio
+                            // Never force the drop-down wider than the dialog itself: the
+                            // popup is right-aligned to the field, so any excess width hangs
+                            // off the left edge of a narrow screen and is simply not shown.
+                            popupMinWidth: Math.min(400 * Stylesheet.pixelScaleRatio, columnLayout.width)
                             popupAlign: Qt.AlignRight
 
                             enabled: !invoice.isReadOnly
@@ -1135,6 +1356,7 @@ Item {
                                     setDocumentLocale(Contacts.contactLocaleGet(contactId))
                                     setDocumentCurrency(Contacts.contactCurrencyGet(contactId))
                                     setDocumentDueDate(Contacts.contactPaymentTermInDaysGet(contactId))
+                                    setDocumentDiscountPercentage(Contacts.contactDiscountPercentageGet(contactId))
                                     invoice_due_date.update()
                                     updateViewAddress()
                                 } else {
@@ -1155,6 +1377,7 @@ Item {
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_business", text)
                             readOnly: invoice.isReadOnly
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Business name")
                             onEditingFinished: {
                                 if (modified) {
@@ -1169,6 +1392,7 @@ Item {
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_business_unit", text)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_address_business_unit")
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Business unit")
                             onEditingFinished: {
                                 if (modified) {
@@ -1188,6 +1412,7 @@ Item {
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_business_unit_2", text)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_address_business_unit_2")
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Business unit 2")
                             onEditingFinished: {
                                 if (modified) {
@@ -1207,6 +1432,7 @@ Item {
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_business_unit_3", text)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_address_business_unit_3")
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Business unit 3")
                             onEditingFinished: {
                                 if (modified) {
@@ -1226,6 +1452,7 @@ Item {
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_business_unit_4", text)
                             readOnly: invoice.isReadOnly || !appSettings.meetInvoiceFieldLicenceRequirement("show_invoice_address_business_unit_4")
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Business unit 4")
                             onEditingFinished: {
                                 if (modified) {
@@ -1245,6 +1472,7 @@ Item {
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_courtesy", text)
                             readOnly: invoice.isReadOnly
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Prefix")
                             onEditingFinished: {
                                 if (modified) {
@@ -1255,8 +1483,13 @@ Item {
                         }
 
                         RowLayout {
+                            // Must be able to shrink with the form: without this the row keeps
+                            // the sum of its fields, which scales with pixelScaleRatio and
+                            // overflows a narrow screen.
+                            Layout.fillWidth: true
                             StyledTextField {
                                 id: address_first_name
+                                Layout.fillWidth: window.compactLayout
                                 Layout.preferredWidth: 158 * Stylesheet.pixelScaleRatio
                                 visible: focus || isInvoiceFieldVisible("show_invoice_address_first_and_last_name", text)
                                 readOnly: invoice.isReadOnly
@@ -1271,6 +1504,7 @@ Item {
 
                             StyledTextField {
                                 id: address_last_name
+                                Layout.fillWidth: window.compactLayout
                                 Layout.preferredWidth: 158 * Stylesheet.pixelScaleRatio
                                 visible: focus || isInvoiceFieldVisible("show_invoice_address_first_and_last_name", text)
                                 readOnly: invoice.isReadOnly
@@ -1287,6 +1521,7 @@ Item {
                         StyledTextField {
                             id: address_address1
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_street", text)
                             readOnly: invoice.isReadOnly
                             placeholderText: qsTr("Street")
@@ -1301,6 +1536,7 @@ Item {
                         StyledTextField {
                             id: address_building_number
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_building_number", text)
                             readOnly: invoice.isReadOnly
                             placeholderText: qsTr("Building number")
@@ -1317,6 +1553,7 @@ Item {
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_extra", text)
                             readOnly: invoice.isReadOnly
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Extra")
                             onEditingFinished: {
                                 if (modified) {
@@ -1331,6 +1568,7 @@ Item {
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_postbox", text)
                             readOnly: invoice.isReadOnly
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("P.O.Box")
                             onEditingFinished: {
                                 if (modified) {
@@ -1341,6 +1579,10 @@ Item {
                         }
 
                         RowLayout {
+                            // Must be able to shrink with the form: without this the row keeps
+                            // the sum of its fields, which scales with pixelScaleRatio and
+                            // overflows a narrow screen.
+                            Layout.fillWidth: true
                             StyledTextField {
                                 id: address_country_code
                                 Layout.preferredWidth: 50 * Stylesheet.pixelScaleRatio
@@ -1381,6 +1623,7 @@ Item {
 
                             StyledTextField {
                                 id: address_city
+                                Layout.fillWidth: window.compactLayout
                                 Layout.preferredWidth: 188 * Stylesheet.pixelScaleRatio
                                 placeholderText: qsTr("City")
                                 readOnly: invoice.isReadOnly
@@ -1398,6 +1641,7 @@ Item {
                             id: address_phone
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_phone")
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Phone")
                             readOnly: invoice.isReadOnly
 
@@ -1413,6 +1657,7 @@ Item {
                             id: address_email
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_email")
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Email")
                             readOnly: invoice.isReadOnly
 
@@ -1428,6 +1673,7 @@ Item {
                             id: address_vat_number
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_vat_number", text)
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("VAT number")
                             readOnly: invoice.isReadOnly
 
@@ -1443,6 +1689,7 @@ Item {
                             id: address_fiscal_number
                             visible: focus || isInvoiceFieldVisible("show_invoice_address_fiscal_number", text)
                             Layout.preferredWidth: 320 * Stylesheet.pixelScaleRatio
+                            Layout.fillWidth: window.compactLayout
                             placeholderText: qsTr("Fiscal number")
                             readOnly: invoice.isReadOnly
 
@@ -1454,6 +1701,17 @@ Item {
                             }
                         }
 
+                    }
+
+                    Rectangle { // Separates the form from the items table
+                        // Inside this grid rather than beside it, so the gap above the line
+                        // is the grid's row spacing - the same gap a section heading gets.
+                        // Outside, the enclosing column's spacing applied, twice as wide.
+                        visible: window.compactLayout
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: Stylesheet.defaultMargin
+                        Layout.preferredHeight: 1
+                        color: Stylesheet.separatorColor
                     }
                 }
 
@@ -1468,6 +1726,9 @@ Item {
                     syncView: invoiceItemsTable
                     reuseItems: false
                     visible: true
+                    // Unlike the items table this view had no clipping, so any header cell
+                    // laid out past its right edge stayed painted instead of being cut off.
+                    clip: true
 
                     Layout.fillWidth: true
                     Layout.topMargin: Stylesheet.defaultMargin
@@ -1483,8 +1744,10 @@ Item {
                         DelegateChoice {
                             Item {
                                 Rectangle {
+                                    // Own background, so the header still reads as a header
+                                    // now that data rows carry bold text of their own.
                                     anchors.fill: parent
-                                    color: Stylesheet.baseColor
+                                    color: Stylesheet.buttonColor
                                 }
 
                                 StyledLabel {
@@ -1496,6 +1759,9 @@ Item {
                                     clip: true
                                     text: invoiceItemsModel.headers[model.column].title
                                     horizontalAlignment: invoiceItemsModel.headers[model.column].align
+                                    // A heading, not a label naming a field: full strength.
+                                    color: Stylesheet.textColor
+                                    font.bold: true
                                 }
 
                                 Rectangle {
@@ -1503,15 +1769,27 @@ Item {
                                     y: 0
                                     width: 5 * Stylesheet.pixelScaleRatio
                                     height: parent.height
-                                    color: Stylesheet.baseColor
+                                    // Must match the cell background above, otherwise these gaps
+                                    // between columns stay the colour of the table body and show
+                                    // up as stripes across the header.
+                                    color: Stylesheet.buttonColor
 
                                     Rectangle {
                                         anchors.centerIn: parent
                                         width: 1
                                         height: parent.height
-                                        color: "#bdbebf"
+                                        color: Stylesheet.borderColor
                                     }
 
+                                }
+
+                                Rectangle {
+                                    // Separates the header from the first item row
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    height: 1
+                                    color: Stylesheet.borderColor
                                 }
                             }
                         }
@@ -1593,9 +1871,33 @@ Item {
 
                     Layout.fillWidth: true
                     contentHeight: getTableHeigth()
-                    Layout.minimumHeight: contentHeight
+                    // Room under the rows for the horizontal bar, so it does not sit on top
+                    // of the last one. The view is exactly as tall as its content, so the
+                    // strip has to be asked for.
+                    Layout.minimumHeight: contentHeight + horizontalBarHeight
                     rowSpacing: 2
                     columnSpacing: 5 * Stylesheet.pixelScaleRatio
+
+                    /* A bar to drag the table sideways with: on a touch screen a drag started
+                       on a cell puts it into edit and raises the keyboard. Always shown when
+                       narrow, so it is also visible that the table continues past the edge. */
+                    // Reserved only where a bar will occupy it: always when narrow, and when
+                    // wide only while the columns do not fit. Otherwise the desktop would
+                    // carry an empty gap under the table.
+                    readonly property int horizontalBarHeight: (window.compactLayout
+                                                               || contentWidth > width)
+                                                              ? 14 * Stylesheet.pixelScaleRatio : 0
+
+                    ScrollBar.horizontal: ScrollBar {
+                        // Always there when narrow, since the table is wider than the screen
+                        // whatever the document contains. On a wide screen only when the columns
+                        // really do not fit - a dialog left narrow, or every column switched on.
+                        policy: window.compactLayout ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+                        // Thickness through implicitHeight, never height: Qt places an attached
+                        // scroll bar from its implicit size, and setting height outright moves
+                        // it over the first row. Same value as the strip reserved above.
+                        implicitHeight: invoiceItemsTable.horizontalBarHeight
+                    }
 
                     flickableDirection: Flickable.AutoFlickIfNeeded
                     pointerNavigationEnabled: !invoice.isReadOnly
@@ -1609,6 +1911,9 @@ Item {
                     Connections {
                         target: appSettings
                         function onFieldsVisibilityChanged() {
+                            // Toggling a column in the Settings tab changes what
+                            // columnWidthProvider() returns, but the view is not notified.
+                            invoiceItemsTable.updateColDescrWidth()
                         }
                     }
 
@@ -1721,6 +2026,13 @@ Item {
                                 }
                             }
 
+                            // Room for the menu affordance beside the row number, only where
+                            // that menu exists. Placed after the visibility checks above, so a
+                            // column switched off still reports zero.
+                            if (column === 0 && window.compactLayout && !invoice.isReadOnly) {
+                                return 46 * Stylesheet.pixelScaleRatio
+                            }
+
                             if (settingIdColumnWidth in viewAppearance) {
                                 let width = viewAppearance[settingIdColumnWidth]
                                 if (width > 10) {
@@ -1733,9 +2045,10 @@ Item {
                     }
 
                     rowHeightProvider: function(row) {
-                        let height = 34;
-                        let linesCount = estimateWordWrapLines(invoice.json.items[rowNr].description)
-                        return height * linesCount * Stylesheet.pixelScaleRatio
+                        /* A negative value sizes the row from its cells, so it grows by one line per
+                           line of description; the original threw instead, which Qt treats the same
+                           way. A changed implicit height is not noticed: see updateRowHeights(). */
+                        return -1
                     }
 
                     delegate: DelegateChooser {
@@ -1744,8 +2057,17 @@ Item {
                             // Column row number
                             column: 0
                             StyledTextField {
+                                id: rowNumberCell
                                 required property bool current
-                                selected: current
+                                // Only while the keyboard is on the table: the current cell
+                                // stays set afterwards, and would go on looking like it is being
+                                // edited once the focus has moved to a field outside.
+                                selected: current && invoiceItemsTable.activeFocus
+
+                                // Captured from the model, so the mouse area below does not have
+                                // to resolve them through its own context.
+                                readonly property int cellRow: model.row
+                                readonly property int cellColumn: model.column
 
                                 readOnly: true
                                 borderless: true
@@ -1760,6 +2082,31 @@ Item {
                                     }
                                 }
 
+                                /* The row's own menu, replacing the bar of buttons on a narrow
+                                   screen. In the row number cell: it is read only, and adding a
+                                   column would shift the hard coded indices below. */
+                                StyledLabel {
+                                    visible: window.compactLayout && !invoice.isReadOnly
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "⋮"
+                                    color: Stylesheet.mutedTextColor
+                                }
+
+                                MouseArea {
+                                    // Only narrow: on the desktop this cell keeps its plain
+                                    // behaviour and the commands stay in the buttons.
+                                    enabled: window.compactLayout && !invoice.isReadOnly
+                                    anchors.fill: parent
+                                    onClicked: {
+                                        let index = invoiceItemsModel.index(rowNumberCell.cellRow,
+                                                                            rowNumberCell.cellColumn)
+                                        invoiceItemsTable.selectionModel.setCurrentIndex(
+                                                    index, ItemSelectionModel.SelectCurrent)
+                                        itemRowMenu.targetRow = rowNumberCell.cellRow
+                                        itemRowMenu.popup(rowNumberCell, 0, rowNumberCell.height)
+                                    }
+                                }
                             }
                         }
 
@@ -1768,6 +2115,9 @@ Item {
                             column: 1
                             StyledKeyDescrComboBox {
                                 id: invoice_item_types
+                                required property bool current
+                                selected: current && invoiceItemsTable.activeFocus
+
                                 Layout.preferredWidth: 300 * Stylesheet.pixelScaleRatio
                                 enabled: !invoice.isReadOnly
 
@@ -1794,8 +2144,8 @@ Item {
                                 }
 
                                 onCurrentKeySet: function(key, isExistingKey) {
-                                    if (invoiceItemsTable.isNewRow(row)) {
-                                        invoiceItemsTable.appendNewRow()
+                                    if (!invoiceItemsTable.ensureItemForRow(row, key !== "")) {
+                                        return
                                     }
                                     if (isExistingKey) {
                                         invoice.json.items[row].item_type = key
@@ -1843,7 +2193,11 @@ Item {
                             // Column article number
                             column: 2
                             StyledKeyDescrComboBox {
-                                popupMinWidth: 300 * Stylesheet.pixelScaleRatio
+                                required property bool current
+                                selected: current && invoiceItemsTable.activeFocus
+
+                                // Capped to the dialog width, see address_customer_selector.
+                                popupMinWidth: Math.min(300 * Stylesheet.pixelScaleRatio, columnLayout.width)
                                 editable: true
                                 enabled: !invoice.isReadOnly
                                 model: itemsModel
@@ -1861,8 +2215,8 @@ Item {
 
                                 onCurrentKeySet: function(key, isExistingKey) {
                                     // NB.: can't use model.row bz the widget has his hown model property, use simply row instead
-                                    if (invoiceItemsTable.isNewRow(row)) {
-                                        invoiceItemsTable.appendNewRow()
+                                    if (!invoiceItemsTable.ensureItemForRow(row, key !== "")) {
+                                        return
                                     }
 
                                     if (isExistingKey) {
@@ -1913,7 +2267,7 @@ Item {
                             column: 3
                             StyledTextField {
                                 required property bool current
-                                selected: current
+                                selected: current && invoiceItemsTable.activeFocus
 
                                 property int updateText: 1  // Binding for updating the text
                                 horizontalAlignment: invoiceItemsModel.headers[model.column].align
@@ -1922,8 +2276,10 @@ Item {
 
                                 onEditingFinished: {
                                     if (modified) {
-                                        if (invoiceItemsTable.isNewRow(row)) {
-                                            invoiceItemsTable.appendNewRow()
+                                        if (!invoiceItemsTable.ensureItemForRow(row, text.trim() !== "")) {
+                                            modified = false
+                                            focus = false
+                                            return
                                         }
 
                                         let date = text
@@ -1942,7 +2298,7 @@ Item {
                                         }
                                         invoice.json.items[model.row].date = date
                                         let index = invoiceItemsModel.index(model.row, model.column)
-                                        invoiceItemsModel.setData(index, 'display', date)
+                                        setItemsModelDisplay(index, date)
 
                                         setDocumentModified()
                                         modified = false
@@ -1971,11 +2327,18 @@ Item {
                             StyledTextArea {
                                 required property bool current
                                 id: textArea
-                                selected: current
+                                selected: current && invoiceItemsTable.activeFocus
 
                                 horizontalAlignment: invoiceItemsModel.headers[model.column].align
                                 text: model.display
                                 readOnly: invoice.isReadOnly
+
+                                // As these rows come out on the printed document. The
+                                // signalInvoiceChanged dependency is what re-evaluates this
+                                // when the row type is changed from the Type combo box.
+                                font.bold: invoice.signalInvoiceChanged &&
+                                           (invoiceItemsTable.isHeaderRow(model.row) ||
+                                            invoiceItemsTable.isTotalRow(model.row))
 
                                 Keys.onTabPressed: function (event) {
                                     // Steal tab key
@@ -1992,13 +2355,15 @@ Item {
 
                                 onEditingFinished: {
                                     if (modified) {
-                                        if (invoiceItemsTable.isNewRow(row)) {
-                                            invoiceItemsTable.appendNewRow()
+                                        if (!invoiceItemsTable.ensureItemForRow(row, text.trim() !== "")) {
+                                            modified = false
+                                            focus = false
+                                            return
                                         }
 
                                         invoice.json.items[model.row].description = text
                                         let index = invoiceItemsModel.index(model.row, model.column)
-                                        invoiceItemsModel.setData(index, 'display', text)
+                                        setItemsModelDisplay(index, text)
 
                                         setDocumentModified()
                                         modified = false
@@ -2020,17 +2385,24 @@ Item {
                                     /** Abbiamo aggiunto il nuovo controllo sull'esistenza della riga del modello perchè è apparso un warning nuovo
                                         che prima non cera, inizialmente non viene trovato l'oggetto: invoice.json.items[model.row]. Sembra che il controllo non cambi il comportamento corretto del programma, ma è
                                         da testare*/
+                                    /* Edits typed by the user only: this also runs when `text` is
+                                       re-evaluated from `model.display`, which pushed text into
+                                       rows nobody had touched. Replaces StyledTextArea's guard. */
+                                    if (!focus)
+                                        return
+
                                     if (invoice.json.items[model.row]){
-                                        let oldLinesCount = invoiceItemsTable.estimateWordWrapLines(invoice.json.items[model.row].description);
-                                        let newLinesCount = invoiceItemsTable.estimateWordWrapLines(text);
                                         if (model.row >= 0 && model.row < invoice.json.items.length) {
                                             invoice.json.items[model.row].description = text;
                                         }
-                                        if (oldLinesCount !== newLinesCount) {
-                                            invoiceItemsTable.forceLayout()
-                                            invoiceItemsTable.signalUpdateRowHeights++
-                                        }
                                     }
+                                }
+
+                                onImplicitHeightChanged: {
+                                    // The height the text needs has changed: a line break, the
+                                    // text wrapping on its own, a bold font, a new column width.
+                                    // Counting lines from the text instead missed the wrapping.
+                                    invoiceItemsTable.updateRowHeights()
                                 }
                             }
                         }
@@ -2040,7 +2412,7 @@ Item {
                             column: 5
                             StyledTextField {
                                 required property bool current
-                                selected: current
+                                selected: current && invoiceItemsTable.activeFocus
 
                                 horizontalAlignment: invoiceItemsModel.headers[model.column].align
                                 /**
@@ -2054,13 +2426,15 @@ Item {
 
                                 onEditingFinished: {
                                     if (modified) {
-                                        if (invoiceItemsTable.isNewRow(row)) {
-                                            invoiceItemsTable.appendNewRow()
+                                        if (!invoiceItemsTable.ensureItemForRow(row, text.trim() !== "")) {
+                                            modified = false
+                                            focus = false
+                                            return
                                         }
                                         let quantity = text ? Banana.Converter.toInternalNumberFormat(text) : ""
                                         invoice.json.items[model.row].quantity = quantity
                                         let index = invoiceItemsModel.index(model.row, model.column)
-                                        invoiceItemsModel.setData(index, 'display', text)
+                                        setItemsModelDisplay(index, text)
                                         setDocumentModified()
                                         calculateInvoice()
                                         modified = false
@@ -2082,7 +2456,7 @@ Item {
                             column: 6
                             StyledTextField {
                                 required property bool current
-                                selected: current
+                                selected: current && invoiceItemsTable.activeFocus
 
                                 horizontalAlignment: invoiceItemsModel.headers[model.column].align
                                 text: model.display
@@ -2091,13 +2465,15 @@ Item {
 
                                 onEditingFinished: {
                                     if (modified) {
-                                        if (invoiceItemsTable.isNewRow(row)) {
-                                            invoiceItemsTable.appendNewRow()
+                                        if (!invoiceItemsTable.ensureItemForRow(row, text.trim() !== "")) {
+                                            modified = false
+                                            focus = false
+                                            return
                                         }
 
                                         invoice.json.items[model.row].mesure_unit = text
                                         let index = invoiceItemsModel.index(model.row, model.column)
-                                        invoiceItemsModel.setData(index, 'display', text)
+                                        setItemsModelDisplay(index, text)
 
                                         setDocumentModified()
                                         modified = false
@@ -2119,7 +2495,7 @@ Item {
                             column: 7
                             StyledTextField {
                                 required property bool current
-                                selected: current
+                                selected: current && invoiceItemsTable.activeFocus
 
                                 horizontalAlignment: invoiceItemsModel.headers[model.column].align
                                 text: toLocaleItemNumberFormat(model.display)
@@ -2128,8 +2504,10 @@ Item {
 
                                 onEditingFinished: {
                                     if (modified) {
-                                        if (invoiceItemsTable.isNewRow(row)) {
-                                            invoiceItemsTable.appendNewRow()
+                                        if (!invoiceItemsTable.ensureItemForRow(row, text.trim() !== "")) {
+                                            modified = false
+                                            focus = false
+                                            return
                                         }
 
                                         let item = invoice.json.items[row];
@@ -2180,7 +2558,7 @@ Item {
                             column: 8
                             StyledTextField {
                                 required property bool current
-                                selected: current
+                                selected: current && invoiceItemsTable.activeFocus
 
                                 horizontalAlignment: invoiceItemsModel.headers[model.column].align
                                 text: toLocaleItemDiscountFormat(model.display)
@@ -2190,8 +2568,10 @@ Item {
 
                                 onEditingFinished: {
                                     if (modified) {
-                                        if (invoiceItemsTable.isNewRow(row)) {
-                                            invoiceItemsTable.appendNewRow()
+                                        if (!invoiceItemsTable.ensureItemForRow(row, text.trim() !== "")) {
+                                            modified = false
+                                            focus = false
+                                            return
                                         }
 
                                         let discount = parseDiscountFormat(text)
@@ -2226,11 +2606,14 @@ Item {
                             column: 9
                             StyledTextField {
                                 required property bool current
-                                selected: current
+                                selected: current && invoiceItemsTable.activeFocus
 
                                 readOnly: true
                                 horizontalAlignment: invoiceItemsModel.headers[model.column].align
                                 text: toLocaleItemTotalFormat(model.display, model.row)
+                                // Subtotal rows carry the figure that matters on that line
+                                font.bold: invoice.signalInvoiceChanged &&
+                                           invoiceItemsTable.isTotalRow(model.row)
 
                                 onFocusChanged: {
                                     if (focus) {
@@ -2246,7 +2629,11 @@ Item {
                             column: 10
                             StyledKeyDescrComboBox {
                                 id: invoice_item_vat
-                                popupMinWidth: 300  * Stylesheet.pixelScaleRatio
+                                required property bool current
+                                selected: current && invoiceItemsTable.activeFocus
+
+                                // Capped to the dialog width, see address_customer_selector.
+                                popupMinWidth: Math.min(300 * Stylesheet.pixelScaleRatio, columnLayout.width)
                                 popupAlign: Qt.AlignRight
 
                                 currentIndex: getCurrentVatCodeIndex()
@@ -2259,11 +2646,11 @@ Item {
 
                                 onCurrentKeySet: function(key, isExistingKey) {
                                     // NB.: can't use model.row bz the widget has his hown model property, use simply row instead
-                                    if (invoiceItemsTable.isNewRow(row)) {
-                                        invoiceItemsTable.appendNewRow()
+                                    let vatItem = invoice_item_vat.getCurrentItem()
+                                    if (!invoiceItemsTable.ensureItemForRow(row, vatItem ? true : false)) {
+                                        return
                                     }
 
-                                    let vatItem = invoice_item_vat.getCurrentItem()
                                     if (vatItem) {
                                         invoice.json.items[row].unit_price.vat_code = vatItem.key
                                         invoice.json.items[row].unit_price.vat_rate = vatItem.rate
@@ -2385,11 +2772,23 @@ Item {
                         invoice.json.items.push(newItem)
                         // Set row nr in model
                         let index = invoiceItemsModel.index(invoiceItemsModel.rowCount - 1, 0)
-                        invoiceItemsModel.setData(index, 'display', invoiceItemsModel.rowCount)
+                        setItemsModelDisplay(index, invoiceItemsModel.rowCount)
                         // Add new row in model
                         let newRowItem = invoiceItemToModelItem(newItem, '*');
                         invoiceItemsModel.appendRow(newRowItem)
                         signalUpdateTableHeight++
+                    }
+
+                    /* Called by a cell before it writes into its row. The trailing "*" row becomes a
+                       real item here, but only when the cell was left with a value: leaving a cell
+                       counts as an edit, which added an empty row every time. False: caller stops. */
+                    function ensureItemForRow(row, hasValue) {
+                        if (!isNewRow(row))
+                            return true
+                        if (!hasValue)
+                            return false
+                        appendNewRow()
+                        return true
                     }
 
                     FontMetrics {
@@ -2401,13 +2800,18 @@ Item {
                         // in case columnWidth = -1 assign number of lines
                         let numberOfLines = texts.length;
                         let columnWidth = invoiceItemsTable.columnWidth(4);
-                        columnWidth = Math.max(columnWidth, 10);
+                        if (columnWidth <= 0) {
+                            // Through the provider, not columnWidth(): that one returns -1 while the
+                            // table is being built and whenever the column is scrolled out of sight,
+                            // and a fixed width in its place made the rows many times too tall.
+                            columnWidth = invoiceItemsTable.columnWidthProvider(4)
+                        }
                         if (columnWidth > 0 ){
                             numberOfLines = 0;
                             for (var i = 0; i < texts.length; i++) {
                                 if (texts[i].length > 1 ) {
                                     let elementWidth = fontMetrics.advanceWidth(texts[i]);
-                                    let elementLines = elementWidth / invoiceItemsTable.columnWidth(4)
+                                    let elementLines = elementWidth / columnWidth
                                     numberOfLines += Math.ceil(elementLines)
                                 } else {
                                     numberOfLines ++;
@@ -2436,20 +2840,23 @@ Item {
 
                         }*/
                         else {
-                            // Compute current height
-                            let height = 34;
+                            // The trailing "*" row is measured here rather than given a fixed
+                            // height, which cut off text typed into it. Only the fixed numbers are
+                            // scaled: the measured heights are scaled pixels already.
+                            let newRowHeight = rowHeight(invoice.json.items.length)
+                            let height = Math.max(34 * Stylesheet.pixelScaleRatio, newRowHeight);
                             for (let rowNr = 0; rowNr < invoice.json.items.length; ++rowNr) {
                                 // This function does not correctly calculate the heigth when there is a word wrap.
                                 // We should try to use directly the line hiegth.
                                 //let linesCount = invoice.json.items[rowNr].description.split('\n').length
                                 let linesCount = estimateWordWrapLines(invoice.json.items[rowNr].description)
-                                let lineHeight = 30 + 16 * (linesCount - 1)
+                                let lineHeight = (30 + 16 * (linesCount - 1)) * Stylesheet.pixelScaleRatio
                                 if (rowHeight(rowNr) > 0){
-                                    lineHeight = rowHeight(rowNr) + 2 // 2 is a casual number
+                                    lineHeight = rowHeight(rowNr) + 2 // 2 is the spacing between rows
                                 }
                                 height += lineHeight
                             }
-                            return height * Stylesheet.pixelScaleRatio
+                            return height
                         }
                     }
                     function getMaxVisibleItems() {
@@ -2462,6 +2869,64 @@ Item {
                             maxVisibleItems = appSettings.data.interface.invoice.views[currentView].appearance['invoce_max_visible_items_without_scrolling'];
                         }
                         return maxVisibleItems
+                    }
+
+                    /* The four commands the items table offers. Here rather than inside the
+                       buttons, because the row menu offers the same four on a narrow screen.
+                       Each body is what its button did, moved unchanged. */
+
+                    function addItemRow(rowIndex) {
+                        // "rowIndex.count" is undefined on a number, so this reads as "append
+                        // when no row is current, otherwise insert below it". Left as found:
+                        // tidying it would change what the button has always done.
+                        if (rowIndex < 0 || (rowIndex + 1 < rowIndex.count)) {
+                            invoice.json.items.push(emptyInvoiceItem())
+                        } else {
+                            invoice.json.items.splice(rowIndex + 1, 0, emptyInvoiceItem())
+                        }
+                        invoice.setIsModified(true)
+                        updateViewItems()
+                        invoiceItemsTable.signalUpdateTableHeight++
+                    }
+
+                    function removeItemRow(rowIndex) {
+                        if (rowIndex >= 0 && rowIndex < invoiceItemsModel.rowCount) {
+                            invoice.json.items.splice(rowIndex, 1)
+                        }
+                        invoice.setIsModified(true)
+                        calculateInvoice()
+                        updateView()
+                        //signalUpdateTableHeight++ not necessary cz updateView
+                    }
+
+                    function moveItemRowUp(itemRow, itemCol) {
+                        if (itemRow > 0 && itemRow < invoiceItemsModel.rowCount) {
+                            var itemCopy = invoice.json.items[itemRow]
+                            if (!itemCopy)
+                                itemCopy = emptyInvoiceItem()
+                            invoice.json.items[itemRow] = invoice.json.items[itemRow-1]
+                            invoice.json.items[itemRow - 1] = itemCopy
+                            calculateInvoice()
+                            updateViewItems()
+                            invoiceItemsTable.focus = true
+
+                            let index = invoiceItemsModel.index(itemRow - 1, itemCol)
+                            invoiceItemsTable.selectionModel.setCurrentIndex(index, ItemSelectionModel.SelectCurrent)
+                        }
+                    }
+
+                    function moveItemRowDown(itemRow, itemCol) {
+                        if (itemRow >= 0 && itemRow < invoiceItemsModel.rowCount - 1) {
+                            var itemCopy = invoice.json.items[itemRow]
+                            invoice.json.items[itemRow] = invoice.json.items[itemRow+1]
+                            invoice.json.items[itemRow + 1] = itemCopy
+                            calculateInvoice()
+                            updateViewItems()
+                            invoiceItemsTable.focus = true
+
+                            let index = invoiceItemsModel.index(itemRow + 1, itemCol)
+                            invoiceItemsTable.selectionModel.setCurrentIndex(index, ItemSelectionModel.SelectCurrent)
+                        }
                     }
 
                     function isNewRow(row) {
@@ -2477,6 +2942,16 @@ Item {
                             if (item_type === "total" || item_type === "total1" || item_type === "total2") {
                                 return true
                             }
+                        }
+                        return false
+                    }
+
+                    /* Header rows are printed bold (description only), like isTotalRow above.
+                       Callers must depend on invoice.signalInvoiceChanged to re-evaluate, as
+                       this reads invoice.json directly and is not bindable on its own. */
+                    function isHeaderRow(row) {
+                        if (row >= 0 && invoice && invoice.json && invoice.json.items && row < invoice.json.items.length) {
+                            return invoice.json.items[row].item_type === "header"
                         }
                         return false
                     }
@@ -2509,6 +2984,10 @@ Item {
                         if (nextItem) {
                             let index = invoiceItemsModel.index(nextRow, nextColumn)
                             invoiceItemsTable.selectionModel.setCurrentIndex(index, ItemSelectionModel.SelectCurrent)
+                            // The keyboard belongs to the table, not to the cell: the table is
+                            // what sends a typed character to the current cell, and what the
+                            // cells read to mark themselves - see "selected" in the delegates.
+                            invoiceItemsTable.forceActiveFocus()
                             return nextItem
                         }
                         return null
@@ -2542,104 +3021,214 @@ Item {
                         if (prevItem) {
                             let index = invoiceItemsModel.index(prevRow, prevColumn)
                             invoiceItemsTable.selectionModel.setCurrentIndex(index, ItemSelectionModel.SelectCurrent)
+                            invoiceItemsTable.forceActiveFocus()
                             return prevItem
                         }
                         return null
                     }
 
+                    Timer {
+                        // updateColDescrWidth() runs from onWidthChanged, and forceLayout() from
+                        // inside a layout pass is re-entrant, undefined per Qt docs. A 0-interval
+                        // timer runs it after, and coalesces the width changes of a resize.
+                        id: updateColDescrWidthTimer
+                        interval: 0
+                        repeat: false
+                        onTriggered: invoiceItemsTable.applyColDescrWidth()
+                    }
+
                     function updateColDescrWidth() {
-                        invoiceItemsTable.forceLayout()
+                        updateColDescrWidthTimer.restart()
+                    }
+
+                    function applyColDescrWidth() {
                         let colDescriptionIndex = 4
-                        let availableWidth = parent.width - contentWidth + columnWidthProvider(colDescriptionIndex)
-                        // "contentwidth" is total width needed to display all the content of TableView without cutting it off.
-                        // Is automatically calculated based on the content of the columns.
-                        let newColDescriptionWidth = Math.max(200 * Stylesheet.pixelScaleRatio, availableWidth)
                         let headerColDescription = invoiceItemsModel.headers[colDescriptionIndex]
+                        if (!headerColDescription || width <= 0)
+                            return
+                        if (columnWidthProvider(colDescriptionIndex) <= 0)
+                            return // Description hidden in this view: nothing to size
+
+                        // Through columnWidthProvider(), NOT contentWidth: that one is the layout
+                        // on screen, the provider already the current view, and the two disagree
+                        // after a view switch. Mixing them blew Description up, and it was saved.
+                        let otherColumnsWidth = 0
+                        let visibleColumns = 0
+                        for (let col = 0; col < invoiceItemsModel.headers.length; ++col) {
+                            let colWidth = columnWidthProvider(col)
+                            if (colWidth > 0) {
+                                ++visibleColumns
+                                if (col !== colDescriptionIndex)
+                                    otherColumnsWidth += colWidth
+                            }
+                        }
+
+                        let spacing = columnSpacing * Math.max(0, visibleColumns - 1)
+                        let newColDescriptionWidth = Math.max(200 * Stylesheet.pixelScaleRatio,
+                                                              width - otherColumnsWidth - spacing)
                         let columnWidthId = 'width_' + headerColDescription.id
-                        saveInvoiceItemColumnWidth(columnWidthId, availableWidth)
+                        saveInvoiceItemColumnWidth(columnWidthId, newColDescriptionWidth)
+                        // Relayout AFTER storing the new width: otherwise the view keeps the
+                        // previous layout while columnWidthProvider() already reports the new one.
+                        invoiceItemsTable.forceLayout()
+
+                        // If the fresh layout still overflows, take the overflow off
+                        // Description. Runs at most once: the new width is strictly smaller.
+                        if (contentWidth > width) {
+                            let corrected = Math.max(200 * Stylesheet.pixelScaleRatio,
+                                                     newColDescriptionWidth - (contentWidth - width))
+                            if (corrected < newColDescriptionWidth) {
+                                saveInvoiceItemColumnWidth(columnWidthId, corrected)
+                                invoiceItemsTable.forceLayout()
+                            }
+                        }
+                    }
+
+                    Timer {
+                        // Deferred like updateColDescrWidthTimer above: the request comes from a
+                        // cell still handling a key press, which forceLayout() would resize in the
+                        // middle of its own update. Zero interval also merges the requests.
+                        id: updateRowHeightsTimer
+                        interval: 0
+                        repeat: false
+                        onTriggered: {
+                            invoiceItemsTable.forceLayout()
+                            invoiceItemsTable.signalUpdateRowHeights++
+                        }
+                    }
+
+                    function updateRowHeights() {
+                        updateRowHeightsTimer.restart()
                     }
                 }
 
-                RowLayout { // Items button bar
+                Menu {
+                    /* The commands for one row, from the row number cell on a narrow screen.
+                       Each entry calls the function its button calls. The trailing "*" row does
+                       not exist yet, so there is nothing there to remove or move. */
+                    id: itemRowMenu
+
+                    property int targetRow: -1
+                    readonly property bool onNewRow: targetRow < 0
+                                                     || invoiceItemsTable.isNewRow(targetRow)
+
+                    // Same colours and same drawing as the menu of the bottom bar, for the
+                    // same reason: see overflowMenu in DlgInvoice.qml.
+                    palette.window: Stylesheet.menuWindowColor
+                    palette.windowText: Stylesheet.systemPalette.windowText
+                    palette.base: Stylesheet.menuBaseColor
+                    palette.text: Stylesheet.textColor
+                    palette.highlight: Stylesheet.accentColor
+                    palette.highlightedText: Stylesheet.accentTextColor
+
+                    background: Rectangle {
+                        implicitWidth: 200 * Stylesheet.pixelScaleRatio
+                        implicitHeight: 40 * Stylesheet.pixelScaleRatio
+                        color: Stylesheet.menuWindowColor
+                        border.color: Stylesheet.borderColor
+                        radius: Stylesheet.cornerRadius
+                    }
+
+                    StyledMenuEntry {
+                        text: qsTr("Add")
+                        onTriggered: invoiceItemsTable.addItemRow(itemRowMenu.targetRow)
+                    }
+
+                    StyledMenuEntry {
+                        // An invisible menu entry still reserves its row, so it gives up its
+                        // height as well to disappear.
+                        text: qsTr("Remove")
+                        visible: !itemRowMenu.onNewRow
+                        height: visible ? implicitHeight : 0
+                        onTriggered: invoiceItemsTable.removeItemRow(itemRowMenu.targetRow)
+                    }
+
+                    StyledMenuEntry {
+                        text: qsTr("Move up")
+                        visible: !itemRowMenu.onNewRow && itemRowMenu.targetRow > 0
+                        height: visible ? implicitHeight : 0
+                        onTriggered: invoiceItemsTable.moveItemRowUp(itemRowMenu.targetRow, 0)
+                    }
+
+                    StyledMenuEntry {
+                        text: qsTr("Move Down")
+                        visible: !itemRowMenu.onNewRow
+                                 && itemRowMenu.targetRow + 2 < invoiceItemsTable.rows
+                        height: visible ? implicitHeight : 0
+                        onTriggered: invoiceItemsTable.moveItemRowDown(itemRowMenu.targetRow, 0)
+                    }
+                }
+
+                GridLayout { // Items button bar
+                    // Takes the width it is given instead of demanding one: a row that can
+                    // neither wrap nor shrink held the whole form wider than the screen. The two
+                    // buttons with words share what the arrows leave, and elide.
                     Layout.fillWidth: true
-                    visible: !invoice.isReadOnly
+                    columns: 7
+                    columnSpacing: Stylesheet.defaultMargin
+                    rowSpacing: Stylesheet.defaultMargin
+                    // Gone on a narrow screen: there the same four commands are reached from
+                    // the menu on each row, and this bar was costing a row of height.
+                    visible: !invoice.isReadOnly && !window.compactLayout
 
                     StyledButton {
-                        text: qsTr("Add")
+                        // A symbol instead of the word when narrow, so the four fit one row.
+                        // Wide enough to stay a comfortable touch target all the same, and
+                        // still announced by name to assistive technology.
+                        Layout.fillWidth: window.compactLayout
+                        Layout.minimumWidth: window.compactLayout ? 44 * Stylesheet.pixelScaleRatio : 0
+                        text: window.compactLayout ? "+ " + qsTr("Add") : qsTr("Add")
+                        Accessible.name: qsTr("Add")
                         enabled: !invoice.isReadOnly
-                        onClicked: {
-                            var rowIndex = invoiceItemsTable.selectionModel.currentIndex.row
-                            if (rowIndex < 0 || (rowIndex + 1 < rowIndex.count)) {
-                                invoice.json.items.push(emptyInvoiceItem())
-                            } else {
-                                invoice.json.items.splice(rowIndex + 1, 0, emptyInvoiceItem())
-                            }
-                            invoice.setIsModified(true)
-                            updateViewItems()
-                            invoiceItemsTable.signalUpdateTableHeight++
-                        }
+                        onClicked: invoiceItemsTable.addItemRow(
+                                       invoiceItemsTable.selectionModel.currentIndex.row)
                     }
 
                     StyledButton { // Remove item button
-                        text: qsTr("Remove")
+                        // A symbol instead of the word when narrow, so the four fit one row.
+                        // Wide enough to stay a comfortable touch target all the same, and
+                        // still announced by name to assistive technology.
+                        Layout.fillWidth: window.compactLayout
+                        Layout.minimumWidth: window.compactLayout ? 44 * Stylesheet.pixelScaleRatio : 0
+                        text: window.compactLayout ? "− " + qsTr("Remove") : qsTr("Remove")
+                        Accessible.name: qsTr("Remove")
                         enabled: !invoice.isReadOnly && invoiceItemsTable.currentRow >= 0
-                        onClicked: {
-                            var rowIndex = invoiceItemsTable.selectionModel.currentIndex.row
-                            if (rowIndex >= 0 && rowIndex < invoiceItemsModel.rowCount) {
-                                invoice.json.items.splice(rowIndex, 1)
-                            }
-                            invoice.setIsModified(true)
-                            calculateInvoice()
-                            updateView()
-                            //signalUpdateTableHeight++ not necessary cz updateView
-                        }
+                        onClicked: invoiceItemsTable.removeItemRow(
+                                       invoiceItemsTable.selectionModel.currentIndex.row)
                     }
 
                     Item {
+                        // Extra gap between button groups. Hidden when the buttons are
+                        // stacked two by two, where it would eat one of the four cells.
+                        visible: !window.compactLayout
                         Layout.preferredWidth: 10 * Stylesheet.pixelScaleRatio
                     }
 
                     StyledButton { // Move up button
-                        text: qsTr("Move up")
+                        // A symbol instead of the word when narrow, so the four fit one row.
+                        // Wide enough to stay a comfortable touch target all the same, and
+                        // still announced by name to assistive technology.
+                        Layout.minimumWidth: window.compactLayout ? 44 * Stylesheet.pixelScaleRatio : 0
+                        text: window.compactLayout ? "↑" : qsTr("Move up")
+                        Accessible.name: qsTr("Move up")
                         enabled: !invoice.isReadOnly && invoiceItemsTable.currentRow > 0
-                        onClicked: {
-                            var itemRow = invoiceItemsTable.selectionModel.currentIndex.row
-                            var itemCol = invoiceItemsTable.selectionModel.currentIndex.column
-                            if (itemRow > 0 && itemRow < invoiceItemsModel.rowCount) {
-                                var itemCopy = invoice.json.items[itemRow]
-                                if (!itemCopy)
-                                    itemCopy = emptyInvoiceItem()
-                                invoice.json.items[itemRow] = invoice.json.items[itemRow-1]
-                                invoice.json.items[itemRow - 1] = itemCopy
-                                calculateInvoice()
-                                updateViewItems()
-                                invoiceItemsTable.focus = true
-
-                                let index = invoiceItemsModel.index(itemRow - 1, itemCol)
-                                invoiceItemsTable.selectionModel.setCurrentIndex(index, ItemSelectionModel.SelectCurrent)
-                             }
-                        }
+                        onClicked: invoiceItemsTable.moveItemRowUp(
+                                       invoiceItemsTable.selectionModel.currentIndex.row,
+                                       invoiceItemsTable.selectionModel.currentIndex.column)
                     }
 
                     StyledButton { // Move down button
-                        text: qsTr("Move Down")
+                        // A symbol instead of the word when narrow, so the four fit one row.
+                        // Wide enough to stay a comfortable touch target all the same, and
+                        // still announced by name to assistive technology.
+                        Layout.minimumWidth: window.compactLayout ? 44 * Stylesheet.pixelScaleRatio : 0
+                        text: window.compactLayout ? "↓" : qsTr("Move Down")
+                        Accessible.name: qsTr("Move Down")
                         enabled: !invoice.isReadOnly && invoiceItemsTable.currentRow >= 0 &&
                                  ((invoiceItemsTable.currentRow + 2) < invoiceItemsTable.rows)
-                        onClicked: {
-                            var itemRow = invoiceItemsTable.selectionModel.currentIndex.row
-                            var itemCol = invoiceItemsTable.selectionModel.currentIndex.column
-                            if (itemRow >= 0 && itemRow < invoiceItemsModel.rowCount - 1) {
-                                var itemCopy = invoice.json.items[itemRow]
-                                invoice.json.items[itemRow] = invoice.json.items[itemRow+1]
-                                invoice.json.items[itemRow + 1] = itemCopy
-                                calculateInvoice()
-                                updateViewItems()
-                                invoiceItemsTable.focus = true
-
-                                let index = invoiceItemsModel.index(itemRow + 1, itemCol)
-                                invoiceItemsTable.selectionModel.setCurrentIndex(index, ItemSelectionModel.SelectCurrent)
-                            }
-                        }
+                        onClicked: invoiceItemsTable.moveItemRowDown(
+                                       invoiceItemsTable.selectionModel.currentIndex.row,
+                                       invoiceItemsTable.selectionModel.currentIndex.column)
                     }
 
                     Label {
@@ -2648,26 +3237,43 @@ Item {
                     }
 
                     Item {
-                        Layout.preferredWidth: 10 * Stylesheet.pixelScaleRatio
+                        // Soaks up the leftover width of the single row, so the buttons stay
+                        // packed to the left instead of being spread across the whole bar.
+                        visible: !window.compactLayout
+                        Layout.fillWidth: true
                     }
 
                 }
 
                 GridLayout {// Subtotals and Totals
+                    // On the right in both layouts, under the total shown at the top. Set here
+                    // and not on the totals: in a single column this grid is no wider than they
+                    // are, since a layout cannot grow past what its children can.
+                    Layout.alignment: Qt.AlignRight
+
                     ColumnLayout {
+                        // Empty left column that holds the totals on the right half of a wide
+                        // dialog. In a single column there is no right half to speak of.
+                        visible: !window.compactLayout
                         Layout.alignment: Qt.AlignTop
                     }
 
                     GridLayout { // Totals
                         id: columnLayoutTotal
                         columns: 2
-                        columnSpacing: 30 * Stylesheet.pixelScaleRatio
+                        columnSpacing: (window.compactLayout ? 1 : 3) * Stylesheet.defaultMargin
 
-                        Layout.fillWidth: true
-                        Layout.alignment:  Qt.AlignRight
+                        // Sized to its content in a single column: a grid stretched wider shares
+                        // the surplus among its columns, and the labels and the figures drifted
+                        // apart until each sat against an opposite edge of the screen.
+                        Layout.fillWidth: !window.compactLayout
+                        Layout.alignment: Qt.AlignRight
                         Layout.rightMargin: 0
 
                         StyledTextField {
+                            // No fillWidth here, unlike the rest of the form: the label column
+                            // swallowed the spare width and left a band of nothing between a
+                            // label and the figure it belongs to.
                             readOnly: true
                             borderless: true
                             text: isVatModeVatNone ? qsTr("Subtotal") : isVatModeVatInclusive ? qsTr("Subtotal") : qsTr("Total Net")
@@ -2694,7 +3300,7 @@ Item {
                                 text: getDiscountDescription()
                                 readOnly: invoice.isReadOnly
                                 borderless: !hovered && !focus
-                                Layout.minimumWidth: 150 * Stylesheet.pixelScaleRatio
+                                Layout.minimumWidth: window.compactLayout ? 0 : 150 * Stylesheet.pixelScaleRatio
 
                                 onEditingFinished: {
                                     if (modified) {
@@ -2877,7 +3483,7 @@ Item {
                                 text: getDepositDescription()
                                 readOnly: invoice.isReadOnly
                                 borderless: !hovered && !focus
-                                Layout.minimumWidth: 150 * Stylesheet.pixelScaleRatio
+                                Layout.minimumWidth: window.compactLayout ? 0 : 150 * Stylesheet.pixelScaleRatio
 
                                 onEditingFinished: {
                                     if (modified) {
@@ -2949,13 +3555,29 @@ Item {
                             }
                         }
 
+                        Rectangle {
+                            // Separates the grand total from the figures above, which all looked
+                            // alike. Accent coloured and thicker than the rules of the form: this
+                            // one is not structure, it belongs to the total below it.
+                            Layout.columnSpan: 2
+                            Layout.fillWidth: true
+                            Layout.topMargin: 4 * Stylesheet.pixelScaleRatio
+                            Layout.preferredHeight: 2 * Stylesheet.pixelScaleRatio
+                            color: Stylesheet.accentColor
+                        }
+
                         RowLayout {
+
                             StyledTextField {
                                 readOnly: true
                                 borderless: true
                                 text: qsTr("Total")
+                                font.bold: true
+                                color: Stylesheet.accentColor
                             }
                             StyledLabel{
+                                font.bold: true
+                                color: Stylesheet.accentColor
                                 text: invoice.signalInvoiceChanged && invoice.json && invoice.json.document_info.currency ?
                                           invoice.json.document_info.currency.toLocaleUpperCase() : ""
                             }
@@ -2967,16 +3589,29 @@ Item {
                             borderless: true
                             horizontalAlignment: Text.AlignRight
                             Layout.alignment: Qt.AlignRight
-                            Layout.minimumWidth: 120 * Stylesheet.pixelScaleRatio
+                            Layout.minimumWidth: window.compactLayout ? 0 : 120 * Stylesheet.pixelScaleRatio
                             text: toLocaleNumberFormat(invoice.json ? invoice.json.billing_info.total_to_pay : "", true)
+                            // The figure the whole document is about: same emphasis as the
+                            // total already shown in the Views bar at the top.
+                            font.bold: true
+                            color: Stylesheet.accentColor
                         }
 
                         StyledLabel{
                             Layout.topMargin: Stylesheet.defaultMargin
                             Layout.columnSpan: 2
                             Layout.leftMargin: 4 * Stylesheet.pixelScaleRatio
+                            // A whole sentence across both columns: without a ceiling this line
+                            // alone would decide how wide the block is. A maximum caps the width
+                            // the item may ask for, which neither wrapMode nor fillWidth does.
+                            wrapMode: Text.WordWrap
+                            Layout.maximumWidth: window.compactLayout ? columnLayout.width
+                                                                      : Number.POSITIVE_INFINITY
                             visible: isInvoiceFieldVisible("show_invoice_summary", text) && !isVatModeVatNone
 
+                            // Figures, not the name of a field: read at full strength, like
+                            // the accounting details below it.
+                            color: Stylesheet.textColor
                             text: invoice.json && invoice.json.billing_info.total_vat_rates ? getVatDetails() : ""
 
                             function getVatDetails() {
@@ -3016,7 +3651,12 @@ Item {
 
                             Layout.columnSpan: 2
                             Layout.alignment: Qt.AlignRight
+                            // Capped for the same reason as the VAT summary above.
+                            wrapMode: Text.WordWrap
+                            Layout.maximumWidth: window.compactLayout ? columnLayout.width
+                                                                      : Number.POSITIVE_INFINITY
 
+                            color: Stylesheet.textColor
                             text: invoice.json ? getAccountingDetails() : ""
                             visible: text.length > 0
 
@@ -3160,6 +3800,43 @@ Item {
             invoice.json.document_info.currency = defaultCurrency
             setDocumentModified()
         }
+    }
+
+    /* The discount agreed with the customer, taken from the contact when the customer is
+       chosen, like the currency and the payment term above. An empty or zero discount leaves
+       the document as it is: changing customer must not throw away a discount typed by hand.
+
+       Written where the Discount field of the totals writes, so that typing there afterwards
+       simply replaces it. */
+    function setDocumentDiscountPercentage(percentage) {
+
+        // Used as it comes: a column of Contacts is read in the internal format, whatever was
+        // typed into it and however the locale shows it, which is the format the discount is
+        // stored in - see InvoiceDiscountPercentage in main.js, read the same way.
+        if (!percentage || Banana.SDecimal.isZero(percentage))
+            return
+
+        if (!invoice.json.billing_info)
+            invoice.json.billing_info = {}
+        if (!invoice.json.billing_info.discount)
+            invoice.json.billing_info.discount = {}
+
+        // One of these keys at a time, as the Discount field does: which one is decided by
+        // the VAT mode, and a leftover from another mode would be counted as well.
+        delete invoice.json.billing_info.discount.percent
+        delete invoice.json.billing_info.discount.percent_vat_inclusive
+        delete invoice.json.billing_info.discount.percent_vat_exclusive
+        delete invoice.json.billing_info.discount.amount
+        delete invoice.json.billing_info.discount.amount_vat_inclusive
+        delete invoice.json.billing_info.discount.amount_vat_exclusive
+
+        if (!isVatModeVatInclusive)
+            invoice.json.billing_info.discount.percent_vat_exclusive = percentage
+        else
+            invoice.json.billing_info.discount.percent_vat_inclusive = percentage
+
+        setDocumentModified()
+        calculateInvoice()
     }
 
     function setDocumentDueDate(paymentTermInDays) {
@@ -3461,6 +4138,14 @@ Item {
     function updateViewVatMode() {
         isVatModeVatNone = isWithoutVat();
         isVatModeVatInclusive = !arePricesVatExclusive()
+    }
+
+    /* Writes one cell of the items table model. TableModel.setData() takes (index, role, value)
+       on Qt 6.8 and (index, value, role) from Qt 6.10, and the wrong order fails without a
+       warning: edited cells went back to their previous value. New order first, then the old. */
+    function setItemsModelDisplay(index, value) {
+        if (!invoiceItemsModel.setData(index, value, "display"))
+            invoiceItemsModel.setData(index, "display", value)
     }
 
     function updateViewItems() {

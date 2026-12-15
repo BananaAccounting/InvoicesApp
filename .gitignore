@@ -1,8 +1,11 @@
 .DS_Store
 *.bak
 build-*
-src/ch.banana.application.invoice.default.sbaa
 src/CMakeLists.txt.user
 src/.vs
 src/out/build
 src/build
+src/.qtcreator
+src/.vscode
+*.test.diff.txt
+**/test/testresults

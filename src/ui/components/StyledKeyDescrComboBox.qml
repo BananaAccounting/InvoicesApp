@@ -14,6 +14,7 @@
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
 /**
  * The StyledKeyDescrComboBox use a model with the members 'key', 'value' and 'search'.
@@ -78,15 +79,36 @@ StyledComboBox {
         id: filteredModel
     }
 
+    hoverEnabled: true
+
+    // Not the style's default padding: it is much larger on mobile, which left an empty
+    // clickable strip beside the text field. The right side keeps room for the arrow.
+    leftPadding: 0
+    topPadding: 0
+    bottomPadding: 0
+    rightPadding: indicator.width
+
     background: Rectangle {
         color: Stylesheet.baseColor
-        border.width: 1
-        border.color: "#bdbebf"
-        radius: 2.0 * Stylesheet.pixelScaleRatio
+        // This is the only visible box: it wraps the text field AND the dropdown
+        // arrow, and carries the hover/focus cue (thin accent outline on hover,
+        // thicker on focus). Replaces the one in StyledComboBox, so the current cell
+        // of the items table has to be marked here as well - see "selected" there.
+        border.width: control.activeFocus || control.selected ? 2 : 1
+        border.color: control.activeFocus || control.selected || control.hovered ?
+                          Stylesheet.accentColor : Stylesheet.borderColor
+        radius: Stylesheet.cornerRadiusSmall
+
+        Behavior on border.color {
+            ColorAnimation { duration: 120 }
+        }
     }
 
     contentItem: StyledTextField {
         id: textField
+        // Fully transparent, not just borderless: StyledTextField's own background is
+        // an opaque rectangle that would cover the border drawn above.
+        background: Item {}
         readOnly: !control.editable
         text: control.displayText
 
@@ -171,11 +193,59 @@ StyledComboBox {
         }
     }
 
+    // Width of the key column: four digits, so most descriptions line up, and no wider. The
+    // tab that separated them jumps to the next 80 pixel stop, which on a phone threw away
+    // most of the width and elided the description.
+    TextMetrics {
+        id: keyColumnMetrics
+        font: control.font
+        text: "0000"
+    }
+
     delegate: ItemDelegate {
-        text: listItemTextIncludesKey ? key + "\t" + descr : descr
+        id: itemDelegate
+
+        // Captured from the model roles once, so the nested texts below don't have to
+        // resolve them through the delegate's context.
+        readonly property string itemKey: key
+        readonly property string itemDescr: descr
+
+        text: listItemTextIncludesKey ? key + " " + descr : descr
         width: control.popup.listView.width
         font.bold: currentKeyIndex === index
         highlighted: currentHighlightIndex === index
+        hoverEnabled: true
+
+        background: Rectangle {
+            color: itemDelegate.highlighted ? Stylesheet.accentColor :
+                       itemDelegate.hovered ? Stylesheet.hoverColor : "transparent"
+        }
+
+        contentItem: RowLayout {
+            spacing: 6 * Stylesheet.pixelScaleRatio
+
+            Text {
+                id: keyLabel
+                visible: listItemTextIncludesKey
+                text: itemDelegate.itemKey
+                font: itemDelegate.font
+                color: itemDelegate.highlighted ? Stylesheet.accentTextColor : Stylesheet.textColor
+                verticalAlignment: Text.AlignVCenter
+                // Long keys keep their own width rather than being cut: it is the
+                // description that gives way when there isn't room for everything.
+                Layout.preferredWidth: Math.max(implicitWidth, keyColumnMetrics.width)
+            }
+
+            Text {
+                text: itemDelegate.itemDescr
+                font: itemDelegate.font
+                color: itemDelegate.highlighted ? Stylesheet.accentTextColor : Stylesheet.textColor
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+        }
+
         MouseArea {
             anchors.fill: parent
             onClicked: {
