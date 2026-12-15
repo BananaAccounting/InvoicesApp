@@ -22,6 +22,9 @@ TextArea {
    selectByMouse: true
 
    color: Stylesheet.textColor
+   /* The word standing in for a value not given yet. As quiet as the name of a
+      field: it is a hint and must never be mistaken for something typed. */
+   placeholderTextColor: Stylesheet.mutedTextColor
    selectionColor : Stylesheet.selectionColor
    selectedTextColor: Stylesheet.selectedTextColor
    wrapMode: TextEdit.Wrap
@@ -45,8 +48,9 @@ TextArea {
          a control instead; Material's own 56 would make every description that tall. */
       implicitHeight: Qt.platform.os === "android" ? Stylesheet.controlHeight : 0
 
-      color: textArea.cellMode ? (textArea.pointedAt ? Stylesheet.baseColor
-                                                     : textArea.cellBackground)
+      // The colour of its row - see StyledTextField.
+      color: textArea.cellMode ? (textArea.edited ? Stylesheet.baseColor
+                                                  : textArea.cellBackground)
                                : Stylesheet.baseColor
       // "selected" is the current cell of the items table - see StyledTextField.
       // The frame of a field of the form stays - see StyledTextField.
@@ -58,11 +62,29 @@ TextArea {
                                               : Stylesheet.fieldBorderColor)
       border.width: textArea.activeFocus || textArea.selected ? 2 : 1
       // Square at rest so the row runs unbroken - see StyledTextField.
-      radius: textArea.cellMode && !textArea.pointedAt ? 0 : Stylesheet.cornerRadiusSmall
+      // Square unless written in - see StyledTextField.
+      radius: textArea.cellMode && !textArea.edited ? 0 : Stylesheet.cornerRadiusSmall
 
       Behavior on border.color {
           ColorAnimation { duration: 120 }
       }
+
+      Rectangle { // The line between this row and the next
+         /* Drawn by the cell and not by the table: the table has no ground of its own behind
+            the rows to let a gap show through. Horizontal only - the cells of a row touch,
+            so these lines run into one another and read as one rule across the table.
+
+            Not under the cell being written in: that one is drawn as a box of its own, and
+            a line through its foot would cut the box. A cell merely under the pointer keeps
+            its line, or the rule would break wherever the pointer went. */
+         visible: textArea.cellMode && !textArea.edited
+         anchors.left: parent.left
+         anchors.right: parent.right
+         anchors.bottom: parent.bottom
+         height: 1
+         color: Stylesheet.rowSeparatorColor
+      }
+
    }
 
 

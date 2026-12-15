@@ -74,14 +74,18 @@ Item {
         id: scrollView
         clip: true
 
-        ScrollBar.vertical.policy: ScrollBar.AlwaysOn
+        // Only where there is something to scroll - see the same bar in WdgInvoice.
+        ScrollBar.vertical.policy: ScrollBar.AsNeeded
         anchors.fill: parent
         anchors.margins: Stylesheet.defaultMargin
+
+        readonly property real scrollBarWidth: ScrollBar.vertical.visible ?
+                                                   ScrollBar.vertical.width : 0
 
         // Pinned to the viewport: left unset, a ScrollView takes its content width from the
         // widest child, here a label's full text on one line, and would then hand every
         // fillWidth below 700 points on a 400 point screen. Height is left alone.
-        contentWidth: availableWidth - ScrollBar.vertical.width
+        contentWidth: availableWidth - scrollBarWidth
 
         ColumnLayout {
             /* The page stops growing past a point and the margins grow instead, as the

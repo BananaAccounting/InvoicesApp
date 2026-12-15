@@ -62,6 +62,12 @@ Item {
     // A sentence meant to be read: a notice, a message. The size of the values of the form.
     readonly property font bodyFont: scaledFont(1.0, Font.Normal)
 
+    /* The name of a column of a table. Not a label: a label stands beside the one value it
+       names, while a heading stands over a column of figures and has to be found again from
+       any row of it - so it carries the weight a label gives up, and the size of the figures
+       under it. */
+    readonly property font tableHeaderFont: scaledFont(1.0, Font.DemiBold)
+
     // Headings of the sections of a page.
     readonly property font sectionTitleFont: scaledFont(1.18, Font.DemiBold)
 
@@ -107,7 +113,11 @@ Item {
     /* Two sizes, and one weight for all of them. */
     property real iconSize: 16 * pixelScaleRatio
     property real iconSizeSmall: 14 * pixelScaleRatio
-    property real iconStroke: Math.max(1, Math.round(2 * pixelScaleRatio))
+    /* Thin: at two whole pixels the drawings read as heavy beside the text they stand next
+       to, which is drawn with strokes of about one. Not rounded to a whole pixel any more -
+       one pixel is faint, two is the weight being left behind, and the half pixel between
+       them is the one that looks right. */
+    property real iconStroke: Math.max(1, 1.5 * pixelScaleRatio)
 
     // Colors
     property double minimumContrast: 4.5
@@ -195,6 +205,17 @@ Item {
        page, a row would be read as the page and an alternate one come out twice as dark. */
     property color rowColorOpaque: baseColor
     property color rowAlternateColorOpaque: Qt.tint(baseColor, rowAlternateColor)
+
+    /* The line between one row of the items table and the next. Horizontal only: a column is
+       told from the next by the space around its figures, and a grid of boxes reads as a
+       spreadsheet rather than as the lines of a document. Fainter than the rule under the
+       column names, which ends the heading. */
+    property color rowSeparatorColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.07)
+
+    /* The row under the pointer. Lighter than hoverColor, which marks a control about to be
+       pressed: a row is not a button, and the tint only says which line the pointer is on. */
+    property color rowHoverColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.04)
+    property color rowHoverColorOpaque: Qt.tint(baseColor, rowHoverColor)
 
     /* The trailing row of the items table, the one that adds a line. A tint of the accent
        and not of the text: it is a control and not a row of the invoice. */

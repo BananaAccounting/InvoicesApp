@@ -57,6 +57,9 @@ Item {
             case "more": return moreIcon
             case "text": return textIcon
             case "list": return listIcon
+            case "columns": return columnsIcon
+            case "lock": return lockIcon
+            case "rotate-ccw": return rotateCcwIcon
             case "plus": return plusIcon
             case "check": return checkIcon
             case "pencil": return pencilIcon
@@ -443,6 +446,128 @@ Item {
                         radius: height / 2
                         color: root.color
                     }
+                }
+            }
+        }
+    }
+
+    Component { // A padlock: a line that is set and cannot be changed
+        id: lockIcon
+        Item {
+            Rectangle { // the body
+                x: parent.width * 0.18
+                y: parent.height * 0.45
+                width: parent.width * 0.64
+                height: parent.height * 0.42
+                radius: root.stroke
+                color: "transparent"
+                border.width: root.stroke
+                border.color: root.color
+            }
+
+            Rectangle { // the shackle, drawn as a ring with its lower half covered
+                x: parent.width * 0.3
+                y: parent.height * 0.16
+                width: parent.width * 0.4
+                height: parent.height * 0.44
+                radius: width / 2
+                color: "transparent"
+                border.width: root.stroke
+                border.color: root.color
+            }
+
+            Rectangle {
+                // What hides the lower half of that ring: the body is drawn over it, and a
+                // ring showing through the box reads as a keyhole in the wrong place.
+                x: parent.width * 0.18
+                y: parent.height * 0.45
+                width: parent.width * 0.64
+                height: parent.height * 0.42
+                radius: root.stroke
+                color: Stylesheet.baseColor
+            }
+
+            Rectangle { // the body again, over the covering piece
+                x: parent.width * 0.18
+                y: parent.height * 0.45
+                width: parent.width * 0.64
+                height: parent.height * 0.42
+                radius: root.stroke
+                color: "transparent"
+                border.width: root.stroke
+                border.color: root.color
+            }
+        }
+    }
+
+    Component { // An arrow turning back on itself: what was set, set again
+        id: rotateCcwIcon
+        Item {
+            Shape {
+                anchors.fill: parent
+
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: root.color
+                    strokeWidth: root.stroke
+                    capStyle: ShapePath.RoundCap
+
+                    /* Three quarters of a circle, open at the bottom left, where the arrow
+                       comes back round to its head: a full ring would be a letter O.
+                       Degrees, measured from three o'clock and going clockwise. */
+                    PathAngleArc {
+                        centerX: root.size / 2
+                        centerY: root.size / 2
+                        radiusX: root.size * 0.32
+                        radiusY: root.size * 0.32
+                        startAngle: 180
+                        sweepAngle: 270
+                    }
+                }
+
+                ShapePath {
+                    /* The head, at the end the arc starts from and pointing the way it goes -
+                       upward at nine o'clock. Filled and not two strokes: at thirteen points
+                       an outlined head came out as a hook hanging off the ring. */
+                    fillColor: root.color
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+
+                    /* Sitting across the end of the arc at nine o'clock, as wide as it is
+                       long: smaller than this and it was read as a thickening of the line
+                       rather than as a head. */
+                    startX: root.size * 0.18
+                    startY: root.size * 0.5 - root.size * 0.18
+                    PathLine { x: root.size * 0.18 - root.size * 0.11
+                               y: root.size * 0.5 + root.size * 0.04 }
+                    PathLine { x: root.size * 0.18 + root.size * 0.11
+                               y: root.size * 0.5 + root.size * 0.04 }
+                    PathLine { x: root.size * 0.18
+                               y: root.size * 0.5 - root.size * 0.18 }
+                }
+            }
+        }
+    }
+
+    Component { // Three upright panels: the columns of a table, seen from above
+        id: columnsIcon
+        Item {
+            Repeater {
+                /* Outlines and not filled bars: filled, three black blocks at this size read
+                   as a bar chart. The middle one is the widest, as the column of text is in
+                   the table this stands for. */
+                model: 3
+                Rectangle {
+                    readonly property real unit: parent.width / 7
+
+                    x: index === 0 ? 0 : index === 1 ? unit * 2.5 : unit * 5.75
+                    width: index === 1 ? unit * 2.75 : unit * 1.25
+                    y: 0
+                    height: parent.height
+                    radius: root.stroke / 2
+                    color: "transparent"
+                    border.width: root.stroke
+                    border.color: root.color
                 }
             }
         }

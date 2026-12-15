@@ -45,10 +45,24 @@ Rectangle {
         carries the meaning; this is what the eye finds first in a line of text. */
     property string actionIconName: ""
 
+    /** A dot after that word: something is set in a way the panel does not show by itself -
+        a column holding figures is hidden, say. Discreet on purpose: it says "look here",
+        not "something is wrong". What it is about belongs in actionToolTipText. */
+    property bool actionMarked: false
+
+    /** The window's tooltip layer and what the command says when the pointer rests on it -
+        see StyledToolTip. Both are needed, or no tooltip is asked for. */
+    property var toolTip: null
+    property string actionToolTipText: ""
+
     signal actionTriggered()
 
     /** No frame, no padding, quiet title: a group nested inside another card. */
     property bool plain: false
+
+    /** The command at the end of the title line, so that whatever it opens can hand the
+        keyboard back to it. */
+    property alias actionItem: actionRow
 
     /** Children go here, so a card is written like any other layout. */
     default property alias cardContent: contentColumn.data
@@ -170,10 +184,36 @@ Rectangle {
                                                               Stylesheet.accentColorHover
                                                             : Stylesheet.accentColor
 
+                    /** What StyledToolTip.request asks of whatever it is handed: a Control
+                        carries one of these, a plain Item does not. */
+                    readonly property bool hovered: actionArea.containsMouse
+
+                    onHoveredChanged: if (card.toolTip && card.actionToolTipText)
+                                          card.toolTip.request(actionRow, card.actionToolTipText)
+
                     visible: card.actionText.length > 0
                     implicitWidth: actionContent.implicitWidth
                     implicitHeight: actionContent.implicitHeight
                     Layout.alignment: Qt.AlignVCenter
+
+                    /* Reachable by keyboard: it is a command, and one that opens a list the
+                       keyboard then has to be able to come back out of. */
+                    activeFocusOnTab: card.actionText.length > 0
+                    Keys.onReturnPressed: card.actionTriggered()
+                    Keys.onEnterPressed: card.actionTriggered()
+                    Keys.onSpacePressed: card.actionTriggered()
+
+                    Rectangle {
+                        // The ring that says where the keyboard is. Only then: under the
+                        // pointer the word changes colour, which is enough.
+                        anchors.fill: parent
+                        anchors.margins: -Stylesheet.spacingTight / 2
+                        visible: actionRow.activeFocus
+                        color: "transparent"
+                        radius: Stylesheet.cornerRadiusSmall
+                        border.width: 1
+                        border.color: Stylesheet.accentColor
+                    }
 
                     RowLayout {
                         id: actionContent
@@ -197,6 +237,17 @@ Rectangle {
                             font: Stylesheet.scaledFont(1.0, Font.DemiBold)
                             Layout.alignment: Qt.AlignVCenter
                         }
+
+                        Rectangle {
+                            // The mark after the word: a dot, which is as little as a thing
+                            // can be drawn and still be seen beside the text it belongs to.
+                            visible: card.actionMarked
+                            implicitWidth: 6 * Stylesheet.pixelScaleRatio
+                            implicitHeight: implicitWidth
+                            radius: implicitWidth / 2
+                            color: actionRow.contentColor
+                            Layout.alignment: Qt.AlignVCenter
+                        }
                     }
 
                     MouseArea {
@@ -206,7 +257,12 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: card.actionTriggered()
+                        onClicked: {
+                            // The command has been given: its name is of no further use.
+                            if (card.toolTip)
+                                card.toolTip.dismiss()
+                            card.actionTriggered()
+                        }
                     }
                 }
 

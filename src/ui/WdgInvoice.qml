@@ -437,7 +437,10 @@ Item {
         implicitWidth: addLinkRow.implicitWidth
         implicitHeight: addLinkRow.implicitHeight
 
-        readonly property color contentColor: addLinkArea.containsMouse ?
+        /* Out of reach when there is nothing for it to do - see restoreLink: a command that
+           is there and does nothing reads as a command that is broken. */
+        readonly property color contentColor: !addLink.enabled ? Stylesheet.disabledColor
+                                            : addLinkArea.containsMouse ?
                                                   Stylesheet.accentColorHover
                                                 : Stylesheet.accentColor
 
@@ -654,6 +657,218 @@ Item {
         }
     }
 
+    component ColumnsMenu: Popup {
+        /* Which columns of the items table are on screen. A popup with checkboxes rather than
+           a Menu: a menu item closes the menu it is in, and this is a list to go down ticking
+           and unticking - closing after every one would make showing three columns three
+           trips. Not a dialog either: it changes the table under it, and a dialog would be in
+           the way of the one thing the user is looking at. */
+        id: columnsMenu
+
+        implicitWidth: 240 * Stylesheet.pixelScaleRatio
+        // Never wider than the window it opens in, which on a phone is narrower than that.
+        width: Math.min(implicitWidth, window.width - 2 * Stylesheet.defaultMargin)
+
+        padding: Stylesheet.popupPadding
+        modal: false
+        focus: true
+        /* Outside the list and not outside its parent: its parent is the whole form now, and
+           a press on the form is a press outside this. */
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+        background: StyledPopupBackground { }
+
+        // A child is not measured by the popup it is declared in - see PredefinedTextMenu.
+        contentWidth: availableWidth
+        contentHeight: columnsColumn.implicitHeight
+
+        /** How much room the list of columns may take: everything the window has, less the
+            line that names the list, the one that restores the columns, and a margin top and
+            bottom. On a phone the window is short and the list scrolls; on a desktop there is
+            room for all of it and nothing scrolls. */
+        readonly property real listRoom: Math.max(2 * Stylesheet.popupItemHeight,
+                                                  window.height
+                                                  - 2 * Stylesheet.defaultMargin
+                                                  - 2 * padding
+                                                  - columnsTitle.implicitHeight
+                                                  - restoreLink.implicitHeight
+                                                  - 4 * Stylesheet.spacingTight)
+
+        /** Put under the word that opened it, and inside the window whatever happens: worked
+            out when it opens rather than bound, since where an item sits on screen is not a
+            property that tells anybody when it changes. */
+        function placeNear(anchorItem) {
+            if (!anchorItem)
+                return
+
+            let margin = Stylesheet.defaultMargin
+            let corner = anchorItem.mapToItem(window, 0, anchorItem.height)
+
+            // Its trailing edge under the command's, and never off either side.
+            let wantedX = corner.x + anchorItem.width - width
+            x = Math.max(margin, Math.min(wantedX, window.width - width - margin))
+
+            /* Under the command while there is room for the whole list under it; otherwise as
+               far down as it can go and still be read to the end. */
+            let wantedY = corner.y + Stylesheet.spacingTight
+            if (wantedY + height > window.height - margin)
+                wantedY = window.height - margin - height
+            y = Math.max(margin, wantedY)
+        }
+
+        /** The list is read from the settings when the menu opens, and again whenever one of
+            its own boxes writes to them. A plain object in the settings notifies nobody. */
+        property var entries: []
+
+        function reload() {
+            entries = window.itemColumnEntries()
+        }
+
+        onAboutToShow: {
+            reload()
+            /* The list is measured before it is placed: where it goes depends on how tall it
+               turned out to be. */
+            placeNear(columnsAction)
+        }
+
+        Connections {
+            /* The window is resized, or the form reflows into one column: the menu is placed
+               again, since the command it hangs from has moved. */
+            target: window
+            function onWidthChanged() {
+                if (columnsMenu.opened)
+                    columnsMenu.placeNear(columnsMenu.columnsAction)
+            }
+            function onHeightChanged() {
+                if (columnsMenu.opened)
+                    columnsMenu.placeNear(columnsMenu.columnsAction)
+            }
+        }
+
+        /* Placed again once it is open and once more whenever it changes height: how tall the
+           list turned out to be is settled by the view after the model is handed to it, and a
+           menu placed from the height it had a moment ago hangs over the bottom edge. */
+        onOpened: placeNear(columnsAction)
+        onHeightChanged: if (visible) placeNear(columnsAction)
+
+        Connections {
+            /* Scrolled away from, it is closed rather than left hanging over a table that has
+               moved out from under it. */
+            target: scrollView.contentItem
+            function onContentYChanged() {
+                if (columnsMenu.opened)
+                    columnsMenu.close()
+            }
+        }
+
+        onClosed: {
+            /* Esc, or a click outside: the keyboard goes back to the word that opened this,
+               and not to whatever cell happened to have it before. */
+            if (columnsAction)
+                columnsAction.forceActiveFocus()
+        }
+
+        /** The item the keyboard is handed back to when the menu closes. */
+        property Item columnsAction: null
+
+        ColumnLayout {
+            id: columnsColumn
+
+            width: columnsMenu.availableWidth
+            spacing: 0
+
+            StyledLabel {
+                id: columnsTitle
+
+                /* The list says what it is before it is read down: without the line, a column
+                   of ticked words beside the table could be taken for the table's own. */
+                text: qsTr("Visible columns")
+                font: Stylesheet.cardTitleFont
+                // The name of a list, not one of its lines: quieter than what it names.
+                color: Stylesheet.labelColor
+                Layout.fillWidth: true
+                Layout.leftMargin: Stylesheet.popupItemPadding
+                Layout.rightMargin: Stylesheet.popupItemPadding
+                Layout.topMargin: Stylesheet.spacingTight
+                Layout.bottomMargin: Stylesheet.spacingTight
+            }
+
+            ListView {
+                /* A view and not a row of boxes one under the other: on a phone the window is
+                   not as tall as the list, and the end of it was drawn below the bottom edge
+                   where it could not be reached. */
+                id: columnsList
+
+                model: columnsMenu.entries
+                clip: true
+                interactive: contentHeight > height
+                currentIndex: -1
+
+                Layout.fillWidth: true
+                Layout.leftMargin: Stylesheet.popupItemPadding
+                Layout.preferredHeight: Math.min(contentHeight, columnsMenu.listRoom)
+
+                ScrollIndicator.vertical: ScrollIndicator { }
+
+                delegate: StyledCheckBox {
+                    id: columnsEntry
+
+                    required property var modelData
+
+                    width: columnsList.width - leftPadding
+                    text: modelData.title
+                    checked: modelData.shown
+                    // A line of a list - see StyledCheckBox.menuIndicator.
+                    menuIndicator: true
+                    /* A column the document cannot be read without is in the list, ticked and
+                       out of reach: the list is the table, and one that showed only what can
+                       be put away would read as the whole of it. */
+                    enabled: modelData.canHide
+
+                    onToggled: {
+                        window.setItemColumnWanted(modelData.id, checked)
+                        columnsMenu.reload()
+                    }
+
+                    StyledIcon {
+                        /* Why that line cannot be changed, at the end of it: a box that is
+                           ticked and does not answer says nothing by itself. */
+                        visible: columnsEntry.shownAsFixed
+                        name: "lock"
+                        size: Stylesheet.iconSizeSmall
+                        color: Stylesheet.disabledColor
+                        anchors.right: parent.right
+                        anchors.rightMargin: Stylesheet.spacingBase
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+
+            StyledMenuSeparator {
+                Layout.fillWidth: true
+            }
+
+            AddTextLink {
+                id: restoreLink
+
+                label: qsTr("Restore columns")
+                // What it does: set again what was set to begin with, not tick everything.
+                iconName: "rotate-ccw"
+                // Nothing to restore, nothing to press - see AddTextLink.contentColor.
+                enabled: !window.itemColumnsAtDefaults()
+                Layout.fillWidth: true
+                Layout.topMargin: Stylesheet.spacingTight
+                Layout.leftMargin: Stylesheet.popupItemPadding
+                Layout.bottomMargin: Stylesheet.spacingTight
+
+                onActivated: {
+                    window.restoreItemColumns()
+                    columnsMenu.reload()
+                }
+            }
+        }
+    }
+
     TableModel {
         id: invoiceItemsModel
 
@@ -823,7 +1038,15 @@ Item {
             id: scrollView
             clip: true
 
-            ScrollBar.vertical.policy: ScrollBar.AlwaysOn
+            /* Only where there is something to scroll: a short document on a tall window had
+               a full-height bar beside it saying there was nowhere to go. */
+            ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+            /* The room the bar takes, and none when it is not there. Taking it away widens the
+               form, which can only make the page shorter - never tall enough to call the bar
+               back - so the two settle at once instead of chasing each other. */
+            readonly property real scrollBarWidth: ScrollBar.vertical.visible ?
+                                                       ScrollBar.vertical.width : 0
 
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -832,7 +1055,7 @@ Item {
             // The page never scrolls sideways: left unset, a ScrollView takes its content
             // width from its child, and one element wider than the screen drags the whole
             // form. The trade: such an element is cut off instead. The table scrolls itself.
-            contentWidth: availableWidth - ScrollBar.vertical.width
+            contentWidth: availableWidth - scrollBarWidth
 
             ColumnLayout {
                 /* The form stops growing past a point and the margins grow instead, the way a
@@ -841,7 +1064,7 @@ Item {
 
                 readonly property real maximumPageWidth: 1200 * Stylesheet.pixelScaleRatio
                 readonly property real availablePageWidth:
-                    scrollView.availableWidth - scrollView.ScrollBar.vertical.width - Stylesheet.defaultMargin
+                    scrollView.availableWidth - scrollView.scrollBarWidth - Stylesheet.defaultMargin
 
                 width: Math.min(maximumPageWidth, availablePageWidth)
                 // Centred in what is left, so the margins are even on both sides.
@@ -2251,6 +2474,40 @@ Item {
                     title: qsTr("Items")
                     iconName: "list"
 
+                    /* Which columns are on screen, at the end of the panel's own title line:
+                       it is about the table and nothing else, and costs the table no height. */
+                    actionText: qsTr("Columns")
+                    actionIconName: "columns"
+                    toolTip: window.toolTip
+
+                    /* The names of the columns that are put away and are not empty, so that a
+                       discount nobody can see is still announced. Worked out once here rather
+                       than twice, since the mark and its words are the same question. */
+                    readonly property var hiddenWithData: window.hiddenItemColumnsWithData()
+                    actionMarked: hiddenWithData.length > 0
+                    actionToolTipText: hiddenWithData.length > 0 ?
+                                           qsTr("Hidden columns with data: %1").arg(hiddenWithData.join(", "))
+                                         : ""
+
+                    onActionTriggered: {
+                        if (columnsMenu.opened)
+                            columnsMenu.close()
+                        else
+                            columnsMenu.open()
+                    }
+
+                    ColumnsMenu {
+                        id: columnsMenu
+
+                        /* Held by the window and not by the panel, so that it can be kept
+                           inside the window on a screen that is not as tall as the form - see
+                           placeNear, which puts it under the word that opens it. */
+                        parent: window
+
+                        // Where it opens from, and what Esc gives the keyboard back to.
+                        columnsAction: itemsCard.actionItem
+                    }
+
                     Layout.fillWidth: true
                     contentSpacing: Stylesheet.spacingBase
                     // The names of the columns sit right under the name of the panel: two
@@ -2261,6 +2518,8 @@ Item {
                         // Side by side while there is room for both, stacked otherwise: the
                         // table scrolls sideways on a narrow screen, and a column of totals
                         // beside it would be scrolled out of sight with it.
+                        id: itemsGrid
+
                         columns: window.compactLayout ? 1 : 3
                         columnSpacing: Stylesheet.defaultMargin
                         rowSpacing: Stylesheet.defaultMargin
@@ -2288,141 +2547,198 @@ Item {
 
                         // There is a warning on the HorizontalHeaderView row, but apparently nothing appens.
                         // Maybe some values are not immediately loaded
-                        HorizontalHeaderView {
-                            id: horizontalHeader
-                            //Do NOT set 'model' when using syncView.
-                            //From Qt 6.10 this causes the header to render one row per data row.
-                            //Compatible with previous versions
-                            // model: invoiceItemsModel
-                            syncView: invoiceItemsTable
-                            reuseItems: false
-                            visible: true
-                            // Unlike the items table this view had no clipping, so any header cell
-                            // laid out past its right edge stayed painted instead of being cut off.
-                            clip: true
+                        Item {
+                            /* The place the names of the columns keep in the column, which
+                               never moves; the heading itself sits inside it and slides down
+                               with the page - see headerSlot in followOffsetOf. The same two
+                               items as the totals, and for the same reason: a heading laid out
+                               by the column would be put back at the next pass.
+
+                               Painted over the rows rather than under them: once it moves it
+                               stands on top of the table, and its cells carry a solid colour
+                               for exactly this. */
+                            id: headerSlot
 
                             Layout.fillWidth: true
-                            /* Nothing above it. */
+                            Layout.preferredHeight: horizontalHeader.implicitHeight
+                            implicitHeight: horizontalHeader.implicitHeight
+                            z: 1
 
-                            Component.onCompleted: {
-                                if (resizableColumns) {
-                                    resizableColumns = false; // otherwise QTBUG-111013 happens
-                                    // NB.: resizableColumns was introduced in Qt 6.5
-                                }
+                            function updateFollow() {
+                                // Flush with the top: see topMargin in followOffsetOf.
+                                horizontalHeader.followOffset =
+                                        window.followOffsetOf(headerSlot,
+                                                              horizontalHeader.height, 0)
                             }
 
-                            delegate: DelegateChooser {
-                                DelegateChoice {
-                                    Item {
-                                        /* As tall as the name it holds and no taller. */
-                                        implicitHeight: headerCellLabel.implicitHeight
-                                                        + 2 * Stylesheet.spacingTight
+                            onHeightChanged: updateFollow()
+                            onYChanged: updateFollow()
+                            Component.onCompleted: updateFollow()
 
-                                        Rectangle {
-                                            /* The colour of the panel, so the heading is part
-                                               of the table rather than a band laid over it. */
-                                            anchors.fill: parent
-                                            color: Stylesheet.rowColorOpaque
-                                        }
-
-                                        StyledLabel {
-                                            id: headerCellLabel
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 4 * Stylesheet.pixelScaleRatio
-                                            anchors.rightMargin: 4 * Stylesheet.pixelScaleRatio
-                                            verticalAlignment: Qt.AlignVCenter
-
-                                            clip: true
-                                            text: invoiceItemsTable.columnTitle(model.column)
-                                            horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
-                                            /* The name of a column, said as quietly as the
-                                               label that names a field. The figures under it
-                                               are what there is to read; the heading only says
-                                               which column they are in, and it is read once. */
-                                            color: Stylesheet.labelColor
-                                            font: Stylesheet.labelFont
-                                        }
-
-                                        Rectangle {
-                                            /* Separates the header from the first item row,
-                                               and it is the only rule the table has left. */
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.bottom: parent.bottom
-                                            height: 1
-                                            /* Brought down to the weight of the other rules of
-                                               the window. */
-                                            color: Stylesheet.borderColor
-                                        }
-                                    }
-                                }
+                            Connections { // The page being scrolled
+                                target: scrollView.contentItem
+                                function onContentYChanged() { headerSlot.updateFollow() }
                             }
 
-                            MouseArea {
-                                id: headerdragarea
-                                anchors.fill: parent
-                                preventStealing: true
-                                hoverEnabled: true
+                            Connections { // The table growing a row, or losing one
+                                target: invoiceItemsTable
+                                function onContentHeightChanged() { headerSlot.updateFollow() }
+                                function onHeightChanged() { headerSlot.updateFollow() }
+                            }
 
-                                drag.axis: Drag.XAxis
-                                drag.smoothed: false
-                                drag.minimumX: 0
-                                drag.maximumX: 1200
+                            Connections { // The window being resized, the form relaid out
+                                target: columnLayout
+                                function onHeightChanged() { headerSlot.updateFollow() }
+                                function onWidthChanged() { headerSlot.updateFollow() }
+                            }
+                            HorizontalHeaderView {
+                                id: horizontalHeader
+                                //Do NOT set 'model' when using syncView.
+                                //From Qt 6.10 this causes the header to render one row per data row.
+                                //Compatible with previous versions
+                                // model: invoiceItemsModel
+                                syncView: invoiceItemsTable
+                                reuseItems: false
+                                visible: true
+                                // Unlike the items table this view had no clipping, so any header cell
+                                // laid out past its right edge stayed painted instead of being cut off.
+                                clip: true
 
-                                property bool isDragging: false
-                                property real dragInitialPos: 0
-                                property int dragColumnNo: 0
-                                property int dragColumnWidth: 0
+                                /* Inside the slot and not in the column, so this y is the
+                                   heading's own and stays where it is put. */
+                                property real followOffset: 0
 
-                                onPositionChanged: function(event) {
-                                    if (isDragging) {
-                                        cursorShape = Qt.SplitHCursor
-                                        let newColWidth = dragColumnWidth + (event.x - dragInitialPos)
-                                        if (newColWidth >= 20) {
-                                            let header = invoiceItemsModel.headers[dragColumnNo]
-                                            let columnWidthId = 'width_' + header.id
-                                            saveInvoiceItemColumnWidth(columnWidthId, newColWidth)
-                                            //invoiceItemsTable.forceLayout()
+                                width: headerSlot.width
+                                height: implicitHeight
+                                y: followOffset
+
+                                Component.onCompleted: {
+                                    if (resizableColumns) {
+                                        resizableColumns = false; // otherwise QTBUG-111013 happens
+                                        // NB.: resizableColumns was introduced in Qt 6.5
+                                    }
+                                }
+
+                                delegate: DelegateChooser {
+                                    DelegateChoice {
+                                        Item {
+                                            /* As tall as the name it holds and no taller. */
+                                            implicitHeight: headerCellLabel.implicitHeight
+                                                            + 2 * Stylesheet.spacingTight
+
+                                            Rectangle {
+                                                /* The colour of the panel, so the heading is part
+                                                   of the table rather than a band laid over it. */
+                                                anchors.fill: parent
+                                                color: Stylesheet.rowColorOpaque
+                                            }
+
+                                            StyledLabel {
+                                                id: headerCellLabel
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 4 * Stylesheet.pixelScaleRatio
+                                                anchors.rightMargin: 4 * Stylesheet.pixelScaleRatio
+                                                verticalAlignment: Qt.AlignVCenter
+
+                                                clip: true
+                                                /* A column is as wide as the setting says, not as
+                                                   wide as its name: a name that no longer fits
+                                                   ends in an ellipsis rather than being cut
+                                                   through the middle of a letter. */
+                                                elide: Text.ElideRight
+                                                text: invoiceItemsTable.columnTitle(model.column)
+                                                horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
+                                                /* The name of a column, which has to be legible
+                                                   from any row of the table: at the size of a
+                                                   field label, and in the same grey, it was the
+                                                   faintest thing on the page. Full strength, and
+                                                   the weight is what tells it from the figures
+                                                   rather than the colour. */
+                                                color: Stylesheet.textColor
+                                                font: Stylesheet.tableHeaderFont
+                                            }
+
+                                            Rectangle {
+                                                /* Ends the heading. Stronger than the lines
+                                                   between the rows, which are a help in reading
+                                                   across one line and nothing more: this one is
+                                                   where the names stop and the document starts. */
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.bottom: parent.bottom
+                                                height: 1
+                                                color: Stylesheet.separatorColor
+                                            }
                                         }
-                                    } else if (isOverDragHandle(event.x)) {
-                                        cursorShape = Qt.SplitHCursor
-                                    } else {
-                                        cursorShape = Qt.ArrowCursor
                                     }
                                 }
 
-                                onPressed: function(event) {
-                                    if (isOverDragHandle(event.x)) {
-                                        isDragging = true
-                                        dragInitialPos = event.x
-                                        dragColumnWidth = invoiceItemsTable.columnWidth(dragColumnNo)
-                                    }
-                                }
+                                MouseArea {
+                                    id: headerdragarea
+                                    anchors.fill: parent
+                                    preventStealing: true
+                                    hoverEnabled: true
 
-                                onReleased: function(event) {
-                                    isDragging = false
-                                    if (dragColumnNo !== 3) {
-                                        invoiceItemsTable.updateColDescrWidth()
-                                    }
-                                }
+                                    drag.axis: Drag.XAxis
+                                    drag.smoothed: false
+                                    drag.minimumX: 0
+                                    drag.maximumX: 1200
 
-                                function isOverDragHandle(posx) {
-                                    dragColumnNo = -1
-                                    let colPos = 0;
-                                    for (let c = 0; c < horizontalHeader.columns; ++c) {
-                                        /* Where this column ends. */
-                                        colPos += horizontalHeader.columnWidth(c) + horizontalHeader.columnSpacing
-                                        if (Math.abs(colPos - posx) < 7) {
-                                            dragColumnNo = c
-                                            return true;
+                                    property bool isDragging: false
+                                    property real dragInitialPos: 0
+                                    property int dragColumnNo: 0
+                                    property int dragColumnWidth: 0
+
+                                    onPositionChanged: function(event) {
+                                        if (isDragging) {
+                                            cursorShape = Qt.SplitHCursor
+                                            let newColWidth = dragColumnWidth + (event.x - dragInitialPos)
+                                            if (newColWidth >= 20) {
+                                                let header = invoiceItemsModel.headers[dragColumnNo]
+                                                let columnWidthId = 'width_' + header.id
+                                                saveInvoiceItemColumnWidth(columnWidthId, newColWidth)
+                                                //invoiceItemsTable.forceLayout()
+                                            }
+                                        } else if (isOverDragHandle(event.x)) {
+                                            cursorShape = Qt.SplitHCursor
+                                        } else {
+                                            cursorShape = Qt.ArrowCursor
                                         }
                                     }
-                                    return false;
+
+                                    onPressed: function(event) {
+                                        if (isOverDragHandle(event.x)) {
+                                            isDragging = true
+                                            dragInitialPos = event.x
+                                            dragColumnWidth = invoiceItemsTable.columnWidth(dragColumnNo)
+                                        }
+                                    }
+
+                                    onReleased: function(event) {
+                                        isDragging = false
+                                        if (dragColumnNo !== 3) {
+                                            invoiceItemsTable.updateColDescrWidth()
+                                        }
+                                    }
+
+                                    function isOverDragHandle(posx) {
+                                        dragColumnNo = -1
+                                        let colPos = 0;
+                                        for (let c = 0; c < horizontalHeader.columns; ++c) {
+                                            /* Where this column ends. */
+                                            colPos += horizontalHeader.columnWidth(c) + horizontalHeader.columnSpacing
+                                            if (Math.abs(colPos - posx) < 7) {
+                                                dragColumnNo = c
+                                                return true;
+                                            }
+                                        }
+                                        return false;
+                                    }
+
                                 }
 
                             }
-
-                        }
+                        } // the place the column names keep
 
                         TableView {
                             // Items table
@@ -2579,25 +2895,15 @@ Item {
                                 if (!header)
                                     return 0
 
-                                let settingIdColumnVisible = 'show_' + header.id
+                                /* Whether the column is there at all is settled in one place -
+                                   window.isItemColumnShown - which the heading, the rows, the
+                                   trailing row and the Columns menu all read. A width of zero
+                                   is how this table hides a column. */
+                                if (!window.isItemColumnShown(header.id))
+                                    return 0
+
                                 let settingIdColumnWidth = 'width_' + header.id
                                 let viewAppearance = appSettings.data.interface.invoice.views[currentView].appearance
-                                if (settingIdColumnVisible in viewAppearance) {
-                                    if (!viewAppearance[settingIdColumnVisible])
-                                        return 0
-                                } else {
-                                    let defaultViewAppearance = Settings.getDefaultSettings().interface.invoice.views[currentView].appearance
-                                    if (settingIdColumnVisible in defaultViewAppearance &&
-                                            !defaultViewAppearance[settingIdColumnVisible])
-                                        return 0
-                                }
-
-                                /* The VAT column follows the VAT mode and nothing else. On a
-                                   document without VAT it could hold nothing that counts, and
-                                   was a column of empty cells taking width from the
-                                   description. */
-                                if (header.id === 'invoice_item_column_vat' && isVatModeVatNone)
-                                    return 0
 
                                 // Room for the menu affordance beside the row number, only
                                 // where that menu exists. After the visibility checks above,
@@ -2629,6 +2935,25 @@ Item {
                                    stretched: it is the column the others are stretched instead
                                    of. */
                                 return column === 4 ? base : base * columnStretch
+                            }
+
+                            /* The row the pointer is on, -1 when it is elsewhere. One handler
+                               for the table rather than one per cell: there are eleven kinds of
+                               cell, and each would have had to find its row and agree with the
+                               others about it. The handler only watches - it takes no clicks
+                               away from the cells under it. */
+                            property int hoveredRow: -1
+
+                            HoverHandler {
+                                id: rowHoverHandler
+                                onPointChanged: {
+                                    let cell = invoiceItemsTable.cellAtPosition(point.position, true)
+                                    invoiceItemsTable.hoveredRow = cell ? cell.y : -1
+                                }
+                                onHoveredChanged: {
+                                    if (!hovered)
+                                        invoiceItemsTable.hoveredRow = -1
+                                }
                             }
 
                             rowHeightProvider: function(row) {
@@ -2671,8 +2996,11 @@ Item {
                                         /* A "+" on the trailing row instead of the "*" the
                                            model puts there. */
                                         text: invoiceItemsTable.isNewRow(row) ? "+" : model.display
+                                        /* Quieter than what the row says: the number is how a
+                                           line is referred to, not part of what is charged.
+                                           The "+" keeps the accent - it is a command. */
                                         color: invoiceItemsTable.isNewRow(row) ? Stylesheet.accentColor
-                                                                               : Stylesheet.textColor
+                                                                               : Stylesheet.mutedTextColor
                                         /* Only the weight, never the whole font group: the
                                            base sets font.features for tabular figures, and
                                            assigning font here would throw that away along with
@@ -3365,6 +3693,11 @@ Item {
                                         readOnly: true
                                         horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: toLocaleItemTotalFormat(model.display, model.row)
+                                        /* A shade heavier than the figures it is worked out
+                                           from, so the eye finds the end of the line without
+                                           the column having to be marked off. Only the weight,
+                                           never the whole font - see rowNumberCell. */
+                                        font.weight: Font.Medium
                                         // Subtotal rows carry the figure that matters on that line
                                         font.bold: invoice.signalInvoiceChanged &&
                                                    invoiceItemsTable.isTotalRow(model.row)
@@ -3747,12 +4080,23 @@ Item {
                                    tint lands inside them, and a tinted row reads as a row of
                                    fields switched off. */
 
+                                /* hoveredRow is read here and nowhere else: a cell asks this
+                                   function for its colour, and reading the property inside is
+                                   what has the cell asked again when the pointer moves to
+                                   another row. */
+
                                 /* The trailing row is the exception, and it is the one row
                                    that has to be found rather than read: it is the only way of
                                    adding a line to the document, and it looked exactly like a
                                    row of the document that happened to be empty. */
                                 if (isNewRow(row))
                                     return Stylesheet.newRowColorOpaque
+                                /* The whole row under the pointer, and the trailing row above
+                                   left out of it: that one carries the tint of the accent,
+                                   which says it adds a line, and a grey laid over that would
+                                   only muddy it. */
+                                if (row === hoveredRow)
+                                    return Stylesheet.rowHoverColorOpaque
                                 return Stylesheet.rowColorOpaque
                             }
 
@@ -4048,10 +4392,14 @@ Item {
                         Layout.bottomMargin: window.compactLayout ? 0 : Stylesheet.spacingBase
                     }
 
-                    ColumnLayout {
-                        /* What the lines come to, beside the table rather than under it:
-                           hanging under its trailing end they left the whole left half empty. */
-                        id: totalsPanel
+                    Item {
+                        /* The place the figures keep in the row, which never moves. The panel
+                           itself sits inside it and slides down as the page is scrolled - see
+                           updateFollow. Two items and not one because of the row: an item laid
+                           out by a layout is put back where the layout wants it at the next
+                           pass, whatever y it was given, so the one that moves must be a child
+                           of the one the layout holds. */
+                        id: totalsSlot
 
                         Layout.alignment: Qt.AlignTop
                         Layout.fillWidth: window.compactLayout
@@ -4059,465 +4407,521 @@ Item {
                         /* As narrow as its widest line allows, so the rest of the width goes
                            to the table - which is where the eleven columns are. */
                         Layout.preferredWidth: 250 * Stylesheet.pixelScaleRatio
-                        spacing: Stylesheet.spacingBase
+                        // As tall as what it holds: the panel is out of the layout's hands.
+                        Layout.preferredHeight: totalsPanel.implicitHeight
+                        implicitHeight: totalsPanel.implicitHeight
+                        ColumnLayout {
+                            /* What the lines come to, beside the table rather than under it:
+                               hanging under its trailing end they left the whole left half empty. */
+                            id: totalsPanel
 
-                        StyledCard {
-                            // The figures themselves, with no frame of their own: the panel
-                            // around them is the frame.
-                            id: totalsCard
+                            /* On a long document the figures used to be left behind at the top of
+                               the panel while the rows went on past the foot of the window. They
+                               follow the page down instead, as far as the last row of the table
+                               and no further: what the lines come to is read against the lines,
+                               and a figure out of sight is read against nothing.
 
-                            plain: true
-                            Layout.fillWidth: true
-                            contentSpacing: Stylesheet.spacingTight
+                               It keeps no place of its own in the row - totalsSlot does that, and
+                               never moves - so the y set here is nothing the layout will argue
+                               with, and moving the panel cannot change what the row thinks of
+                               it. */
 
-                            GridLayout {
-                                id: columnLayoutTotal
+                            // How far down the figures have been pushed to stay in sight.
+                            property real followOffset: 0
 
-                                /* Half the lines here are labels and half are fields - the
-                                   discount and the deposit carry the name they are printed
-                                   under. */
-                                readonly property real labelPadding: discount_description.leftPadding
-                                readonly property real valuePadding: total_amount.rightPadding
+                            function updateFollow() {
+                                // Stacked under the table rather than beside it: it is already
+                                // under the last row, and has nothing to follow.
+                                followOffset = window.compactLayout ? 0
+                                             : window.followOffsetOf(totalsSlot, height,
+                                                                     Stylesheet.spacingBase)
+                            }
 
-                                columns: 2
-                                columnSpacing: Stylesheet.spacingBase
-                                rowSpacing: Stylesheet.spacingTight
+                            onHeightChanged: updateFollow()
+                            onYChanged: updateFollow()
+                            Component.onCompleted: updateFollow()
+
+                            Connections { // The page being scrolled
+                                target: scrollView.contentItem
+                                function onContentYChanged() { totalsPanel.updateFollow() }
+                            }
+
+                            Connections { // The table growing a row, or losing one
+                                target: invoiceItemsTable
+                                function onContentHeightChanged() { totalsPanel.updateFollow() }
+                                function onHeightChanged() { totalsPanel.updateFollow() }
+                            }
+
+                            Connections { // The window being resized, the form relaid out
+                                target: columnLayout
+                                function onHeightChanged() { totalsPanel.updateFollow() }
+                                function onWidthChanged() { totalsPanel.updateFollow() }
+                            }
+
+                            /* Inside the slot and not in the row, so this y is the panel's own
+                               and stays where it is put. */
+                            width: totalsSlot.width
+                            y: followOffset
+                            spacing: Stylesheet.spacingBase
+
+                            StyledCard {
+                                // The figures themselves, with no frame of their own: the panel
+                                // around them is the frame.
+                                id: totalsCard
+
+                                plain: true
                                 Layout.fillWidth: true
+                                contentSpacing: Stylesheet.spacingTight
 
-                                StyledLabel {
+                                GridLayout {
+                                    id: columnLayoutTotal
+
+                                    /* Half the lines here are labels and half are fields - the
+                                       discount and the deposit carry the name they are printed
+                                       under. */
+                                    readonly property real labelPadding: discount_description.leftPadding
+                                    readonly property real valuePadding: total_amount.rightPadding
+
+                                    columns: 2
+                                    columnSpacing: Stylesheet.spacingBase
+                                    rowSpacing: Stylesheet.spacingTight
                                     Layout.fillWidth: true
-                                    leftPadding: columnLayoutTotal.labelPadding
-                                    text: isVatModeVatNone ? qsTr("Subtotal") : isVatModeVatInclusive ? qsTr("Subtotal") : qsTr("Total Net")
-                                }
 
-                                StyledTextField {
-                                    id: subtotal_amount
-                                    readOnly: true
-                                    borderless: true
-                                    horizontalAlignment: Text.AlignRight
-                                    Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
-                                    text: invoice.json ?
-                                              toLocaleNumberFormat(
-                                                  (isVatModeVatNone || isVatModeVatInclusive) ?
-                                                      invoice.json.billing_info.total_amount_vat_inclusive_before_discount :
-                                                      invoice.json.billing_info.total_amount_vat_exclusive_before_discount,
-                                                  true
-                                                  ) : ""
-                                }
-
-                                RowLayout {
-                                    // The discount as it is agreed - a percentage or an amount -
-                                    // beside the name it is printed under.
-                                    Layout.fillWidth: true
-                                    spacing: Stylesheet.spacingTight
-
-                                    StyledTextField {
-                                        /* The reference every other line of this block is
-                                           lined up against - see totalsLabelPadding. */
-                                        id: discount_description
+                                    StyledLabel {
                                         Layout.fillWidth: true
-                                        Layout.minimumWidth: 60 * Stylesheet.pixelScaleRatio
-                                        text: getDiscountDescription()
-                                        readOnly: invoice.isReadOnly
-                                        /* Framed at rest like every other field, and not only
-                                           once it is reached for: this is the name the
-                                           discount is printed under and it can say anything. */
-                                        filled: true
-
-                                        onEditingFinished: {
-                                            if (modified) {
-                                                setDiscountDescription(text)
-                                                if (!text) {
-                                                    text = qsTr("Discount")
-                                                }
-                                            }
-                                        }
-
-                                        function getDiscountDescription() {
-                                            if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.discount) {
-                                                if (invoice.json.billing_info.discount.description)
-                                                    return invoice.json.billing_info.discount.description
-                                            }
-                                            return qsTr("Discount");
-                                        }
-
-                                        function setDiscountDescription(description) {
-                                            if (!invoice.json)
-                                                return
-                                            if (!invoice.json.billing_info)
-                                                invoice.json.billing_info = {}
-                                            if (!invoice.json.billing_info.discount)
-                                                invoice.json.billing_info.discount = {}
-                                            invoice.json.billing_info.discount.description = description
-                                                }
+                                        leftPadding: columnLayoutTotal.labelPadding
+                                        text: isVatModeVatNone ? qsTr("Subtotal") : isVatModeVatInclusive ? qsTr("Subtotal") : qsTr("Total Net")
                                     }
 
                                     StyledTextField {
-                                        id: discount_amount
-                                        filled: true
-                                        Layout.preferredWidth: 70 * Stylesheet.pixelScaleRatio
-                                        readOnly: invoice.isReadOnly
-                                        text: invoice.json ? getDiscount() : ""
-                                        placeholderText: hovered && !text ? qsTr("30% or 30.00") : ""
+                                        id: subtotal_amount
+                                        readOnly: true
+                                        borderless: true
                                         horizontalAlignment: Text.AlignRight
+                                        Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
+                                        text: invoice.json ?
+                                                  toLocaleNumberFormat(
+                                                      (isVatModeVatNone || isVatModeVatInclusive) ?
+                                                          invoice.json.billing_info.total_amount_vat_inclusive_before_discount :
+                                                          invoice.json.billing_info.total_amount_vat_exclusive_before_discount,
+                                                      true
+                                                      ) : ""
+                                    }
 
-                                        onEditingFinished: {
-                                            if (modified) {
-                                                let discount = parseDiscountFormat(text)
-                                                if (discount.isZero) {
-                                                    delete invoice.json.billing_info.discount
-                                                } else if (discount.isPercentage) {
-                                                    if (!invoice.json.billing_info.discount)
-                                                        invoice.json.billing_info.discount = {}
-                                                    delete invoice.json.billing_info.discount.percent
-                                                    delete invoice.json.billing_info.discount.percent_vat_inclusive
-                                                    delete invoice.json.billing_info.discount.percent_vat_exclusive
-                                                    delete invoice.json.billing_info.discount.amount
-                                                    delete invoice.json.billing_info.discount.amount_vat_inclusive
-                                                    delete invoice.json.billing_info.discount.amount_vat_exclusive
-                                                    if (!isVatModeVatInclusive) {
-                                                       invoice.json.billing_info.discount.percent_vat_exclusive = discount.value
+                                    RowLayout {
+                                        // The discount as it is agreed - a percentage or an amount -
+                                        // beside the name it is printed under.
+                                        Layout.fillWidth: true
+                                        spacing: Stylesheet.spacingTight
+
+                                        StyledTextField {
+                                            /* The reference every other line of this block is
+                                               lined up against - see totalsLabelPadding. */
+                                            id: discount_description
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 60 * Stylesheet.pixelScaleRatio
+                                            text: getDiscountDescription()
+                                            readOnly: invoice.isReadOnly
+                                            /* Framed at rest like every other field, and not only
+                                               once it is reached for: this is the name the
+                                               discount is printed under and it can say anything. */
+                                            filled: true
+
+                                            onEditingFinished: {
+                                                if (modified) {
+                                                    setDiscountDescription(text)
+                                                    if (!text) {
+                                                        text = qsTr("Discount")
+                                                    }
+                                                }
+                                            }
+
+                                            function getDiscountDescription() {
+                                                if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.discount) {
+                                                    if (invoice.json.billing_info.discount.description)
+                                                        return invoice.json.billing_info.discount.description
+                                                }
+                                                return qsTr("Discount");
+                                            }
+
+                                            function setDiscountDescription(description) {
+                                                if (!invoice.json)
+                                                    return
+                                                if (!invoice.json.billing_info)
+                                                    invoice.json.billing_info = {}
+                                                if (!invoice.json.billing_info.discount)
+                                                    invoice.json.billing_info.discount = {}
+                                                invoice.json.billing_info.discount.description = description
+                                                    }
+                                        }
+
+                                        StyledTextField {
+                                            id: discount_amount
+                                            filled: true
+                                            Layout.preferredWidth: 70 * Stylesheet.pixelScaleRatio
+                                            readOnly: invoice.isReadOnly
+                                            text: invoice.json ? getDiscount() : ""
+                                            placeholderText: hovered && !text ? qsTr("30% or 30.00") : ""
+                                            horizontalAlignment: Text.AlignRight
+
+                                            onEditingFinished: {
+                                                if (modified) {
+                                                    let discount = parseDiscountFormat(text)
+                                                    if (discount.isZero) {
+                                                        delete invoice.json.billing_info.discount
+                                                    } else if (discount.isPercentage) {
+                                                        if (!invoice.json.billing_info.discount)
+                                                            invoice.json.billing_info.discount = {}
+                                                        delete invoice.json.billing_info.discount.percent
+                                                        delete invoice.json.billing_info.discount.percent_vat_inclusive
+                                                        delete invoice.json.billing_info.discount.percent_vat_exclusive
+                                                        delete invoice.json.billing_info.discount.amount
+                                                        delete invoice.json.billing_info.discount.amount_vat_inclusive
+                                                        delete invoice.json.billing_info.discount.amount_vat_exclusive
+                                                        if (!isVatModeVatInclusive) {
+                                                           invoice.json.billing_info.discount.percent_vat_exclusive = discount.value
+                                                        } else {
+                                                           invoice.json.billing_info.discount.percent_vat_inclusive = discount.value
+                                                        }
                                                     } else {
-                                                       invoice.json.billing_info.discount.percent_vat_inclusive = discount.value
+                                                        if (!invoice.json.billing_info.discount)
+                                                            invoice.json.billing_info.discount = {}
+                                                        delete invoice.json.billing_info.discount.percent
+                                                        delete invoice.json.billing_info.discount.percent_vat_inclusive
+                                                        delete invoice.json.billing_info.discount.percent_vat_exclusive
+                                                        delete invoice.json.billing_info.discount.amount
+                                                        delete invoice.json.billing_info.discount.amount_vat_inclusive
+                                                        delete invoice.json.billing_info.discount.amount_vat_exclusive
+                                                        if (!isVatModeVatInclusive) {
+                                                            invoice.json.billing_info.discount.amount_vat_exclusive = discount.value
+                                                        } else {
+                                                            invoice.json.billing_info.discount.amount_vat_inclusive = discount.value
+                                                        }
+                                                            }
+                                                    calculateInvoice()
+                                                }
+                                            }
+
+                                            function getDiscount() {
+                                                if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.discount) {
+                                                    if (invoice.json.billing_info.discount.percent) {
+                                                        let value = invoice.json.billing_info.discount.percent
+                                                        let dec = getDecimalsCount(value);
+                                                        return Banana.Converter.toLocaleNumberFormat(value, dec, true) + "%"
+                                                    } else if (invoice.json.billing_info.discount.percent_vat_inclusive) {
+                                                        let value = invoice.json.billing_info.discount.percent_vat_inclusive
+                                                        let dec = getDecimalsCount(value);
+                                                        return Banana.Converter.toLocaleNumberFormat(value, dec, true) + "%"
+                                                    } else if (invoice.json.billing_info.discount.percent_vat_exclusive) {
+                                                        let value = invoice.json.billing_info.discount.percent_vat_exclusive
+                                                        let dec = getDecimalsCount(value);
+                                                        return Banana.Converter.toLocaleNumberFormat(value, dec, true) + "%"
+                                                    } else if (invoice.json.billing_info.discount.amount_vat_inclusive) {
+                                                        let value = invoice.json.billing_info.discount.amount_vat_inclusive
+                                                        return toLocaleNumberFormat(value, false)
+                                                    } else if (invoice.json.billing_info.discount.amount_vat_exclusive) {
+                                                        let value = invoice.json.billing_info.discount.amount_vat_exclusive
+                                                        return toLocaleNumberFormat(value, false)
+                                                    } else if (invoice.json.billing_info.discount.amount) {
+                                                        let value = invoice.json.billing_info.discount.amount
+                                                        return toLocaleNumberFormat(value, false)
+                                                    }
+                                                }
+                                                return ""
+                                            }
+                                        }
+                                    }
+
+                                    StyledTextField {
+                                        id: invoice_totals_discount
+                                        readOnly: true
+                                        borderless: true
+                                        horizontalAlignment: Text.AlignRight
+                                        Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
+                                        text: toLocaleNumberFormat(invoice.json ? getDiscountAmount() : "", true)
+
+                                        function getDiscountAmount() {
+                                            let amount = ""
+                                            if (invoice.json && invoice.json.billing_info) {
+                                                if (isVatModeVatNone || isVatModeVatInclusive) {
+                                                    if (invoice.json.billing_info.total_discount_vat_inclusive) {
+                                                        amount = invoice.json.billing_info.total_discount_vat_inclusive
+                                                    } else if (invoice.json.billing_info.discount && invoice.json.billing_info.discount.amount) {
+                                                        amount = invoice.json.billing_info.discount.amount
                                                     }
                                                 } else {
-                                                    if (!invoice.json.billing_info.discount)
-                                                        invoice.json.billing_info.discount = {}
-                                                    delete invoice.json.billing_info.discount.percent
-                                                    delete invoice.json.billing_info.discount.percent_vat_inclusive
-                                                    delete invoice.json.billing_info.discount.percent_vat_exclusive
-                                                    delete invoice.json.billing_info.discount.amount
-                                                    delete invoice.json.billing_info.discount.amount_vat_inclusive
-                                                    delete invoice.json.billing_info.discount.amount_vat_exclusive
-                                                    if (!isVatModeVatInclusive) {
-                                                        invoice.json.billing_info.discount.amount_vat_exclusive = discount.value
-                                                    } else {
-                                                        invoice.json.billing_info.discount.amount_vat_inclusive = discount.value
+                                                    if (invoice.json.billing_info.total_discount_vat_exclusive) {
+                                                        amount = invoice.json.billing_info.total_discount_vat_exclusive
+                                                    } else if (invoice.json.billing_info.discount && invoice.json.billing_info.discount.amount) {
+                                                        amount = invoice.json.billing_info.discount.amount
                                                     }
-                                                        }
-                                                calculateInvoice()
-                                            }
-                                        }
-
-                                        function getDiscount() {
-                                            if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.discount) {
-                                                if (invoice.json.billing_info.discount.percent) {
-                                                    let value = invoice.json.billing_info.discount.percent
-                                                    let dec = getDecimalsCount(value);
-                                                    return Banana.Converter.toLocaleNumberFormat(value, dec, true) + "%"
-                                                } else if (invoice.json.billing_info.discount.percent_vat_inclusive) {
-                                                    let value = invoice.json.billing_info.discount.percent_vat_inclusive
-                                                    let dec = getDecimalsCount(value);
-                                                    return Banana.Converter.toLocaleNumberFormat(value, dec, true) + "%"
-                                                } else if (invoice.json.billing_info.discount.percent_vat_exclusive) {
-                                                    let value = invoice.json.billing_info.discount.percent_vat_exclusive
-                                                    let dec = getDecimalsCount(value);
-                                                    return Banana.Converter.toLocaleNumberFormat(value, dec, true) + "%"
-                                                } else if (invoice.json.billing_info.discount.amount_vat_inclusive) {
-                                                    let value = invoice.json.billing_info.discount.amount_vat_inclusive
-                                                    return toLocaleNumberFormat(value, false)
-                                                } else if (invoice.json.billing_info.discount.amount_vat_exclusive) {
-                                                    let value = invoice.json.billing_info.discount.amount_vat_exclusive
-                                                    return toLocaleNumberFormat(value, false)
-                                                } else if (invoice.json.billing_info.discount.amount) {
-                                                    let value = invoice.json.billing_info.discount.amount
-                                                    return toLocaleNumberFormat(value, false)
                                                 }
                                             }
-                                            return ""
+                                            if (amount)
+                                                amount = Banana.SDecimal.invert(amount)
+                                            return amount
                                         }
                                     }
-                                }
 
-                                StyledTextField {
-                                    id: invoice_totals_discount
-                                    readOnly: true
-                                    borderless: true
-                                    horizontalAlignment: Text.AlignRight
-                                    Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
-                                    text: toLocaleNumberFormat(invoice.json ? getDiscountAmount() : "", true)
-
-                                    function getDiscountAmount() {
-                                        let amount = ""
-                                        if (invoice.json && invoice.json.billing_info) {
-                                            if (isVatModeVatNone || isVatModeVatInclusive) {
-                                                if (invoice.json.billing_info.total_discount_vat_inclusive) {
-                                                    amount = invoice.json.billing_info.total_discount_vat_inclusive
-                                                } else if (invoice.json.billing_info.discount && invoice.json.billing_info.discount.amount) {
-                                                    amount = invoice.json.billing_info.discount.amount
-                                                }
-                                            } else {
-                                                if (invoice.json.billing_info.total_discount_vat_exclusive) {
-                                                    amount = invoice.json.billing_info.total_discount_vat_exclusive
-                                                } else if (invoice.json.billing_info.discount && invoice.json.billing_info.discount.amount) {
-                                                    amount = invoice.json.billing_info.discount.amount
-                                                }
-                                            }
-                                        }
-                                        if (amount)
-                                            amount = Banana.SDecimal.invert(amount)
-                                        return amount
-                                    }
-                                }
-
-                                StyledLabel {
-                                    Layout.fillWidth: true
-                                    leftPadding: columnLayoutTotal.labelPadding
-                                    visible: vattotal_amount.visible
-                                    text: qsTr("VAT")
-                                }
-
-                                StyledTextField {
-                                    id: vattotal_amount
-                                    // Only where the prices are net: with VAT included in them
-                                    // there is nothing to add on top.
-                                    visible: !isVatModeVatNone && !isVatModeVatInclusive
-                                    readOnly: true
-                                    borderless: true
-                                    horizontalAlignment: Text.AlignRight
-                                    Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
-                                    text: toLocaleNumberFormat(
-                                              invoice.json ? invoice.json.billing_info.total_vat_amount : "",
-                                              true)
-                                }
-
-                                StyledLabel {
-                                    Layout.fillWidth: true
-                                    leftPadding: columnLayoutTotal.labelPadding
-                                    text: qsTr("Rounding")
-                                    visible: rounding_total_amounts.visible
-                                }
-
-                                StyledTextField {
-                                    id: rounding_total_amounts
-                                    // Only when it actually rounds something: a line of zeroes
-                                    // says nothing and the totals are easier to read without it.
-                                    visible: !isLocaleZero(text)
-                                    readOnly: true
-                                    borderless: true
-                                    horizontalAlignment: Text.AlignRight
-                                    Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
-                                    text: toLocaleNumberFormat(
-                                              invoice.json ? invoice.json.billing_info.total_rounding_difference : "",
-                                              true)
-                                }
-
-                                RowLayout {
-                                    // What has already been paid, beside the name it is printed
-                                    // under - written like the discount above it.
-                                    Layout.fillWidth: true
-                                    spacing: Stylesheet.spacingTight
-
-                                    StyledTextField {
+                                    StyledLabel {
                                         Layout.fillWidth: true
-                                        Layout.minimumWidth: 60 * Stylesheet.pixelScaleRatio
-                                        text: getDepositDescription()
-                                        readOnly: invoice.isReadOnly
-                                        // Framed at rest - see the discount above.
-                                        filled: true
+                                        leftPadding: columnLayoutTotal.labelPadding
+                                        visible: vattotal_amount.visible
+                                        text: qsTr("VAT")
+                                    }
 
-                                        onEditingFinished: {
-                                            if (modified) {
-                                                setDepositDescription(text)
-                                                if (!text)
-                                                    text = qsTr("Deposit")
+                                    StyledTextField {
+                                        id: vattotal_amount
+                                        // Only where the prices are net: with VAT included in them
+                                        // there is nothing to add on top.
+                                        visible: !isVatModeVatNone && !isVatModeVatInclusive
+                                        readOnly: true
+                                        borderless: true
+                                        horizontalAlignment: Text.AlignRight
+                                        Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
+                                        text: toLocaleNumberFormat(
+                                                  invoice.json ? invoice.json.billing_info.total_vat_amount : "",
+                                                  true)
+                                    }
+
+                                    StyledLabel {
+                                        Layout.fillWidth: true
+                                        leftPadding: columnLayoutTotal.labelPadding
+                                        text: qsTr("Rounding")
+                                        visible: rounding_total_amounts.visible
+                                    }
+
+                                    StyledTextField {
+                                        id: rounding_total_amounts
+                                        // Only when it actually rounds something: a line of zeroes
+                                        // says nothing and the totals are easier to read without it.
+                                        visible: !isLocaleZero(text)
+                                        readOnly: true
+                                        borderless: true
+                                        horizontalAlignment: Text.AlignRight
+                                        Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
+                                        text: toLocaleNumberFormat(
+                                                  invoice.json ? invoice.json.billing_info.total_rounding_difference : "",
+                                                  true)
+                                    }
+
+                                    RowLayout {
+                                        // What has already been paid, beside the name it is printed
+                                        // under - written like the discount above it.
+                                        Layout.fillWidth: true
+                                        spacing: Stylesheet.spacingTight
+
+                                        StyledTextField {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 60 * Stylesheet.pixelScaleRatio
+                                            text: getDepositDescription()
+                                            readOnly: invoice.isReadOnly
+                                            // Framed at rest - see the discount above.
+                                            filled: true
+
+                                            onEditingFinished: {
+                                                if (modified) {
+                                                    setDepositDescription(text)
+                                                    if (!text)
+                                                        text = qsTr("Deposit")
+                                                }
+                                            }
+
+                                            function getDepositDescription() {
+                                                if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.total_advance_payment_description) {
+                                                    return invoice.json.billing_info.total_advance_payment_description
+                                                }
+                                                return qsTr("Deposit");
+                                            }
+
+                                            function setDepositDescription(description) {
+                                                if (!invoice.json || !invoice.json.billing_info)
+                                                    return
+                                                invoice.json.billing_info.total_advance_payment_description = description
+                                                setDocumentModified()
                                             }
                                         }
 
-                                        function getDepositDescription() {
-                                            if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.total_advance_payment_description) {
-                                                return invoice.json.billing_info.total_advance_payment_description
-                                            }
-                                            return qsTr("Deposit");
-                                        }
+                                        StyledTextField {
+                                            id: deposit_amount
+                                            filled: true
+                                            horizontalAlignment: Text.AlignRight
+                                            Layout.preferredWidth: 70 * Stylesheet.pixelScaleRatio
+                                            readOnly: invoice.isReadOnly
+                                            text: toLocaleNumberFormat(invoice.json ? getDepositAmount() : "")
 
-                                        function setDepositDescription(description) {
-                                            if (!invoice.json || !invoice.json.billing_info)
-                                                return
-                                            invoice.json.billing_info.total_advance_payment_description = description
-                                            setDocumentModified()
+                                            onEditingFinished: {
+                                                if (modified) {
+                                                    let amount = ""
+                                                    if (!isLocaleZero(text)) {
+                                                        amount = toInternalNumberFormat(text)
+                                                        amount = Banana.SDecimal.invert(amount)
+                                                        amount = Banana.SDecimal.round(amount, {'decimals': getRoundingDecimals()})
+                                                        }
+                                                    invoice.json.billing_info.total_advance_payment = amount
+                                                    calculateInvoice()
+                                                }
+                                            }
+
+                                            function getDepositAmount() {
+                                                if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.total_advance_payment) {
+                                                    return Banana.SDecimal.invert(invoice.json.billing_info.total_advance_payment)
+                                                }
+                                                return "";
+                                            }
                                         }
                                     }
 
                                     StyledTextField {
-                                        id: deposit_amount
-                                        filled: true
+                                        id: invoice_totals_deposit
+                                        readOnly: true
+                                        borderless: true
                                         horizontalAlignment: Text.AlignRight
-                                        Layout.preferredWidth: 70 * Stylesheet.pixelScaleRatio
-                                        readOnly: invoice.isReadOnly
-                                        text: toLocaleNumberFormat(invoice.json ? getDepositAmount() : "")
-
-                                        onEditingFinished: {
-                                            if (modified) {
-                                                let amount = ""
-                                                if (!isLocaleZero(text)) {
-                                                    amount = toInternalNumberFormat(text)
-                                                    amount = Banana.SDecimal.invert(amount)
-                                                    amount = Banana.SDecimal.round(amount, {'decimals': getRoundingDecimals()})
-                                                    }
-                                                invoice.json.billing_info.total_advance_payment = amount
-                                                calculateInvoice()
-                                            }
-                                        }
+                                        Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
+                                        text: invoice.json ? getDepositAmount() : ""
 
                                         function getDepositAmount() {
                                             if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.total_advance_payment) {
-                                                return Banana.SDecimal.invert(invoice.json.billing_info.total_advance_payment)
+                                                return toLocaleNumberFormat(invoice.json.billing_info.total_advance_payment)
                                             }
-                                            return "";
+                                            return toLocaleNumberFormat("", true);
                                         }
                                     }
-                                }
 
-                                StyledTextField {
-                                    id: invoice_totals_deposit
-                                    readOnly: true
-                                    borderless: true
-                                    horizontalAlignment: Text.AlignRight
-                                    Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
-                                    text: invoice.json ? getDepositAmount() : ""
+                                    Rectangle {
+                                        /* Separates the grand total from the figures above. */
+                                        Layout.columnSpan: 2
+                                        Layout.fillWidth: true
+                                        Layout.topMargin: 4 * Stylesheet.pixelScaleRatio
+                                        Layout.preferredHeight: 1
+                                        color: Stylesheet.separatorColor
+                                    }
 
-                                    function getDepositAmount() {
-                                        if (invoice.json && invoice.json.billing_info && invoice.json.billing_info.total_advance_payment) {
-                                            return toLocaleNumberFormat(invoice.json.billing_info.total_advance_payment)
-                                        }
-                                        return toLocaleNumberFormat("", true);
+                                    StyledLabel {
+                                        Layout.fillWidth: true
+                                        leftPadding: columnLayoutTotal.labelPadding
+                                        /* The name of the line, not the line itself. */
+                                        font: Stylesheet.totalLabelFont
+                                        // Plain: the blue of this dialog means "this can be
+                                        // clicked", and a total is read.
+                                        color: Stylesheet.textColor
+                                        text: qsTr("Total") +
+                                              (invoice.signalInvoiceChanged && invoice.json && invoice.json.document_info.currency ?
+                                                   " " + invoice.json.document_info.currency.toLocaleUpperCase() : "")
+                                    }
+
+                                    StyledTextField {
+                                        id: total_amount
+                                        readOnly: true
+                                        borderless: true
+                                        horizontalAlignment: Text.AlignRight
+                                        Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
+                                        text: toLocaleNumberFormat(invoice.json ? invoice.json.billing_info.total_to_pay : "", true)
+                                        // The figure the whole document is about: same emphasis as the
+                                        // total shown in the bar at the top of the window.
+                                        font: Stylesheet.totalFont
+                                        color: Stylesheet.textColor
                                     }
                                 }
-
-                                Rectangle {
-                                    /* Separates the grand total from the figures above. */
-                                    Layout.columnSpan: 2
-                                    Layout.fillWidth: true
-                                    Layout.topMargin: 4 * Stylesheet.pixelScaleRatio
-                                    Layout.preferredHeight: 1
-                                    color: Stylesheet.separatorColor
-                                }
+                            }
+                            ColumnLayout { // How the total breaks down, in words
+                                // Under the totals and aligned with them, because that is what they
+                                // explain. Full sentences, so they take the width of the page and wrap.
+                                Layout.fillWidth: true
+                                spacing: Stylesheet.spacingTight
 
                                 StyledLabel {
                                     Layout.fillWidth: true
-                                    leftPadding: columnLayoutTotal.labelPadding
-                                    /* The name of the line, not the line itself. */
-                                    font: Stylesheet.totalLabelFont
-                                    // Plain: the blue of this dialog means "this can be
-                                    // clicked", and a total is read.
-                                    color: Stylesheet.textColor
-                                    text: qsTr("Total") +
-                                          (invoice.signalInvoiceChanged && invoice.json && invoice.json.document_info.currency ?
-                                               " " + invoice.json.document_info.currency.toLocaleUpperCase() : "")
-                                }
-
-                                StyledTextField {
-                                    id: total_amount
-                                    readOnly: true
-                                    borderless: true
+                                    Layout.minimumWidth: 0
                                     horizontalAlignment: Text.AlignRight
-                                    Layout.preferredWidth: 90 * Stylesheet.pixelScaleRatio
-                                    text: toLocaleNumberFormat(invoice.json ? invoice.json.billing_info.total_to_pay : "", true)
-                                    // The figure the whole document is about: same emphasis as the
-                                    // total shown in the bar at the top of the window.
-                                    font: Stylesheet.totalFont
+                                    // Flush with the figures above, not with the edge of the
+                                    // panel - see columnLayoutTotal.valuePadding.
+                                    rightPadding: columnLayoutTotal.valuePadding
+                                    wrapMode: Text.WordWrap
+                                    visible: !isVatModeVatNone && text.length > 0
+
+                                    // Figures, not the name of a field: read at full strength, like
+                                    // the accounting details below it.
                                     color: Stylesheet.textColor
-                                }
-                            }
-                        }
-                        ColumnLayout { // How the total breaks down, in words
-                            // Under the totals and aligned with them, because that is what they
-                            // explain. Full sentences, so they take the width of the page and wrap.
-                            Layout.fillWidth: true
-                            spacing: Stylesheet.spacingTight
+                                    text: invoice.json && invoice.json.billing_info.total_vat_rates ? getVatDetails() : ""
 
-                            StyledLabel {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                horizontalAlignment: Text.AlignRight
-                                // Flush with the figures above, not with the edge of the
-                                // panel - see columnLayoutTotal.valuePadding.
-                                rightPadding: columnLayoutTotal.valuePadding
-                                wrapMode: Text.WordWrap
-                                visible: !isVatModeVatNone && text.length > 0
-
-                                // Figures, not the name of a field: read at full strength, like
-                                // the accounting details below it.
-                                color: Stylesheet.textColor
-                                text: invoice.json && invoice.json.billing_info.total_vat_rates ? getVatDetails() : ""
-
-                                function getVatDetails() {
-                                    var vatDetails = "";
-                                    var totalVatRatesLength = invoice.json.billing_info.total_vat_rates.length;
-                                    for (var i = 0; i < totalVatRatesLength; i++) {
-                                        var vatRatesObj = invoice.json.billing_info.total_vat_rates[i];
-                                        var vatText = getVatRateDetails(vatRatesObj);
-                                        if (vatDetails.length > 0)
-                                            vatDetails += "\n";
-                                        vatDetails += vatText;
+                                    function getVatDetails() {
+                                        var vatDetails = "";
+                                        var totalVatRatesLength = invoice.json.billing_info.total_vat_rates.length;
+                                        for (var i = 0; i < totalVatRatesLength; i++) {
+                                            var vatRatesObj = invoice.json.billing_info.total_vat_rates[i];
+                                            var vatText = getVatRateDetails(vatRatesObj);
+                                            if (vatDetails.length > 0)
+                                                vatDetails += "\n";
+                                            vatDetails += vatText;
+                                        }
+                                        if (invoice.json.billing_info.total_vat_rate_zero &&
+                                                invoice.json.billing_info.total_vat_rate_zero.total_amount_vat_exclusive) {
+                                            if (vatDetails.length > 0)
+                                                vatDetails += "\n";
+                                            vatDetails += getVatRateDetails(invoice.json.billing_info.total_vat_rate_zero);
+                                                }
+                                        return vatDetails;
                                     }
-                                    if (invoice.json.billing_info.total_vat_rate_zero &&
-                                            invoice.json.billing_info.total_vat_rate_zero.total_amount_vat_exclusive) {
-                                        if (vatDetails.length > 0)
-                                            vatDetails += "\n";
-                                        vatDetails += getVatRateDetails(invoice.json.billing_info.total_vat_rate_zero);
-                                            }
-                                    return vatDetails;
+
+                                    function getVatRateDetails(vatRateObj) {
+                                        var vatText = qsTr("VAT %1% %4 %2 (%4 %3)");
+                                        vatText = vatText.replace("%1", vatRateObj["vat_rate"] ? vatRateObj["vat_rate"] : "0");
+                                        vatText = vatText.replace("%2", Banana.Converter.toLocaleNumberFormat(vatRateObj["total_vat_amount"], invoice.json.document_info.decimals_amounts, true));
+                                        vatText = vatText.replace("%3", Banana.Converter.toLocaleNumberFormat(vatRateObj["total_amount_vat_exclusive"], invoice.json.document_info.decimals_amounts, true));
+                                        vatText = vatText.replace(/%4/g, (invoice.signalInvoiceChanged && invoice.json.document_info.currency ?
+                                                                              invoice.json.document_info.currency.toUpperCase() : ""));
+                                        return vatText;
+                                    }
                                 }
 
-                                function getVatRateDetails(vatRateObj) {
-                                    var vatText = qsTr("VAT %1% %4 %2 (%4 %3)");
-                                    vatText = vatText.replace("%1", vatRateObj["vat_rate"] ? vatRateObj["vat_rate"] : "0");
-                                    vatText = vatText.replace("%2", Banana.Converter.toLocaleNumberFormat(vatRateObj["total_vat_amount"], invoice.json.document_info.decimals_amounts, true));
-                                    vatText = vatText.replace("%3", Banana.Converter.toLocaleNumberFormat(vatRateObj["total_amount_vat_exclusive"], invoice.json.document_info.decimals_amounts, true));
-                                    vatText = vatText.replace(/%4/g, (invoice.signalInvoiceChanged && invoice.json.document_info.currency ?
-                                                                          invoice.json.document_info.currency.toUpperCase() : ""));
-                                    return vatText;
-                                }
-                            }
+                                Text { // Accounting details
+                                    id: accounting_details
 
-                            Text { // Accounting details
-                                id: accounting_details
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    horizontalAlignment: Text.AlignRight
+                                    // Flush with the figures above - see the VAT detail line.
+                                    rightPadding: columnLayoutTotal.valuePadding
+                                    wrapMode: Text.WordWrap
 
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                horizontalAlignment: Text.AlignRight
-                                // Flush with the figures above - see the VAT detail line.
-                                rightPadding: columnLayoutTotal.valuePadding
-                                wrapMode: Text.WordWrap
+                                    color: Stylesheet.textColor
+                                    text: invoice.json ? getAccountingDetails() : ""
+                                    visible: text.length > 0
 
-                                color: Stylesheet.textColor
-                                text: invoice.json ? getAccountingDetails() : ""
-                                visible: text.length > 0
-
-                                function getAccountingDetails() {
-                                    var accDetails = ""
-                                    if (invoice.json && invoice.json.accounting_info) {
-                                        if (invoice.signalInvoiceChanged && invoice.json.document_info.currency !== appAccountingSettings.value("base_currency", "CHF")) {
-                                            // Accounting amount 1'200 EUR (1 EUR / 1.2 CHF)
-                                            var amount_acc_currency = Banana.Converter.toLocaleNumberFormat(invoice.json.accounting_info.amount)
-                                            var multiplier = invoice.json.accounting_info.multiplier ? invoice.json.accounting_info.multiplier : "1.00"
-                                            var exchangeRate = Banana.Converter.toLocaleNumberFormat(invoice.json.accounting_info.exchange_rate, 4)
-                                            accDetails = "Base currency total %1 %2 (%3 %4 / %5 %6)".arg(amount_acc_currency).arg(invoice.json.accounting_info.currency)
-                                            if (Banana.SDecimal.sign(multiplier) >= 0) {
-                                                if (Banana.SDecimal.compare(multiplier, "1") === 0)
-                                                    multiplier = "1"
-                                                accDetails = accDetails.arg(multiplier).arg(invoice.json.document_info.currency)
-                                                accDetails = accDetails.arg(exchangeRate).arg(invoice.json.accounting_info.currency)
-                                            } else {
-                                                multiplier = Banana.SDecimal.invert(multiplier)
-                                                if (Banana.SDecimal.compare(multiplier, "1") === 0)
-                                                    multiplier = "1"
-                                                accDetails = accDetails.arg(exchangeRate).arg(invoice.json.document_info.currency)
-                                                accDetails = accDetails.arg(multiplier).arg(invoice.json.accounting_info.currency)
+                                    function getAccountingDetails() {
+                                        var accDetails = ""
+                                        if (invoice.json && invoice.json.accounting_info) {
+                                            if (invoice.signalInvoiceChanged && invoice.json.document_info.currency !== appAccountingSettings.value("base_currency", "CHF")) {
+                                                // Accounting amount 1'200 EUR (1 EUR / 1.2 CHF)
+                                                var amount_acc_currency = Banana.Converter.toLocaleNumberFormat(invoice.json.accounting_info.amount)
+                                                var multiplier = invoice.json.accounting_info.multiplier ? invoice.json.accounting_info.multiplier : "1.00"
+                                                var exchangeRate = Banana.Converter.toLocaleNumberFormat(invoice.json.accounting_info.exchange_rate, 4)
+                                                accDetails = "Base currency total %1 %2 (%3 %4 / %5 %6)".arg(amount_acc_currency).arg(invoice.json.accounting_info.currency)
+                                                if (Banana.SDecimal.sign(multiplier) >= 0) {
+                                                    if (Banana.SDecimal.compare(multiplier, "1") === 0)
+                                                        multiplier = "1"
+                                                    accDetails = accDetails.arg(multiplier).arg(invoice.json.document_info.currency)
+                                                    accDetails = accDetails.arg(exchangeRate).arg(invoice.json.accounting_info.currency)
+                                                } else {
+                                                    multiplier = Banana.SDecimal.invert(multiplier)
+                                                    if (Banana.SDecimal.compare(multiplier, "1") === 0)
+                                                        multiplier = "1"
+                                                    accDetails = accDetails.arg(exchangeRate).arg(invoice.json.document_info.currency)
+                                                    accDetails = accDetails.arg(multiplier).arg(invoice.json.accounting_info.currency)
+                                                }
                                             }
                                         }
+                                        return accDetails
                                     }
-                                    return accDetails
-                                }
 
-                                function update() {
-                                    text = getAccountingDetails()
+                                    function update() {
+                                        text = getAccountingDetails()
+                                    }
                                 }
                             }
                         }
-                    }
+                    } // the place the figures keep
                     } // the two halves of the panel
                 }
 
@@ -4567,7 +4971,7 @@ Item {
         /* Clear of the scroll bar, which is always drawn and is part of the width of this
            widget: measured against the edge of the window, the toast sat with its corner under
            the bar. */
-        rightInset: scrollView.ScrollBar.vertical.width
+        rightInset: scrollView.scrollBarWidth
     }
 
     SimpleMessageDialog { // Error message dialog
@@ -5005,6 +5409,37 @@ Item {
         }
     }
 
+    /** How far down something that belongs with the rows has to be pushed to stay in sight as
+        the page is scrolled: the names of the columns, the figures the rows come to.
+
+        slot is the place it keeps, which never moves - see totalsSlot and headerSlot - and
+        itemHeight is the height of what is being moved inside it. topMargin is the gap left
+        above it: a hand's breadth for the figures, which stand on their own, and none for the
+        names of the columns - anything left over the heading is a strip of the rows going by
+        above it, which reads as a second table. Nought where nothing needs moving yet.
+
+        Worked out when asked and not held in a binding: where an item sits on screen is the
+        answer to a question put to the layout at that moment, and nothing notifies when that
+        answer changes. The callers ask again on every scroll and on every change of the
+        layout. */
+    function followOffsetOf(slot, itemHeight, topMargin) {
+        /* The table reports no height of its own - it draws its rows past its own foot - so
+           the row holding it is no taller than the panel beside it, and anything worked out
+           from that row would be nought. Its own height where it has one, what it draws
+           where it has not. */
+        let tableHeight = Math.max(invoiceItemsTable.height, invoiceItemsTable.contentHeight)
+
+        // Both in the coordinates of the window, which have the scroll in them already.
+        let slotTop = slot.mapToItem(scrollView.contentItem, 0, 0).y
+        let rowsBottom = invoiceItemsTable.mapToItem(scrollView.contentItem, 0, tableHeight).y
+
+        // Down to the top of the window, and never past the last row: neither the names of
+        // the columns nor the totals mean anything away from the rows they belong to.
+        let wanted = topMargin - slotTop
+        let limit = rowsBottom - itemHeight - slotTop
+        return Math.max(0, Math.min(wanted, limit))
+    }
+
     function updateView() {
         /* The flag that keeps a paragraph open while it is still empty belongs to the document
            it was asked for: left standing, the next document walked to opened an empty box
@@ -5049,6 +5484,193 @@ Item {
        the json
        stays the same object - a document duplicated keeps its object and is given a new
        number and new dates - and a binding would not be worked out again. */
+    /* ===== Which columns of the items table are shown =====
+
+       One definition, read by the heading, the cells, the trailing row, the Columns menu and
+       the keyboard: a column is told from the others by its id and never by where it sits,
+       so hiding one cannot move another into its place. */
+
+    /** The columns a document cannot be read without. They are in the menu as well, ticked
+        and greyed, so that the list is the whole table and not a part of it. */
+    readonly property var itemColumnsAlwaysShown: ['invoice_item_column_row_number',
+                                                   'invoice_item_column_description',
+                                                   'invoice_item_column_quantity',
+                                                   'invoice_item_column_price',
+                                                   'invoice_item_column_total']
+
+    function isItemColumnFixed(columnId) {
+        return itemColumnsAlwaysShown.indexOf(columnId) >= 0
+    }
+
+    /** What the user asked for, which is not always what is on screen: the VAT column is
+        asked for here and refused by the document's VAT mode. Kept apart on purpose - a
+        document without VAT must not erase the preference of the ones that have it. */
+    function isItemColumnWanted(columnId) {
+        if (isItemColumnFixed(columnId))
+            return true
+
+        let key = 'show_' + columnId
+        let viewAppearance = appSettings.data.interface.invoice.views[currentView].appearance
+        if (key in viewAppearance)
+            return viewAppearance[key] === true
+
+        let defaultViewAppearance = Settings.getDefaultSettings().interface.invoice.views[currentView].appearance
+        if (key in defaultViewAppearance)
+            return defaultViewAppearance[key] === true
+
+        // A column nobody has ever had an opinion about is shown.
+        return true
+    }
+
+    /** What is on screen. */
+    function isItemColumnShown(columnId) {
+        /* The VAT column follows the VAT mode first. On a document without VAT it could hold
+           nothing that counts, and was a column of empty cells taking width from the
+           description. */
+        if (columnId === 'invoice_item_column_vat' && isVatModeVatNone)
+            return false
+        return isItemColumnWanted(columnId)
+    }
+
+    /** True for a column that can be put away: everything the menu offers. */
+    function canHideItemColumn(columnId) {
+        if (isItemColumnFixed(columnId))
+            return false
+        // Not offered on a document that has no VAT: there is nothing to show or hide.
+        if (columnId === 'invoice_item_column_vat' && isVatModeVatNone)
+            return false
+        return true
+    }
+
+    function setItemColumnWanted(columnId, wanted) {
+        if (!canHideItemColumn(columnId))
+            return
+
+        let viewAppearance = appSettings.data.interface.invoice.views[currentView].appearance
+        viewAppearance['show_' + columnId] = (wanted === true)
+        /* The settings are the document's appearance and not the document: a column put away
+           must never make an invoice look as though it had been edited. appSettings.modified
+           is what has them written out when the dialog closes. */
+        appSettings.modified = true
+        appSettings.signalItemsVisibilityChanged++
+        relayoutItemsTable()
+    }
+
+    /** What a column is set to when nothing has been said about it: the value the extension
+        ships with. */
+    function itemColumnDefault(columnId) {
+        let key = 'show_' + columnId
+        let defaultViewAppearance = Settings.getDefaultSettings().interface.invoice.views[currentView].appearance
+        if (key in defaultViewAppearance)
+            return defaultViewAppearance[key] === true
+        // A column the defaults say nothing about is shown.
+        return true
+    }
+
+    /** Whether anything is left to restore: the command is there but out of reach while the
+        table is already as it was shipped, so that pressing it can never do nothing. */
+    function itemColumnsAtDefaults() {
+        // Read so that the answer is worked out again after every change.
+        let dummy = appSettings.signalItemsVisibilityChanged
+        for (let i = 0; i < invoiceItemsModel.headers.length; ++i) {
+            let header = invoiceItemsModel.headers[i]
+            if (!canHideItemColumn(header.id))
+                continue
+            if (isItemColumnWanted(header.id) !== itemColumnDefault(header.id))
+                return false
+        }
+        return true
+    }
+
+    /** The columns as the extension ships them. Only the table: nothing else in the settings
+        is touched, and a column the VAT mode is keeping off screen is set all the same -
+        what is restored is the preference, which that mode goes on overriding. */
+    function restoreItemColumns() {
+        let viewAppearance = appSettings.data.interface.invoice.views[currentView].appearance
+        for (let i = 0; i < invoiceItemsModel.headers.length; ++i) {
+            let header = invoiceItemsModel.headers[i]
+            if (isItemColumnFixed(header.id))
+                continue
+            viewAppearance['show_' + header.id] = itemColumnDefault(header.id)
+        }
+        appSettings.modified = true
+        appSettings.signalItemsVisibilityChanged++
+        relayoutItemsTable()
+    }
+
+    function relayoutItemsTable() {
+        /* The widths are read from the settings by a provider, and a provider is asked again
+           only when the view is told to lay out again: nothing about a plain object in the
+           settings notifies anybody. */
+        invoiceItemsTable.forceLayout()
+        invoiceItemsTable.updateColDescrWidth()
+        /* A line of description may now wrap where it did not, or the other way round, so the
+           height of the table is worked out again - see getTableHeigth. */
+        invoiceItemsTable.signalUpdateTableHeight++
+    }
+
+    /** The columns the menu lists, in the order of the table. The row number is left out: it
+        is the handle of the row rather than a column of the invoice, and it has no name to
+        put in a list. */
+    function itemColumnEntries() {
+        // Read so that the list is built again when the mode or a preference changes.
+        let dummy = appSettings.signalItemsVisibilityChanged + (isVatModeVatNone ? 1 : 0)
+        let entries = []
+        for (let i = 0; i < invoiceItemsModel.headers.length; ++i) {
+            let header = invoiceItemsModel.headers[i]
+            if (header.id === 'invoice_item_column_row_number')
+                continue
+            if (header.id === 'invoice_item_column_vat' && isVatModeVatNone)
+                continue
+            entries.push({
+                'id': header.id,
+                'title': header.title,
+                'canHide': canHideItemColumn(header.id),
+                'shown': isItemColumnShown(header.id)
+            })
+        }
+        return entries
+    }
+
+    /** The names of the columns that are put away and are not empty. What the mark beside
+        the Columns command is about: a discount nobody can see is still taken off the total. */
+    function hiddenItemColumnsWithData() {
+        let names = []
+        /* Both counters are read before anything else, and read every time: which columns are
+           hidden lives in a plain object in the settings, which notifies nobody, so without
+           signalItemsVisibilityChanged the answer was worked out once and the mark stayed on
+           after the column had been shown again. */
+        if (!appSettings.signalItemsVisibilityChanged)
+            return names
+        if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.items)
+            return names
+
+        /* Read from the rows of the table and not from the document: a row of the table is
+           the document flattened into exactly the fields the columns stand for, while in the
+           document a discount is an object and a price is three of them. */
+        let rows = invoiceItemsModel.rows
+        for (let i = 0; i < invoiceItemsModel.headers.length; ++i) {
+            let header = invoiceItemsModel.headers[i]
+            if (isItemColumnShown(header.id))
+                continue
+
+            for (let r = 0; r < rows.length; ++r) {
+                let value = rows[r][header.role]
+                /* Zero is nothing to report: a discount of 0 and no discount at all are the
+                   same document. */
+                if (value === undefined || value === null || value === "")
+                    continue
+                if (typeof value === 'number' && value === 0)
+                    continue
+                if (typeof value === 'string' && Number(value) === 0 && value.trim() !== "")
+                    continue
+                names.push(header.title)
+                break
+            }
+        }
+        return names
+    }
+
     function updateViewDocumentInfo() {
         if (!invoice.json || !invoice.json.document_info)
             return

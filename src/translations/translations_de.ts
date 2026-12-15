@@ -513,6 +513,133 @@
         <source>More info</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="373"/>
+        <source>%1 of %2</source>
+        <translation>%1 von %2</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="836"/>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1547"/>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1545"/>
+        <source>Delete %1?</source>
+        <translation>%1 löschen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1096"/>
+        <location filename="../ui/DlgInvoice.qml" line="1421"/>
+        <source>Delete estimate</source>
+        <translation>Offerte löschen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1096"/>
+        <location filename="../ui/DlgInvoice.qml" line="1421"/>
+        <source>Delete invoice</source>
+        <translation>Rechnung löschen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1498"/>
+        <location filename="../ui/DlgInvoice.qml" line="1518"/>
+        <source>Don't save</source>
+        <translation>Nicht speichern</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1086"/>
+        <location filename="../ui/DlgInvoice.qml" line="1406"/>
+        <source>Duplicate</source>
+        <translation>Duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="549"/>
+        <location filename="../ui/DlgInvoice.qml" line="567"/>
+        <source>Estimate deleted</source>
+        <translation>Offerte gelöscht</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1374"/>
+        <source>Find document</source>
+        <translation>Dokument suchen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1568"/>
+        <source>Find estimate</source>
+        <translation>Offerte suchen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1568"/>
+        <source>Find invoice</source>
+        <translation>Rechnung suchen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="873"/>
+        <source>First document</source>
+        <translation>Erstes Dokument</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1063"/>
+        <source>Go to document</source>
+        <translation>Zum Dokument gehen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="550"/>
+        <location filename="../ui/DlgInvoice.qml" line="567"/>
+        <source>Invoice deleted</source>
+        <translation>Rechnung gelöscht</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1546"/>
+        <source>It is removed from the table when this window is closed.</source>
+        <translation>Es wird beim Schliessen dieses Fensters aus der Tabelle entfernt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="978"/>
+        <source>Last document</source>
+        <translation>Letztes Dokument</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="959"/>
+        <source>Next document</source>
+        <translation>Nächstes Dokument</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="86"/>
+        <source>Not saved</source>
+        <translation>Nicht gespeichert</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="108"/>
+        <source>Paid</source>
+        <translation>Bezahlt</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="893"/>
+        <source>Previous document</source>
+        <translation>Vorheriges Dokument</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1516"/>
+        <source>The changes to %1 have not been saved.</source>
+        <translation>Die Änderungen an %1 wurden nicht gespeichert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1496"/>
+        <source>The changes to %1 will be lost.</source>
+        <translation>Die Änderungen an %1 gehen verloren.</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgInvoice.qml" line="1495"/>
+        <location filename="../ui/DlgInvoice.qml" line="1515"/>
+        <source>Unsaved changes</source>
+        <translation>Nicht gespeicherte Änderungen</translation>
+    </message>
 </context>
 <context>
     <name>DlgLincense</name>
@@ -1372,6 +1499,142 @@ Möchten Sie auf den Advanced-Plan upgraden?</translation>
         <source>US Dollar</source>
         <translation>US Dollar</translation>
     </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="4992"/>
+        <source>Add after</source>
+        <translation>Anfügen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="2459"/>
+        <source>Add final text</source>
+        <translation>Endtext hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="2445"/>
+        <source>Add initial text</source>
+        <translation>Anfangstext hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="2479"/>
+        <source>Columns</source>
+        <translation>Spalten</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="5045"/>
+        <source>Contact created</source>
+        <translation>Kontakt erstellt</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1452"/>
+        <source>Customer discount %1%</source>
+        <translation>Kundenrabatt %1%</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="4990"/>
+        <source>Do you want to replace what is written, or add the predefined text after it?</source>
+        <translation>Möchten Sie den vorhandenen Text ersetzen oder den vordefinierten Text anfügen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="4347"/>
+        <source>Duplicate row</source>
+        <translation>Zeile duplizieren</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="392"/>
+        <source>Estimate duplicated</source>
+        <translation>Offerte dupliziert</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="2489"/>
+        <source>Hidden columns with data: %1</source>
+        <translation>Ausgeblendete Spalten mit Daten: %1</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="2315"/>
+        <location filename="../ui/WdgInvoice.qml" line="2384"/>
+        <source>Insert predefined text</source>
+        <translation>Vordefinierten Text einfügen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="393"/>
+        <source>Invoice duplicated</source>
+        <translation>Rechnung dupliziert</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="642"/>
+        <source>Manage predefined texts</source>
+        <translation>Vordefinierte Texte verwalten</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1482"/>
+        <source>More customer fields</source>
+        <translation>Weitere Kundenfelder</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1944"/>
+        <source>More document fields</source>
+        <translation>Weitere Dokumentfelder</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="549"/>
+        <source>No predefined text yet.</source>
+        <translation>Noch keine vordefinierten Texte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="550"/>
+        <source>No text matches the search.</source>
+        <translation>Kein Text entspricht der Suche.</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1293"/>
+        <source>Nr</source>
+        <translation>Nr.</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="4991"/>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="854"/>
+        <source>Restore columns</source>
+        <translation>Spalten zurücksetzen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="3063"/>
+        <source>Row actions</source>
+        <translation>Zeilenaktionen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1396"/>
+        <source>Save as contact</source>
+        <translation>Als Kontakt speichern</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="537"/>
+        <source>Search text...</source>
+        <translation>Text suchen...</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="4989"/>
+        <source>The field already contains a text</source>
+        <translation>Das Feld enthält bereits einen Text</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="785"/>
+        <source>Visible columns</source>
+        <translation>Sichtbare Spalten</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="600"/>
+        <source>default</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="4935"/>
+        <source>not printed</source>
+        <translation>nicht gedruckt</translation>
+    </message>
 </context>
 <context>
     <name>WdgSettings</name>
@@ -2037,6 +2300,67 @@ Möchten Sie auf den Advanced-Plan upgraden?</translation>
         <source>Advanced plan</source>
         <translation>Jahresplan Advanced</translation>
     </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="931"/>
+        <source>"%1" is removed from the texts kept in this document. The documents that use it are not touched.</source>
+        <translation>"%1" wird aus den in diesem Dokument gespeicherten Texten entfernt. Die Dokumente, die ihn verwenden, bleiben unverändert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="50"/>
+        <source>All languages</source>
+        <translation>Alle Sprachen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="813"/>
+        <location filename="../ui/WdgSettings.qml" line="932"/>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="930"/>
+        <source>Delete this predefined text?</source>
+        <translation>Diesen vordefinierten Text löschen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="826"/>
+        <source>New text</source>
+        <translation>Neuer Text</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="730"/>
+        <source>No predefined text yet.</source>
+        <translation>Noch keine vordefinierten Texte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="713"/>
+        <source>Predefined texts</source>
+        <translation>Vordefinierte Texte</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="948"/>
+        <source>Restore</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="946"/>
+        <source>Restore the default settings?</source>
+        <translation>Standardeinstellungen wiederherstellen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="721"/>
+        <source>Texts to put into the begin or end text of a document with one click. They are offered in the language of the document.</source>
+        <translation>Texte, die mit einem Klick in den Anfangs- oder Endtext eines Dokuments eingefügt werden. Sie werden in der Sprache des Dokuments angeboten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="947"/>
+        <source>The settings of this extension go back to how they came. What is in the documents is not touched.</source>
+        <translation>Die Einstellungen dieser Erweiterung werden auf den Ursprungszustand zurückgesetzt. Der Inhalt der Dokumente bleibt unverändert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="52"/>
+        <source>proposed first</source>
+        <translation>zuerst vorgeschlagen</translation>
+    </message>
 </context>
 <context>
     <name>WdgSource</name>
@@ -2183,6 +2507,136 @@ Möchten Sie auf den Advanced-Plan upgraden?</translation>
         <location filename="../base/settings.js" line="629"/>
         <source>Text</source>
         <translation>Text</translation>
+    </message>
+</context>
+<context>
+    <name>DlgGoToDocument</name>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="220"/>
+        <source>%1 documents</source>
+        <translation>%1 Dokumente</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="266"/>
+        <source>Amount</source>
+        <translation>Betrag</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="299"/>
+        <source>No document found</source>
+        <translation>Kein Dokument gefunden</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="241"/>
+        <source>No.</source>
+        <translation>Nr.</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="165"/>
+        <source>Number, customer, object, amount...</source>
+        <translation>Nummer, Kunde, Betreff, Betrag...</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="488"/>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="260"/>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="209"/>
+        <source>Unpaid only</source>
+        <translation>Nur unbezahlte</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="479"/>
+        <source>↑↓ select · Enter opens · Esc closes</source>
+        <translation>↑↓ auswählen · Enter öffnet · Esc schliesst</translation>
+    </message>
+</context>
+<context>
+    <name>DlgNewContact</name>
+    <message>
+        <location filename="../ui/DlgNewContact.qml" line="73"/>
+        <source>A new contact is created from the address of this document.</source>
+        <translation>Aus der Adresse dieses Dokuments wird ein neuer Kontakt erstellt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgNewContact.qml" line="81"/>
+        <source>Contact id</source>
+        <translation>Kontakt-Id</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgNewContact.qml" line="122"/>
+        <source>Create</source>
+        <translation>Erstellen</translation>
+    </message>
+</context>
+<context>
+    <name>DlgPredefinedText</name>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="77"/>
+        <source>All languages</source>
+        <translation>Alle Sprachen</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="95"/>
+        <source>Edit predefined text</source>
+        <translation>Vordefinierten Text bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="110"/>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="96"/>
+        <source>New predefined text</source>
+        <translation>Neuer vordefinierter Text</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="148"/>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="165"/>
+        <source>Propose this text first</source>
+        <translation>Diesen Text zuerst vorschlagen</translation>
+    </message>
+</context>
+<context>
+    <name>SimpleMessageDialog</name>
+    <message>
+        <location filename="../ui/components/SimpleMessageDialog.qml" line="38"/>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+</context>
+<context>
+    <name>invoicesopen</name>
+    <message>
+        <location filename="../base/invoicesopen.js" line="61"/>
+        <source>%1 days overdue</source>
+        <translation>%1 Tage überfällig</translation>
+    </message>
+    <message>
+        <location filename="../base/invoicesopen.js" line="67"/>
+        <source>Due in %1 days</source>
+        <translation>Fällig in %1 Tagen</translation>
+    </message>
+    <message>
+        <location filename="../base/invoicesopen.js" line="65"/>
+        <source>Due today</source>
+        <translation>Heute fällig</translation>
+    </message>
+    <message>
+        <location filename="../base/invoicesopen.js" line="58"/>
+        <source>No due date</source>
+        <translation>Kein Fälligkeitsdatum</translation>
     </message>
 </context>
 </TS>

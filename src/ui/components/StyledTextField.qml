@@ -44,6 +44,9 @@ TextField {
    readonly property bool pointedAt: edited || hovered
 
    color: Stylesheet.textColor
+   /* The word standing in for a value not given yet. As quiet as the name of a
+      field: it is a hint and must never be mistaken for something typed. */
+   placeholderTextColor: Stylesheet.mutedTextColor
    selectionColor : Stylesheet.selectionColor
    selectedTextColor: Stylesheet.selectedTextColor
 
@@ -54,8 +57,11 @@ TextField {
    background: Rectangle {
       /* A cell carries the colour of its row whether or not it can be written in:
          "borderless" is about the frame, not about painting nothing at all. */
-      color: textField.cellMode ? (textField.pointedAt ? Stylesheet.baseColor
-                                                       : textField.cellBackground)
+      /* The colour of its row, the row under the pointer included: the pointer marks the
+         whole row and not the one cell it happens to be over - see rowColor in WdgInvoice.
+         Only the cell being written in takes the clear ground of a field. */
+      color: textField.cellMode ? (textField.edited ? Stylesheet.baseColor
+                                                    : textField.cellBackground)
                                 : borderless ? "transparent"
                                              : Stylesheet.baseColor
 
@@ -73,10 +79,29 @@ TextField {
       /* Square at rest, so the colour of a row runs unbroken from one cell into the next;
          rounded, a tinted row came out as eleven separate lozenges. The corners come back
          when the cell itself is what is being drawn. */
-      radius: textField.cellMode && !textField.pointedAt ? 0 : Stylesheet.cornerRadiusSmall
+      /* Square unless it is the cell being written in. Rounded under the pointer as well,
+         the corners let the ground show through, and on a row carrying the hover tint that
+         came out as four pale notches in it. */
+      radius: textField.cellMode && !textField.edited ? 0 : Stylesheet.cornerRadiusSmall
 
       Behavior on border.color {
           ColorAnimation { duration: 120 }
+      }
+
+      Rectangle { // The line between this row and the next
+         /* Drawn by the cell and not by the table: the table has no ground of its own behind
+            the rows to let a gap show through. Horizontal only - the cells of a row touch,
+            so these lines run into one another and read as one rule across the table.
+
+            Not under the cell being written in: that one is drawn as a box of its own, and
+            a line through its foot would cut the box. A cell merely under the pointer keeps
+            its line, or the rule would break wherever the pointer went. */
+         visible: textField.cellMode && !textField.edited
+         anchors.left: parent.left
+         anchors.right: parent.right
+         anchors.bottom: parent.bottom
+         height: 1
+         color: Stylesheet.rowSeparatorColor
       }
    }
 

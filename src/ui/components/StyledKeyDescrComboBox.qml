@@ -101,8 +101,9 @@ StyledComboBox {
     rightPadding: indicator.width
 
     background: Rectangle {
-        color: control.cellMode ? (control.pointedAt ? Stylesheet.baseColor
-                                                     : control.cellBackground)
+        // The colour of its row - see StyledTextField.
+        color: control.cellMode ? (control.edited ? Stylesheet.baseColor
+                                                  : control.cellBackground)
                                 : Stylesheet.baseColor
         // This is the only visible box: it wraps the text field AND the dropdown
         // arrow, and carries the hover/focus cue (thin accent outline on hover,
@@ -113,10 +114,27 @@ StyledComboBox {
                           control.cellMode ? "transparent" :
                               Stylesheet.fieldBorderColor
         // Square at rest so the row runs unbroken - see StyledTextField.
-        radius: control.cellMode && !control.pointedAt ? 0 : Stylesheet.cornerRadiusSmall
+        // Square unless written in - see StyledTextField.
+        radius: control.cellMode && !control.edited ? 0 : Stylesheet.cornerRadiusSmall
 
         Behavior on border.color {
             ColorAnimation { duration: 120 }
+        }
+
+        Rectangle { // The line between this row and the next
+           /* Drawn by the cell and not by the table: the table has no ground of its own behind
+              the rows to let a gap show through. Horizontal only - the cells of a row touch,
+              so these lines run into one another and read as one rule across the table.
+
+              Not under the cell being written in: that one is drawn as a box of its own, and
+              a line through its foot would cut the box. A cell merely under the pointer keeps
+              its line, or the rule would break wherever the pointer went. */
+           visible: control.cellMode && !control.edited
+           anchors.left: parent.left
+           anchors.right: parent.right
+           anchors.bottom: parent.bottom
+           height: 1
+           color: Stylesheet.rowSeparatorColor
         }
     }
 
