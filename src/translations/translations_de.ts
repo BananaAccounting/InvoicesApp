@@ -1606,11 +1606,6 @@ Möchten Sie auf den Advanced-Plan upgraden?</translation>
         <translation>Zeilenaktionen</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1396"/>
-        <source>Save as contact</source>
-        <translation>Als Kontakt speichern</translation>
-    </message>
-    <message>
         <location filename="../ui/WdgInvoice.qml" line="537"/>
         <source>Search text...</source>
         <translation>Text suchen...</translation>
@@ -1634,6 +1629,21 @@ Möchten Sie auf den Advanced-Plan upgraden?</translation>
         <location filename="../ui/WdgInvoice.qml" line="4935"/>
         <source>not printed</source>
         <translation>nicht gedruckt</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="420"/>
+        <source>Contact updated</source>
+        <translation>Kontakt aktualisiert</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1470"/>
+        <source>Save as new contact</source>
+        <translation>Als neuen Kontakt speichern</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1462"/>
+        <source>Update existing contact</source>
+        <translation>Bestehenden Kontakt ändern</translation>
     </message>
 </context>
 <context>

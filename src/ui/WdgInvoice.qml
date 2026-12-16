@@ -129,6 +129,12 @@ Item {
        closes. Kept here so the address is at hand whichever of the two happened. */
     property var createdContacts: ({})
 
+    /* Bumped whenever a row of the Contacts table is written from here. The address is
+       compared against the contact by reading the table, and reading a table tells a binding
+       nothing: without this counter the two links below stay up after the contact they would
+       write has been brought into line. */
+    property int signalContactsChanged: 0
+
     /** True when there is an address worth keeping as a contact: a name of some kind. */
     readonly property bool hasAddressToSaveAsContact: {
         if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.customer_info)
@@ -204,7 +210,12 @@ Item {
     property bool customerAddressEditing: false
 
     /* Open either because it was asked for, or because there is no address to show instead -
-       a new document, where the eight empty boxes are the only thing there is. */
+       a new document, where the eight empty boxes are the only thing there is.
+
+       The second half is what the panel falls back on; the flag is what normally holds it
+       open, and updateView sets it on a document that arrives without an address. Open as
+       long as there is nothing to show, so that a field emptied by hand does not shut the
+       panel either. */
     readonly property bool customerAddressExpanded: customerAddressEditing ||
                                                     customerAddressSummary.length === 0
 
@@ -213,6 +224,10 @@ Item {
        field changed and changed back has changed nothing. */
     readonly property bool addressDiffersFromContact: {
         if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.customer_info)
+            return false
+        // Read so that writing a contact from here makes this answer again - see
+        // signalContactsChanged. Compared with -1 only to use the value.
+        if (window.signalContactsChanged < 0)
             return false
         // Only ever asked while the fields are open, and reading the contact means reading
         // the table: not a thing to do on every change of every document.
@@ -245,6 +260,29 @@ Item {
 
         return false
     }
+
+    /* The row of the Contacts table this address came from, counted from 0, or -1 when the
+       document is addressed to somebody who is not a contact yet. Asked only while the fields
+       are open, for the same reason addressDiffersFromContact is: it reads the table. */
+    readonly property int addressContactRowNr: {
+        if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.customer_info)
+            return -1
+        if (window.signalContactsChanged < 0)
+            return -1
+        if (!customerAddressExpanded)
+            return -1
+
+        let id = invoice.json.customer_info.number
+        if (!id)
+            return -1
+
+        return Contacts.contactRowNrGet(id)
+    }
+
+    /** True when the address can be written back over the contact it was read from. A contact
+        made here whose row has not landed yet has no row number, and so is not one of these:
+        there is nothing to write over. */
+    readonly property bool addressIsExistingContact: addressContactRowNr >= 0
 
     /* The two paragraphs, which most documents do not have: a field each stood open and empty
        on every invoice, and an empty box is read before it is passed over. */
@@ -342,6 +380,51 @@ Item {
                               Contacts.contactBriefDescriptionFromCustomerInfo("", customerInfo))
     }
 
+    /** Writes this address back over the contact it was read from. Only the Contacts table is
+        touched: the documents already made out to this contact keep the address they were
+        made with, which is the address they were sent with.
+
+        The language, the currency and the discount are left alone as well. They are the terms
+        agreed with the contact, and what this document happens to use is not a correction of
+        them - a single invoice in another currency would otherwise change them for good. */
+    function updateExistingContactFromAddress() {
+        if (invoice.isReadOnly || !invoice.json || !invoice.json.customer_info)
+            return
+
+        // Acquire focus, if a text field is in edit mode it will commit changes
+        window.forceActiveFocus()
+
+        let customerInfo = invoice.json.customer_info
+        let contactId = customerInfo.number
+        // Read again rather than taken from the binding: the focus just moved, and a field
+        // that committed on the way out may have changed the address.
+        let rowNr = Contacts.contactRowNrGet(contactId)
+        if (rowNr < 0)
+            return
+
+        let fields = Contacts.contactRowFieldsGet(contactId, customerInfo)
+        if (!invoice.updateContact(rowNr, fields))
+            return
+
+        /* Kept here too, as a created contact is: the comparison that hides the links reads
+           this first, and it is the address as it was just written. */
+        createdContacts[contactId] = JSON.parse(JSON.stringify(customerInfo))
+
+        // The list of the selector is read once from the Contacts table: a row written
+        // afterwards is not read again, so the line that names this contact is corrected here.
+        for (let i = 0; i < customerAddressesModel.count; ++i) {
+            if (customerAddressesModel.get(i).key === contactId) {
+                customerAddressesModel.setProperty(
+                            i, "descr",
+                            Contacts.contactBriefDescriptionFromCustomerInfo(contactId, customerInfo))
+                break
+            }
+        }
+
+        signalContactsChanged++
+        notify(qsTr("Contact updated"))
+    }
+
     function createInvoiceFromEstimate() {
         if (invoice.isModified) {
             invoice.save()
@@ -352,7 +435,9 @@ Item {
         invoice.setType(invoice.type_invoice)
         invoice.json = Invoice.invoiceCreateFromEstimateObj(invoice.json)
         invoice.tabPos.tableName = "Invoices"
-        invoice.tabPos.rowNr = -1
+        // At the end of the Invoices table, which it now belongs to - see duplicateInvoice
+        // for what the -1 this replaces did to a document once it was saved.
+        invoice.tabPos.rowNr = invoice.tabPosRowCount()
 
         invoice.isNewDocument = true
         invoice.isReadOnly = false
@@ -376,11 +461,19 @@ Item {
             invoice.setType(invoice.type_invoice)
         else
             invoice.setType(invoice.type_estimate)
-        invoice.tabPos.rowNr = -1
         if (invoice.tabPos.tableName === "Archive" || invoice.tabPos.tableName === "Templates" ||
                 invoice.tabPos.tableName === "Extract") {
             invoice.tabPos.tableName = invoice.tabPos.parentTableName
                 }
+        /* At the end of the table it is going to be saved into - the table it is read from
+           last, as the line above may have changed it. This is what loadNewDocument sets on
+           a document created empty, and the row number a save adds the row at.
+
+           It used to be -1, which names no row: the copy was written at the wrong end of the
+           table, and once saved it was a row the window could not find. The arrows and the
+           Delete command, which both ask what row the document stands on, stayed off on a
+           document that was in the table all along. */
+        invoice.tabPos.rowNr = invoice.tabPosRowCount()
 
         invoice.isNewDocument = true
         invoice.isReadOnly = false
@@ -436,6 +529,9 @@ Item {
 
         implicitWidth: addLinkRow.implicitWidth
         implicitHeight: addLinkRow.implicitHeight
+
+        Accessible.role: Accessible.Button
+        Accessible.name: addLink.label
 
         /* Out of reach when there is nothing for it to do - see restoreLink: a command that
            is there and does nothing reads as a command that is broken. */
@@ -1147,11 +1243,6 @@ Item {
 
                                 onCurrentKeySet: function(key, isExistingKey) {
                                     if (isExistingKey) {
-                                        /* The whole address has just been replaced by the
-                                           contact's: what is wanted now is to see it, not the
-                                           boxes it went into. Left open on a key that is not a
-                                           contact, where the address has to be typed. */
-                                        window.customerAddressEditing = false
                                         var contactId = key
                                         /* Read from what was typed rather than from the
                                            Contacts table: a contact created here is usually
@@ -1163,17 +1254,30 @@ Item {
                                                     JSON.parse(JSON.stringify(window.createdContacts[contactId]))
                                             invoice.json.customer_info.number = contactId
                                             updateViewAddress()
-                                            setDocumentModified()
-                                            return
+                                        } else {
+                                            invoice.json.customer_info = Contacts.contactAddressGet(contactId)
+                                            invoice.json.customer_info.number = contactId
+                                            setDocumentLocale(Contacts.contactLocaleGet(contactId))
+                                            setDocumentCurrency(Contacts.contactCurrencyGet(contactId))
+                                            setDocumentDueDate(Contacts.contactPaymentTermInDaysGet(contactId))
+                                            setDocumentDiscountPercentage(Contacts.contactDiscountPercentageGet(contactId))
+                                            invoice_due_date.update()
+                                            updateViewAddress()
                                         }
-                                        invoice.json.customer_info = Contacts.contactAddressGet(contactId)
-                                        invoice.json.customer_info.number = contactId
-                                        setDocumentLocale(Contacts.contactLocaleGet(contactId))
-                                        setDocumentCurrency(Contacts.contactCurrencyGet(contactId))
-                                        setDocumentDueDate(Contacts.contactPaymentTermInDaysGet(contactId))
-                                        setDocumentDiscountPercentage(Contacts.contactDiscountPercentageGet(contactId))
-                                        invoice_due_date.update()
-                                        updateViewAddress()
+                                        /* The whole address has just been replaced by the
+                                           contact's: what is wanted now is to see it, not the
+                                           boxes it went into. Unless the line chosen is the
+                                           empty one at the top of the list, which leaves
+                                           nothing to show and everything to type - decided
+                                           here as updateView decides it on a document that
+                                           arrives without an address.
+
+                                           The document is marked first: the summary is read
+                                           from it, and a binding that has not been told
+                                           anything still holds the address of a moment ago. */
+                                        setDocumentModified()
+                                        window.customerAddressEditing =
+                                                window.customerAddressSummary.length === 0
                                     } else {
                                         invoice.json.customer_info.number = ""
                                     }
@@ -1357,65 +1461,40 @@ Item {
                             }
                         }
 
-                        Item {
-                            /* Keeps the address above as a new contact. */
-                            id: newContactLink
-
-                            readonly property color contentColor:
-                                newContactArea.containsMouse ? Stylesheet.accentColorHover
-                                                             : Stylesheet.accentColor
+                        /* What to do with an address that is not the one the Contacts table
+                           holds: correct the contact, or file this as one more contact. Both
+                           are offered on a document addressed to a contact, and the choice is
+                           left to the user - the same typing is a corrected address on one
+                           document and a second address of the same company on another. */
+                        RowLayout {
+                            id: contactLinks
 
                             visible: window.customerAddressExpanded && !invoice.isReadOnly
                                      && window.hasAddressToSaveAsContact
                                      && window.addressDiffersFromContact
                             Layout.topMargin: Stylesheet.spacingTight
                             Layout.fillWidth: true
-                            implicitHeight: newContactContent.implicitHeight
-                            Accessible.name: newContactLabel.text
+                            spacing: Stylesheet.spacingBase
 
-                            RowLayout {
-                                id: newContactContent
-
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: Stylesheet.spacingTight
-
-                                StyledIcon {
-                                    // Somebody with a cross: this address becomes one more
-                                    // of them in the Contacts table.
-                                    name: "person-plus"
-                                    size: Stylesheet.iconSizeSmall
-                                    color: newContactLink.contentColor
-                                    Layout.alignment: Qt.AlignVCenter
-                                }
-
-                                StyledLabel {
-                                    id: newContactLabel
-
-                                    text: qsTr("Save as contact")
-                                    color: newContactLink.contentColor
-                                    font: Stylesheet.scaledFont(1.0, Font.DemiBold)
-                                    Layout.alignment: Qt.AlignVCenter
-                                }
-
-                                Item { Layout.fillWidth: true }
+                            AddTextLink {
+                                /* Writes the address over the contact it came from. Not there
+                                   on a document addressed to somebody who is not a contact:
+                                   there would be nothing to write over. */
+                                visible: window.addressIsExistingContact
+                                iconName: "pencil"
+                                label: qsTr("Update existing contact")
+                                onActivated: window.updateExistingContactFromAddress()
                             }
 
-                            MouseArea {
-                                id: newContactArea
-
-                                // Only as wide as the words: the row reaches the far edge of
-                                // the card so the text starts where the fields do, and a
-                                // mouse area the width of the card would answer to clicks a
-                                // hand's breadth away from anything that can be read.
-                                x: 0
-                                width: newContactLabel.x + newContactLabel.width
-                                height: parent.height
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: window.createContactFromAddress()
+                            AddTextLink {
+                                // Somebody with a cross: this address becomes one more of
+                                // them in the Contacts table.
+                                iconName: "person-plus"
+                                label: qsTr("Save as new contact")
+                                onActivated: window.createContactFromAddress()
                             }
+
+                            Item { Layout.fillWidth: true }
                         }
 
                         /* No line here saying that these fields change the document and not
@@ -5126,13 +5205,43 @@ Item {
                              bottomInContent - viewHeight + margin)
     }
 
+    /** Takes the percentage discount off the document, whichever VAT mode wrote it, and
+        leaves everything else of the discount - an amount, the description - as it is. */
+    function clearDocumentDiscountPercentage() {
+        if (!invoice.json || !invoice.json.billing_info || !invoice.json.billing_info.discount)
+            return
+
+        let discount = invoice.json.billing_info.discount
+        if (discount.percent === undefined && discount.percent_vat_inclusive === undefined
+                && discount.percent_vat_exclusive === undefined)
+            return
+
+        delete discount.percent
+        delete discount.percent_vat_inclusive
+        delete discount.percent_vat_exclusive
+
+        // Nothing left of it: the key itself goes, as the Discount field does when emptied.
+        if (Object.keys(discount).length === 0)
+            delete invoice.json.billing_info.discount
+
+        setDocumentModified()
+        calculateInvoice()
+    }
+
     function setDocumentDiscountPercentage(percentage) {
 
         // Used as it comes: a column of Contacts is read in the internal format, whatever was
         // typed into it and however the locale shows it, which is the format the discount is
         // stored in - see InvoiceDiscountPercentage in main.js, read the same way.
-        if (!percentage || Banana.SDecimal.isZero(percentage))
+        /* A contact with no discount agreed clears the one the contact before it put on the
+           document: the percentage is the contact's term, and leaving it behind would charge
+           the new contact a discount that is not theirs - announced, on top of that, by the
+           "Customer discount" link. A discount typed in as an amount is not one of these
+           terms and is left alone. */
+        if (!percentage || Banana.SDecimal.isZero(percentage)) {
+            clearDocumentDiscountPercentage()
             return
+        }
 
         if (!invoice.json.billing_info)
             invoice.json.billing_info = {}
@@ -5446,6 +5555,12 @@ Item {
            nobody had asked for. */
         beginTextRequested = false
         endTextRequested = false
+
+        /* Decided once, as the document arrives, and not asked again while it is being typed
+           into: a document that comes without an address opens its fields and keeps them
+           open. Left to the summary alone, the panel shut the moment the first line written
+           made one - the second field was gone before it could be typed in. */
+        customerAddressEditing = customerAddressSummary.length === 0
 
         updateViewAddress()
         updateViewDocumentInfo()

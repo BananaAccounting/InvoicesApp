@@ -376,20 +376,15 @@ Item {
     property string pendingAction: ""
     property int pendingNavRowNr: -1
 
-    /** The table, or the row list of the table, the open document belongs to. */
+    /** The table, or the row list of the table, the open document belongs to. Worked out by
+        Invoice: a copy has to find the same table from the other side of the window, to be
+        given the row number it will be saved into - see WdgInvoice.duplicateInvoice. */
     function getNavTable() {
-        if (!invoice.tabPos || !invoice.tabPos.tableName)
-            return null
-        let table = Banana.document.table(invoice.tabPos.tableName)
-        // As invoiceRowGet() reads it: outside the base list the rows come from the list.
-        if (table && invoice.tabPos.listName && invoice.tabPos.listName !== "Base")
-            table = table.list(invoice.tabPos.listName)
-        return table
+        return invoice.tabPosTable()
     }
 
     function getNavTableRowCount() {
-        let table = getNavTable()
-        return table ? table.rowCount : 0
+        return invoice.tabPosRowCount()
     }
 
     /** The first row from navRowNr in the given direction that is not marked for deletion,

@@ -172,9 +172,39 @@ function contactsGetNextId() {
     return (nextNumber + 1).toString();
 }
 
+/** The row of the Contacts table that holds the contact with this id, counted from 0, or -1
+    when there is no such row. Needed to write over a contact that is already there: a row is
+    modified by its number, while a contact is named by its RowId. */
+function contactRowNrGet(id) {
+    if (!id) {
+        return -1;
+    }
+    var table = contactsTableGet();
+    if (!table) {
+        return -1;
+    }
+    /* findRowByValue hands back the row object; its number is read from it when the property
+       is there. Looked up by hand otherwise - the id is what the whole dialog knows a contact
+       by, and a wrong row number would write the address over somebody else. */
+    var row = table.findRowByValue("RowId", id);
+    if (row && typeof row.rowNr === "number") {
+        return row.rowNr;
+    }
+    for (var i = 0; i < table.rowCount; ++i) {
+        if (table.value(i, "RowId") === id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 /** Returns the fields of a row of the Contacts table, filled from the customer_info of a
     document, ready for DocumentChange.addOperationRowAdd("Contacts", fields). The mapping is
-    the one contactAddressGet() reads the other way. */
+    the one contactAddressGet() reads the other way.
+
+    locale, currency and discountPercentage are left out of the fields when they are not
+    passed: writing over a contact that is already there is a correction of its address, and
+    the terms agreed with it are not the terms of one document. */
 function contactRowFieldsGet(id, customerInfo, locale, currency, discountPercentage) {
     if (!customerInfo) {
         customerInfo = {};
@@ -228,10 +258,16 @@ function contactRowFieldsGet(id, customerInfo, locale, currency, discountPercent
     /* The language is written to whichever of the two columns this file has: reading tries
        "LanguageCode" as well, and on a file with that name and not "Language" setField
        dropped the value without a word. */
-    setField("Language", locale);
-    setField("LanguageCode", locale);
-    setField("Currency", currency);
-    setField("DiscountPercentage", discountPercentage);
+    if (locale !== undefined) {
+        setField("Language", locale);
+        setField("LanguageCode", locale);
+    }
+    if (currency !== undefined) {
+        setField("Currency", currency);
+    }
+    if (discountPercentage !== undefined) {
+        setField("DiscountPercentage", discountPercentage);
+    }
 
     return fields;
 }

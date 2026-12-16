@@ -1792,11 +1792,6 @@ Desideri eseguire l&apos;aggiornamento al piano Advanced?</translation>
         <translation>Azioni riga</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1396"/>
-        <source>Save as contact</source>
-        <translation>Salva come contatto</translation>
-    </message>
-    <message>
         <location filename="../ui/WdgInvoice.qml" line="537"/>
         <source>Search text...</source>
         <translation>Cerca testo...</translation>
@@ -1820,6 +1815,21 @@ Desideri eseguire l&apos;aggiornamento al piano Advanced?</translation>
         <location filename="../ui/WdgInvoice.qml" line="4935"/>
         <source>not printed</source>
         <translation>non stampate</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="420"/>
+        <source>Contact updated</source>
+        <translation>Contatto aggiornato</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1470"/>
+        <source>Save as new contact</source>
+        <translation>Salva come nuovo contatto</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1462"/>
+        <source>Update existing contact</source>
+        <translation>Modifica contatto esistente</translation>
     </message>
 </context>
 <context>

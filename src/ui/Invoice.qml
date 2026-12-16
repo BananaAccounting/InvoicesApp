@@ -335,6 +335,26 @@ QtObject {
         return true
     }
 
+    /* Writes over the row of a contact that is already in the Contacts table - rowNr counted
+       from 0, the fields built by contactRowFieldsGet. Only the columns in fields are
+       written: the rest of the row is left as it is, and no document is touched.
+
+       False when the row could not be written at all. Unlike addContact there is no way to
+       leave it for the close of the dialog: DocumentChange has no operation that modifies a
+       row of another table. */
+    function updateContact(rowNr, fields) {
+        if (rowNr < 0 || !fields)
+            return false
+
+        if (!applyRowNow("Contacts", "modify", rowNr, fields))
+            return false
+
+        // This row belongs to another table and must never be the one a following save
+        // replaces - see addContact.
+        docChangeLastOperationKey = ""
+        return true
+    }
+
     function setIsNew(newDocument) {
         isNewDocument = newDocument
     }
@@ -365,6 +385,24 @@ QtObject {
 
     function setPosition(pos) {
         tabPos = pos
+    }
+
+    /** The table, or the row list of the table, the open document belongs to. */
+    function tabPosTable() {
+        if (!tabPos || !tabPos.tableName)
+            return null
+        let table = Banana.document.table(tabPos.tableName)
+        // As invoiceRowGet() reads it: outside the base list the rows come from the list.
+        if (table && tabPos.listName && tabPos.listName !== "Base")
+            table = table.list(tabPos.listName)
+        return table
+    }
+
+    /** How many rows that table has, and so the row number a document that is not in it yet
+        takes once it is saved: a new row goes at the end - see save(). */
+    function tabPosRowCount() {
+        let table = tabPosTable()
+        return table ? table.rowCount : 0
     }
 
     function setType(tp) {
