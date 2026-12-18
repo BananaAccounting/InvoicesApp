@@ -1466,7 +1466,13 @@ Item {
                            are offered on a document addressed to a contact, and the choice is
                            left to the user - the same typing is a corrected address on one
                            document and a second address of the same company on another. */
-                        RowLayout {
+                        /* A Flow and not a row, as under the texts: a row keeps both commands
+                           on one line whatever it costs, and a command carries its full width
+                           and cannot give it up - on a phone, with both of them there, the two
+                           pushed the panel wider than the window and took the fields and the
+                           Done beside the title out of line with it. Here the second drops to
+                           the line below instead. */
+                        Flow {
                             id: contactLinks
 
                             visible: window.customerAddressExpanded && !invoice.isReadOnly
@@ -1493,8 +1499,6 @@ Item {
                                 label: qsTr("Save as new contact")
                                 onActivated: window.createContactFromAddress()
                             }
-
-                            Item { Layout.fillWidth: true }
                         }
 
                         /* No line here saying that these fields change the document and not
@@ -1504,30 +1508,39 @@ Item {
                             /* The discount agreed with the contact and copied onto the
                                document when it is picked - see setDocumentDiscountPercentage.
                                Said here because this is where it comes from; the figure lives
-                               in the totals. */
+                               in the totals. Worth saying at all because picking a contact is
+                               the one way a discount reaches the document without being typed,
+                               and the totals are a long way down on a phone.
+
+                               A note and not a command: it reports what the document carries,
+                               while the two lines above it change something. Dressed as they
+                               are it read as a third command - the more so since they stack on
+                               a narrow window - so it is quiet text instead, held off them by
+                               a line of air. */
                             visible: window.documentDiscountPercentage.length > 0
                             Layout.fillWidth: true
-                            Layout.topMargin: Stylesheet.spacingTight
+                            Layout.topMargin: Stylesheet.spacingBase
                             spacing: Stylesheet.spacingTight
 
                             StyledIcon {
                                 name: "tag"
-                                color: Stylesheet.accentColor
+                                color: Stylesheet.mutedTextColor
                                 size: Stylesheet.iconSizeSmall
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
                             StyledLabel {
-                                /* Accent coloured, and it leads where the accent says it does:
-                                   the figure itself lives in the totals, and this takes you to
-                                   it rather than only mentioning that it is somewhere. */
+                                /* The click is kept: the figure itself lives in the totals and
+                                   this takes you to it. A shortcut for whoever finds it -
+                                   hence the hand and the lift under the pointer - not a thing
+                                   the line announces about itself. */
                                 id: discountLink
 
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
-                                color: discountLinkArea.containsMouse ? Stylesheet.accentColorHover
-                                                                      : Stylesheet.accentColor
-                                font: Stylesheet.scaledFont(1.0, Font.DemiBold)
+                                color: discountLinkArea.containsMouse ? Stylesheet.labelColor
+                                                                      : Stylesheet.mutedTextColor
+                                font: Stylesheet.scaledFont(1.0, Font.Normal)
                                 text: qsTr("Customer discount %1%").arg(
                                           Banana.Converter.toLocaleNumberFormat(
                                               window.documentDiscountPercentage))
