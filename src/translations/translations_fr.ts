@@ -4,20 +4,17 @@
 <context>
     <name>AppSettings</name>
     <message>
-        <location filename="../ui/AppSettings.qml" line="29"/>
         <location filename="../ui/qt6-4/AppSettings.qml" line="29"/>
         <location filename="../ui/qt5/AppSettings.qml" line="29"/>
         <source>Base</source>
         <translation>Base</translation>
     </message>
     <message>
-        <location filename="../ui/AppSettings.qml" line="30"/>
         <location filename="../ui/qt6-4/AppSettings.qml" line="30"/>
         <source>Custom 1</source>
         <translation>Personnalisée 1</translation>
     </message>
     <message>
-        <location filename="../ui/AppSettings.qml" line="31"/>
         <location filename="../ui/qt6-4/AppSettings.qml" line="31"/>
         <source>Custom 2</source>
         <translation>Personnalisée 2</translation>
@@ -33,7 +30,6 @@
         <translation>Longue</translation>
     </message>
     <message>
-        <location filename="../ui/AppSettings.qml" line="32"/>
         <location filename="../ui/qt6-4/AppSettings.qml" line="32"/>
         <location filename="../ui/qt5/AppSettings.qml" line="32"/>
         <source>Complete</source>
@@ -90,6 +86,69 @@
         <location filename="../ui/qt5/DlgEditSource.qml" line="144"/>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>DlgGoToDocument</name>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="220"/>
+        <source>%1 documents</source>
+        <translation>%1 documents</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="246"/>
+        <source>Date</source>
+        <translation type="unfinished">Date</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="253"/>
+        <source>Customer</source>
+        <translation type="unfinished">Client</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="266"/>
+        <source>Amount</source>
+        <translation>Montant</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="299"/>
+        <source>No document found</source>
+        <translation>Aucun document trouvé</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="497"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Annuler</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="241"/>
+        <source>No.</source>
+        <translation>N°</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="165"/>
+        <source>Number, customer, object, amount...</source>
+        <translation>Numéro, client, objet, montant...</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="488"/>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="260"/>
+        <source>Status</source>
+        <translation>Statut</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="209"/>
+        <source>Unpaid only</source>
+        <translation>Uniquement non payés</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgGoToDocument.qml" line="479"/>
+        <source>↑↓ select · Enter opens · Esc closes</source>
+        <translation>↑↓ sélectionner · Entrée ouvre · Échap ferme</translation>
     </message>
 </context>
 <context>
@@ -283,8 +342,8 @@
         <translation type="vanished">Paramètres...</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="465"/>
-        <location filename="../ui/DlgInvoice.qml" line="618"/>
+        <location filename="../ui/DlgInvoice.qml" line="1101"/>
+        <location filename="../ui/DlgInvoice.qml" line="1384"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="395"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="383"/>
         <source>Print</source>
@@ -299,8 +358,7 @@
         <translation type="vanished">Facture enregistrée</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="480"/>
-        <location filename="../ui/DlgInvoice.qml" line="625"/>
+        <location filename="../ui/DlgInvoice.qml" line="1393"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="404"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="392"/>
         <source>Create invoice</source>
@@ -311,8 +369,6 @@
         <translation type="vanished">Facture créée</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="496"/>
-        <location filename="../ui/DlgInvoice.qml" line="632"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="415"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="403"/>
         <source>Copy</source>
@@ -327,35 +383,36 @@
         <translation type="vanished">Facture copiée</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="140"/>
+        <location filename="../ui/DlgInvoice.qml" line="77"/>
+        <location filename="../ui/DlgInvoice.qml" line="257"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="86"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="81"/>
         <source>Document</source>
         <translation>Document</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="143"/>
+        <location filename="../ui/DlgInvoice.qml" line="260"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="89"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="84"/>
         <source>Estimate %1</source>
         <translation>Offre %1</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="145"/>
+        <location filename="../ui/DlgInvoice.qml" line="262"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="91"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="86"/>
         <source>Invoice %1</source>
         <translation>Facture %1</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="149"/>
+        <location filename="../ui/DlgInvoice.qml" line="266"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="95"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="90"/>
         <source>New estimate %1</source>
         <translation>Nouvelle offre %1</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="151"/>
+        <location filename="../ui/DlgInvoice.qml" line="268"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="97"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="92"/>
         <source>New invoice %1</source>
@@ -366,7 +423,8 @@
         <translation type="vanished">Une version mise à jour de l’extension Offres et factures a été installée. Découvrez %1.</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="129"/>
+        <location filename="../ui/DlgInvoice.qml" line="84"/>
+        <location filename="../ui/DlgInvoice.qml" line="247"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="101"/>
         <source>Read only</source>
         <translation>Seule lecture</translation>
@@ -380,53 +438,54 @@
         <translation type="vanished">les nouveautés</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="271"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="256"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="245"/>
         <source>Invoice</source>
         <translation>Facture</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="271"/>
         <source>Estimate</source>
-        <translation>Offre</translation>
+        <translation type="vanished">Offre</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="275"/>
+        <location filename="../ui/DlgInvoice.qml" line="65"/>
+        <location filename="../ui/DlgInvoice.qml" line="1434"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="260"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="249"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="280"/>
+        <location filename="../ui/DlgInvoice.qml" line="66"/>
+        <location filename="../ui/DlgInvoice.qml" line="1447"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="265"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="254"/>
         <source>Source</source>
         <translation>Source</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="287"/>
+        <location filename="../ui/DlgInvoice.qml" line="67"/>
+        <location filename="../ui/DlgInvoice.qml" line="1455"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="272"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="261"/>
         <source>Development</source>
         <translation>Développer</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="294"/>
+        <location filename="../ui/DlgInvoice.qml" line="68"/>
+        <location filename="../ui/DlgInvoice.qml" line="1463"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="279"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="268"/>
         <source>Changelog</source>
         <translation>Journal</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="428"/>
+        <location filename="../ui/DlgInvoice.qml" line="1115"/>
         <source>More commands</source>
         <translation>Autres commandes</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="448"/>
-        <location filename="../ui/DlgInvoice.qml" line="613"/>
+        <location filename="../ui/DlgInvoice.qml" line="1442"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="386"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="374"/>
         <source>Help</source>
@@ -438,28 +497,31 @@
         <translation>Éditer</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="511"/>
+        <location filename="../ui/DlgInvoice.qml" line="1275"/>
+        <location filename="../ui/DlgInvoice.qml" line="1512"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="425"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="413"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="532"/>
+        <location filename="../ui/DlgInvoice.qml" line="1300"/>
+        <location filename="../ui/DlgInvoice.qml" line="1494"/>
+        <location filename="../ui/DlgInvoice.qml" line="1514"/>
+        <location filename="../ui/DlgInvoice.qml" line="1544"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="440"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="429"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="532"/>
+        <location filename="../ui/DlgInvoice.qml" line="1300"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="440"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="429"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="668"/>
         <location filename="../ui/qt6-4/DlgInvoice.qml" line="474"/>
         <location filename="../ui/qt5/DlgInvoice.qml" line="463"/>
         <source>Discard changes?</source>
@@ -486,12 +548,18 @@
         <translation type="vanished">Facture : %1</translation>
     </message>
     <message>
+        <location filename="../ui/DlgInvoice.qml" line="499"/>
+        <location filename="../ui/DlgInvoice.qml" line="1068"/>
+        <location filename="../ui/DlgInvoice.qml" line="1377"/>
         <source>New estimate</source>
-        <translation type="vanished">Nouvelle offre</translation>
+        <translation>Nouvelle offre</translation>
     </message>
     <message>
+        <location filename="../ui/DlgInvoice.qml" line="499"/>
+        <location filename="../ui/DlgInvoice.qml" line="1068"/>
+        <location filename="../ui/DlgInvoice.qml" line="1377"/>
         <source>New invoice</source>
-        <translation type="vanished">Nouvelle facture</translation>
+        <translation>Nouvelle facture</translation>
     </message>
     <message>
         <source>An updated version of Estimate and Invoices extension is available. To use the new version you have to update BananaPlus. See %1.</source>
@@ -515,93 +583,93 @@
         <translation>%1 sur %2</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="836"/>
+        <location filename="../ui/DlgInvoice.qml" line="831"/>
         <source>Back</source>
         <translation>Retour</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1547"/>
+        <location filename="../ui/DlgInvoice.qml" line="1542"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1545"/>
+        <location filename="../ui/DlgInvoice.qml" line="1540"/>
         <source>Delete %1?</source>
         <translation>Supprimer %1 ?</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1096"/>
-        <location filename="../ui/DlgInvoice.qml" line="1421"/>
+        <location filename="../ui/DlgInvoice.qml" line="1091"/>
+        <location filename="../ui/DlgInvoice.qml" line="1416"/>
         <source>Delete estimate</source>
-        <translation>Supprimer l'offre</translation>
+        <translation>Supprimer l&apos;offre</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1096"/>
-        <location filename="../ui/DlgInvoice.qml" line="1421"/>
+        <location filename="../ui/DlgInvoice.qml" line="1091"/>
+        <location filename="../ui/DlgInvoice.qml" line="1416"/>
         <source>Delete invoice</source>
         <translation>Supprimer la facture</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1498"/>
-        <location filename="../ui/DlgInvoice.qml" line="1518"/>
-        <source>Don't save</source>
+        <location filename="../ui/DlgInvoice.qml" line="1493"/>
+        <location filename="../ui/DlgInvoice.qml" line="1513"/>
+        <source>Don&apos;t save</source>
         <translation>Ne pas enregistrer</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1086"/>
-        <location filename="../ui/DlgInvoice.qml" line="1406"/>
+        <location filename="../ui/DlgInvoice.qml" line="1081"/>
+        <location filename="../ui/DlgInvoice.qml" line="1401"/>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="549"/>
-        <location filename="../ui/DlgInvoice.qml" line="567"/>
+        <location filename="../ui/DlgInvoice.qml" line="544"/>
+        <location filename="../ui/DlgInvoice.qml" line="562"/>
         <source>Estimate deleted</source>
         <translation>Offre supprimée</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1374"/>
+        <location filename="../ui/DlgInvoice.qml" line="1369"/>
         <source>Find document</source>
         <translation>Rechercher un document</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1568"/>
+        <location filename="../ui/DlgInvoice.qml" line="1563"/>
         <source>Find estimate</source>
         <translation>Rechercher une offre</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1568"/>
+        <location filename="../ui/DlgInvoice.qml" line="1563"/>
         <source>Find invoice</source>
         <translation>Rechercher une facture</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="873"/>
+        <location filename="../ui/DlgInvoice.qml" line="868"/>
         <source>First document</source>
         <translation>Premier document</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1063"/>
+        <location filename="../ui/DlgInvoice.qml" line="1058"/>
         <source>Go to document</source>
         <translation>Aller au document</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="550"/>
-        <location filename="../ui/DlgInvoice.qml" line="567"/>
+        <location filename="../ui/DlgInvoice.qml" line="545"/>
+        <location filename="../ui/DlgInvoice.qml" line="562"/>
         <source>Invoice deleted</source>
         <translation>Facture supprimée</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1546"/>
+        <location filename="../ui/DlgInvoice.qml" line="1541"/>
         <source>It is removed from the table when this window is closed.</source>
         <translation>Il est retiré du tableau à la fermeture de cette fenêtre.</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="978"/>
+        <location filename="../ui/DlgInvoice.qml" line="973"/>
         <source>Last document</source>
         <translation>Dernier document</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="959"/>
+        <location filename="../ui/DlgInvoice.qml" line="954"/>
         <source>Next document</source>
         <translation>Document suivant</translation>
     </message>
@@ -616,23 +684,23 @@
         <translation>Payée</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="893"/>
+        <location filename="../ui/DlgInvoice.qml" line="888"/>
         <source>Previous document</source>
         <translation>Document précédent</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1516"/>
+        <location filename="../ui/DlgInvoice.qml" line="1511"/>
         <source>The changes to %1 have not been saved.</source>
-        <translation>Les modifications apportées à %1 n'ont pas été enregistrées.</translation>
+        <translation>Les modifications apportées à %1 n&apos;ont pas été enregistrées.</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1496"/>
+        <location filename="../ui/DlgInvoice.qml" line="1491"/>
         <source>The changes to %1 will be lost.</source>
         <translation>Les modifications apportées à %1 seront perdues.</translation>
     </message>
     <message>
-        <location filename="../ui/DlgInvoice.qml" line="1495"/>
-        <location filename="../ui/DlgInvoice.qml" line="1515"/>
+        <location filename="../ui/DlgInvoice.qml" line="1490"/>
+        <location filename="../ui/DlgInvoice.qml" line="1510"/>
         <source>Unsaved changes</source>
         <translation>Modifications non enregistrées</translation>
     </message>
@@ -661,6 +729,92 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <location filename="../ui/qt5/DlgLincense.qml" line="54"/>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>DlgNewContact</name>
+    <message>
+        <location filename="../ui/DlgNewContact.qml" line="73"/>
+        <source>A new contact is created from the address of this document.</source>
+        <translation>Un nouveau contact est créé à partir de l&apos;adresse de ce document.</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgNewContact.qml" line="81"/>
+        <source>Contact id</source>
+        <translation>Id contact</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgNewContact.qml" line="122"/>
+        <source>Create</source>
+        <translation>Créer</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgNewContact.qml" line="131"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Annuler</translation>
+    </message>
+</context>
+<context>
+    <name>DlgPredefinedText</name>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="77"/>
+        <source>All languages</source>
+        <translation>Toutes les langues</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="95"/>
+        <source>Edit predefined text</source>
+        <translation>Modifier le texte prédéfini</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="110"/>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="96"/>
+        <source>New predefined text</source>
+        <translation>Nouveau texte prédéfini</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="121"/>
+        <source>Language</source>
+        <translation type="unfinished">Langue</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="148"/>
+        <source>Position</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="155"/>
+        <source>Begin text</source>
+        <translation type="unfinished">Texte initial</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="155"/>
+        <source>End text</source>
+        <translation type="unfinished">Text final</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="165"/>
+        <source>Propose this text first</source>
+        <translation>Proposer ce texte en premier</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="171"/>
+        <source>Text</source>
+        <translation type="unfinished">Text</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="199"/>
+        <source>Save</source>
+        <translation type="unfinished">Enregistrer</translation>
+    </message>
+    <message>
+        <location filename="../ui/DlgPredefinedText.qml" line="208"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Annuler</translation>
     </message>
 </context>
 <context>
@@ -820,23 +974,31 @@ Souhaitez-vous passer au plan Advanced?</translation>
     </message>
 </context>
 <context>
+    <name>SimpleMessageDialog</name>
+    <message>
+        <location filename="../ui/components/SimpleMessageDialog.qml" line="38"/>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+</context>
+<context>
     <name>StyledScrollableTextArea</name>
     <message>
-        <location filename="../ui/components/StyledScrollableTextArea.qml" line="140"/>
+        <location filename="../ui/components/StyledScrollableTextArea.qml" line="134"/>
         <location filename="../ui/qt6-4/components/StyledScrollableTextArea.qml" line="129"/>
         <location filename="../ui/qt5/components/StyledScrollableTextArea.qml" line="129"/>
         <source>Cut</source>
         <translation>Couper</translation>
     </message>
     <message>
-        <location filename="../ui/components/StyledScrollableTextArea.qml" line="146"/>
+        <location filename="../ui/components/StyledScrollableTextArea.qml" line="140"/>
         <location filename="../ui/qt6-4/components/StyledScrollableTextArea.qml" line="135"/>
         <location filename="../ui/qt5/components/StyledScrollableTextArea.qml" line="135"/>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
     <message>
-        <location filename="../ui/components/StyledScrollableTextArea.qml" line="160"/>
+        <location filename="../ui/components/StyledScrollableTextArea.qml" line="154"/>
         <location filename="../ui/qt6-4/components/StyledScrollableTextArea.qml" line="149"/>
         <location filename="../ui/qt5/components/StyledScrollableTextArea.qml" line="149"/>
         <source>Paste</source>
@@ -846,21 +1008,21 @@ Souhaitez-vous passer au plan Advanced?</translation>
 <context>
     <name>StyledTextArea</name>
     <message>
-        <location filename="../ui/components/StyledTextArea.qml" line="148"/>
+        <location filename="../ui/components/StyledTextArea.qml" line="160"/>
         <location filename="../ui/qt6-4/components/StyledTextArea.qml" line="105"/>
         <location filename="../ui/qt5/components/StyledTextArea.qml" line="104"/>
         <source>Cut</source>
         <translation>Couper</translation>
     </message>
     <message>
-        <location filename="../ui/components/StyledTextArea.qml" line="154"/>
+        <location filename="../ui/components/StyledTextArea.qml" line="166"/>
         <location filename="../ui/qt6-4/components/StyledTextArea.qml" line="111"/>
         <location filename="../ui/qt5/components/StyledTextArea.qml" line="110"/>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
     <message>
-        <location filename="../ui/components/StyledTextArea.qml" line="168"/>
+        <location filename="../ui/components/StyledTextArea.qml" line="180"/>
         <location filename="../ui/qt6-4/components/StyledTextArea.qml" line="125"/>
         <location filename="../ui/qt5/components/StyledTextArea.qml" line="124"/>
         <source>Paste</source>
@@ -870,21 +1032,21 @@ Souhaitez-vous passer au plan Advanced?</translation>
 <context>
     <name>StyledTextField</name>
     <message>
-        <location filename="../ui/components/StyledTextField.qml" line="152"/>
+        <location filename="../ui/components/StyledTextField.qml" line="214"/>
         <location filename="../ui/qt6-4/components/StyledTextField.qml" line="126"/>
         <location filename="../ui/qt5/components/StyledTextField.qml" line="123"/>
         <source>Cut</source>
         <translation>Couper</translation>
     </message>
     <message>
-        <location filename="../ui/components/StyledTextField.qml" line="159"/>
+        <location filename="../ui/components/StyledTextField.qml" line="220"/>
         <location filename="../ui/qt6-4/components/StyledTextField.qml" line="133"/>
         <location filename="../ui/qt5/components/StyledTextField.qml" line="130"/>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
     <message>
-        <location filename="../ui/components/StyledTextField.qml" line="174"/>
+        <location filename="../ui/components/StyledTextField.qml" line="234"/>
         <location filename="../ui/qt6-4/components/StyledTextField.qml" line="148"/>
         <location filename="../ui/qt5/components/StyledTextField.qml" line="145"/>
         <source>Paste</source>
@@ -930,51 +1092,48 @@ Souhaitez-vous passer au plan Advanced?</translation>
 <context>
     <name>WdgInvoice</name>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="113"/>
+        <location filename="../ui/WdgInvoice.qml" line="448"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="62"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="63"/>
         <source>Invoice created</source>
         <translation>Facture créée</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="139"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="88"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="79"/>
         <source>Estimate copied</source>
         <translation>Offre copiée</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="139"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="88"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="79"/>
         <source>Invoice copied</source>
         <translation>Facture copiée</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="153"/>
+        <location filename="../ui/WdgInvoice.qml" line="123"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="102"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="93"/>
         <source>Estimate saved</source>
         <translation>Offre enregistrée</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="153"/>
+        <location filename="../ui/WdgInvoice.qml" line="123"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="102"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="93"/>
         <source>Invoice saved</source>
         <translation>Facture enregistrée</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="437"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="272"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="147"/>
         <source>Views:</source>
         <translation>Vues:</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="65"/>
-        <location filename="../ui/WdgInvoice.qml" line="311"/>
-        <location filename="../ui/WdgInvoice.qml" line="3747"/>
+        <location filename="../ui/WdgInvoice.qml" line="54"/>
+        <location filename="../ui/WdgInvoice.qml" line="1076"/>
+        <location filename="../ui/WdgInvoice.qml" line="4900"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="217"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="349"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2695"/>
@@ -985,21 +1144,21 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Total</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="625"/>
+        <location filename="../ui/WdgInvoice.qml" line="1790"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="382"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="257"/>
         <source>Invoice No</source>
         <translation>Numéro de facture</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="646"/>
+        <location filename="../ui/WdgInvoice.qml" line="1959"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="402"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="277"/>
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="679"/>
+        <location filename="../ui/WdgInvoice.qml" line="1920"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="434"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="308"/>
         <source>Currency</source>
@@ -1010,42 +1169,42 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Mode TVA</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="749"/>
+        <location filename="../ui/WdgInvoice.qml" line="1820"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="502"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="375"/>
         <source>Invoice date</source>
         <translation>Date facture</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="803"/>
+        <location filename="../ui/WdgInvoice.qml" line="1869"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="553"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="426"/>
         <source>Due date</source>
         <translation>Date d&apos;échéance</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="852"/>
+        <location filename="../ui/WdgInvoice.qml" line="2047"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="601"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="470"/>
         <source>Order No</source>
         <translation>Numéro de commande</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="873"/>
+        <location filename="../ui/WdgInvoice.qml" line="2066"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="621"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="490"/>
         <source>Order date</source>
         <translation>Date de commande</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="905"/>
+        <location filename="../ui/WdgInvoice.qml" line="2085"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="647"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="516"/>
         <source>Decimal points</source>
         <translation>Décimales pour montants</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="928"/>
+        <location filename="../ui/WdgInvoice.qml" line="2106"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="669"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="537"/>
         <source>Total rounding</source>
@@ -1073,43 +1232,41 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Champ personnalisé 4</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1285"/>
+        <location filename="../ui/WdgInvoice.qml" line="2373"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="964"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="854"/>
         <source>Object</source>
         <translation>Objet</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1306"/>
+        <location filename="../ui/WdgInvoice.qml" line="2399"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="985"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="875"/>
         <source>Begin text</source>
         <translation>Texte initial</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1331"/>
+        <location filename="../ui/WdgInvoice.qml" line="2468"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1010"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="899"/>
         <source>End text</source>
         <translation>Text final</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1388"/>
+        <location filename="../ui/WdgInvoice.qml" line="1186"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1047"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="935"/>
         <source>Customer</source>
         <translation>Client</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1371"/>
-        <location filename="../ui/WdgInvoice.qml" line="1439"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1091"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="978"/>
         <source>Address</source>
         <translation>Adresse</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1449"/>
+        <location filename="../ui/WdgInvoice.qml" line="1324"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1100"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="986"/>
         <source>Business name</source>
@@ -1120,49 +1277,49 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Courtoisie</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1544"/>
+        <location filename="../ui/WdgInvoice.qml" line="1584"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1190"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1075"/>
         <source>Prefix</source>
         <translation>Préfixe</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1564"/>
+        <location filename="../ui/WdgInvoice.qml" line="1347"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1205"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1089"/>
         <source>First name</source>
         <translation>Prénom</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1579"/>
+        <location filename="../ui/WdgInvoice.qml" line="1362"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1219"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1102"/>
         <source>Last name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1595"/>
+        <location filename="../ui/WdgInvoice.qml" line="1383"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1234"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1116"/>
         <source>Street</source>
         <translation>Rue</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1625"/>
+        <location filename="../ui/WdgInvoice.qml" line="1674"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1248"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1129"/>
         <source>Extra</source>
         <translation>Extra</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1640"/>
+        <location filename="../ui/WdgInvoice.qml" line="1688"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1262"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1142"/>
         <source>P.O.Box</source>
         <translation>Boîte postale</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1657"/>
+        <location filename="../ui/WdgInvoice.qml" line="1416"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1275"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1155"/>
         <source>CC</source>
@@ -1174,7 +1331,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Code pays</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1678"/>
+        <location filename="../ui/WdgInvoice.qml" line="1434"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1296"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1174"/>
         <source>Zip</source>
@@ -1186,21 +1343,21 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Code postal</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1696"/>
+        <location filename="../ui/WdgInvoice.qml" line="1453"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1313"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1189"/>
         <source>City</source>
         <translation>Lieu</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1729"/>
+        <location filename="../ui/WdgInvoice.qml" line="1716"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1344"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1208"/>
         <source>Email</source>
         <translation>E-mail</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1713"/>
+        <location filename="../ui/WdgInvoice.qml" line="1701"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1329"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1222"/>
         <source>Phone</source>
@@ -1211,56 +1368,56 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Numéro TVA</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1761"/>
+        <location filename="../ui/WdgInvoice.qml" line="1746"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1374"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1255"/>
         <source>Fiscal number</source>
         <translation>Numéro fiscal</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="239"/>
+        <location filename="../ui/WdgInvoice.qml" line="1004"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="153"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1291"/>
         <source>#</source>
         <translation>#</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="255"/>
+        <location filename="../ui/WdgInvoice.qml" line="1020"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="161"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1322"/>
         <source>Item</source>
         <translation>Article</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="263"/>
+        <location filename="../ui/WdgInvoice.qml" line="1028"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="169"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1407"/>
         <source>Date</source>
         <translation>Date</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="271"/>
+        <location filename="../ui/WdgInvoice.qml" line="1036"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="177"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1476"/>
         <source>Description</source>
         <translation>Libellé</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="279"/>
+        <location filename="../ui/WdgInvoice.qml" line="1044"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="185"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1535"/>
         <source>Qty</source>
         <translation>Qté</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="287"/>
+        <location filename="../ui/WdgInvoice.qml" line="1052"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="193"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1585"/>
         <source>Unit</source>
         <translation>Unité</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="295"/>
+        <location filename="../ui/WdgInvoice.qml" line="1060"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="201"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1634"/>
         <source>Price</source>
@@ -1277,9 +1434,9 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Prix excl.</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="303"/>
-        <location filename="../ui/WdgInvoice.qml" line="3475"/>
-        <location filename="../ui/WdgInvoice.qml" line="3485"/>
+        <location filename="../ui/WdgInvoice.qml" line="1068"/>
+        <location filename="../ui/WdgInvoice.qml" line="4626"/>
+        <location filename="../ui/WdgInvoice.qml" line="4636"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="209"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2442"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2452"/>
@@ -1290,8 +1447,8 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Rabais</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="2670"/>
-        <location filename="../ui/WdgInvoice.qml" line="3505"/>
+        <location filename="../ui/WdgInvoice.qml" line="3730"/>
+        <location filename="../ui/WdgInvoice.qml" line="4656"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1982"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2472"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1716"/>
@@ -1304,60 +1461,57 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">TVa</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3270"/>
-        <location filename="../ui/WdgInvoice.qml" line="3332"/>
-        <location filename="../ui/WdgInvoice.qml" line="3332"/>
-        <location filename="../ui/WdgInvoice.qml" line="3333"/>
+        <location filename="../ui/WdgInvoice.qml" line="4429"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2309"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2137"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="715"/>
+        <location filename="../ui/WdgInvoice.qml" line="1995"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="469"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="343"/>
         <source>VAT mode</source>
         <translation>Mode TVA</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1464"/>
+        <location filename="../ui/WdgInvoice.qml" line="1598"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1114"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1000"/>
         <source>Business unit</source>
         <translation>Nom unité</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1484"/>
+        <location filename="../ui/WdgInvoice.qml" line="1617"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1133"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1019"/>
         <source>Business unit 2</source>
         <translation>Nom unité 2</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1504"/>
+        <location filename="../ui/WdgInvoice.qml" line="1636"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1152"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1038"/>
         <source>Business unit 3</source>
         <translation>Nom unité 3</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1524"/>
+        <location filename="../ui/WdgInvoice.qml" line="1655"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1171"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1057"/>
         <source>Business unit 4</source>
         <translation>Nom unité 4</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1745"/>
+        <location filename="../ui/WdgInvoice.qml" line="1731"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="1359"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1241"/>
         <source>VAT number</source>
         <translation>Numéro TVA</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="319"/>
-        <location filename="../ui/WdgInvoice.qml" line="3613"/>
+        <location filename="../ui/WdgInvoice.qml" line="1084"/>
+        <location filename="../ui/WdgInvoice.qml" line="4762"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="225"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2580"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="1807"/>
@@ -1366,81 +1520,96 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>TVA</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="247"/>
+        <location filename="../ui/WdgInvoice.qml" line="1012"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="416"/>
         <source>This document is read only and cannot be modified.</source>
-        <translation>Ce document est en lecture seule et ne peut pas être modifié.</translation>
+        <translation type="vanished">Ce document est en lecture seule et ne peut pas être modifié.</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="620"/>
         <source>Info</source>
-        <translation>Informations</translation>
+        <translation type="vanished">Informations</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="625"/>
+        <location filename="../ui/WdgInvoice.qml" line="1790"/>
         <source>Estimate No</source>
         <translation>Numéro offre</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="749"/>
+        <location filename="../ui/WdgInvoice.qml" line="1820"/>
         <source>Estimate date</source>
         <translation>Date offre</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="803"/>
+        <location filename="../ui/WdgInvoice.qml" line="1869"/>
         <source>Validity</source>
         <translation>Validité</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="955"/>
+        <location filename="../ui/WdgInvoice.qml" line="2134"/>
         <source>Additional info</source>
         <translation>Informations supplémentaires</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1280"/>
+        <location filename="../ui/WdgInvoice.qml" line="2368"/>
         <source>Texts</source>
         <translation>Textes</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1610"/>
         <source>Building number</source>
-        <translation>Numéro de rue</translation>
+        <translation type="vanished">Numéro de rue</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3277"/>
-        <location filename="../ui/WdgInvoice.qml" line="3345"/>
-        <location filename="../ui/WdgInvoice.qml" line="3345"/>
-        <location filename="../ui/WdgInvoice.qml" line="3346"/>
+        <location filename="../ui/WdgInvoice.qml" line="4465"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2325"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2153"/>
         <source>Remove</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3284"/>
-        <location filename="../ui/WdgInvoice.qml" line="3364"/>
-        <location filename="../ui/WdgInvoice.qml" line="3365"/>
+        <location filename="../ui/WdgInvoice.qml" line="4446"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2344"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2172"/>
         <source>Move up</source>
         <translation>Déplacer en haut</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3291"/>
-        <location filename="../ui/WdgInvoice.qml" line="3377"/>
-        <location filename="../ui/WdgInvoice.qml" line="3378"/>
+        <location filename="../ui/WdgInvoice.qml" line="1194"/>
+        <source>Done</source>
+        <translation type="unfinished">Terminée</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1195"/>
+        <source>Edit</source>
+        <translation type="unfinished">Éditer</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1764"/>
+        <source>Estimate</source>
+        <translation type="unfinished">Offre</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="1764"/>
+        <source>Invoice</source>
+        <translation type="unfinished">Facture</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="2566"/>
+        <source>Items</source>
+        <translation type="unfinished">Articles</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="4453"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2368"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2194"/>
         <source>Move Down</source>
         <translation>Déplacer en bas</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3445"/>
-        <location filename="../ui/WdgInvoice.qml" line="3445"/>
+        <location filename="../ui/WdgInvoice.qml" line="4585"/>
+        <location filename="../ui/WdgInvoice.qml" line="4585"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2412"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2412"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2235"/>
@@ -1449,22 +1618,22 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Sous-total</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3445"/>
+        <location filename="../ui/WdgInvoice.qml" line="4585"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2412"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2235"/>
         <source>Total Net</source>
         <translation>Total Net</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3628"/>
+        <location filename="../ui/WdgInvoice.qml" line="4782"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2595"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2401"/>
         <source>Rounding</source>
         <translation>Arrondi</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3658"/>
-        <location filename="../ui/WdgInvoice.qml" line="3666"/>
+        <location filename="../ui/WdgInvoice.qml" line="4818"/>
+        <location filename="../ui/WdgInvoice.qml" line="4826"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2625"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2633"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2431"/>
@@ -1473,183 +1642,188 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Acompte</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3813"/>
+        <location filename="../ui/WdgInvoice.qml" line="4960"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2741"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2548"/>
         <source>VAT %1% %4 %2 (%4 %3)</source>
         <translation>TVA %1% %4 %2 (%4 %3)</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3877"/>
+        <location filename="../ui/WdgInvoice.qml" line="5026"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="2800"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2607"/>
         <source>Internal notes</source>
         <translation>Notes internes</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4193"/>
+        <location filename="../ui/WdgInvoice.qml" line="5085"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Annuler</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgInvoice.qml" line="5494"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="3085"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2885"/>
         <source>Swiss Franc</source>
         <translation>Franc suisse</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4194"/>
+        <location filename="../ui/WdgInvoice.qml" line="5495"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="3086"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2886"/>
         <source>Euro</source>
         <translation>Euro</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4195"/>
+        <location filename="../ui/WdgInvoice.qml" line="5496"/>
         <location filename="../ui/qt6-4/WdgInvoice.qml" line="3087"/>
         <location filename="../ui/qt5/WdgInvoice.qml" line="2887"/>
         <source>US Dollar</source>
         <translation>Dollars américain</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4992"/>
+        <location filename="../ui/WdgInvoice.qml" line="5084"/>
         <source>Add after</source>
         <translation>Ajouter à la suite</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="2459"/>
+        <location filename="../ui/WdgInvoice.qml" line="2551"/>
         <source>Add final text</source>
         <translation>Ajouter le texte final</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="2445"/>
+        <location filename="../ui/WdgInvoice.qml" line="2537"/>
         <source>Add initial text</source>
         <translation>Ajouter le texte initial</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="2479"/>
+        <location filename="../ui/WdgInvoice.qml" line="2571"/>
         <source>Columns</source>
         <translation>Colonnes</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="5045"/>
+        <location filename="../ui/WdgInvoice.qml" line="5137"/>
         <source>Contact created</source>
         <translation>Contact créé</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1452"/>
+        <location filename="../ui/WdgInvoice.qml" line="1544"/>
         <source>Customer discount %1%</source>
         <translation>Rabais client %1%</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4990"/>
+        <location filename="../ui/WdgInvoice.qml" line="5082"/>
         <source>Do you want to replace what is written, or add the predefined text after it?</source>
         <translation>Voulez-vous remplacer ce qui est écrit ou ajouter le texte prédéfini à la suite ?</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4347"/>
+        <location filename="../ui/WdgInvoice.qml" line="4439"/>
         <source>Duplicate row</source>
         <translation>Dupliquer la ligne</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="392"/>
+        <location filename="../ui/WdgInvoice.qml" line="485"/>
         <source>Estimate duplicated</source>
         <translation>Offre dupliquée</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="2489"/>
+        <location filename="../ui/WdgInvoice.qml" line="2581"/>
         <source>Hidden columns with data: %1</source>
         <translation>Colonnes masquées avec des données : %1</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="2315"/>
-        <location filename="../ui/WdgInvoice.qml" line="2384"/>
+        <location filename="../ui/WdgInvoice.qml" line="2407"/>
+        <location filename="../ui/WdgInvoice.qml" line="2476"/>
         <source>Insert predefined text</source>
         <translation>Insérer un texte prédéfini</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="393"/>
+        <location filename="../ui/WdgInvoice.qml" line="486"/>
         <source>Invoice duplicated</source>
         <translation>Facture dupliquée</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="642"/>
+        <location filename="../ui/WdgInvoice.qml" line="738"/>
         <source>Manage predefined texts</source>
         <translation>Gérer les textes prédéfinis</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1482"/>
+        <location filename="../ui/WdgInvoice.qml" line="1574"/>
         <source>More customer fields</source>
         <translation>Autres champs client</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1944"/>
+        <location filename="../ui/WdgInvoice.qml" line="2036"/>
         <source>More document fields</source>
         <translation>Autres champs du document</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="549"/>
+        <location filename="../ui/WdgInvoice.qml" line="645"/>
         <source>No predefined text yet.</source>
         <translation>Aucun texte prédéfini.</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="550"/>
+        <location filename="../ui/WdgInvoice.qml" line="646"/>
         <source>No text matches the search.</source>
         <translation>Aucun texte ne correspond à la recherche.</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1293"/>
+        <location filename="../ui/WdgInvoice.qml" line="1397"/>
         <source>Nr</source>
         <translation>N°</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4991"/>
+        <location filename="../ui/WdgInvoice.qml" line="5083"/>
         <source>Replace</source>
         <translation>Remplacer</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="854"/>
+        <location filename="../ui/WdgInvoice.qml" line="950"/>
         <source>Restore columns</source>
         <translation>Rétablir les colonnes</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="3063"/>
+        <location filename="../ui/WdgInvoice.qml" line="3155"/>
         <source>Row actions</source>
         <translation>Actions de la ligne</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="537"/>
+        <location filename="../ui/WdgInvoice.qml" line="633"/>
         <source>Search text...</source>
         <translation>Rechercher un texte...</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4989"/>
+        <location filename="../ui/WdgInvoice.qml" line="5081"/>
         <source>The field already contains a text</source>
         <translation>Le champ contient déjà un texte</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="785"/>
+        <location filename="../ui/WdgInvoice.qml" line="881"/>
         <source>Visible columns</source>
         <translation>Colonnes visibles</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="600"/>
+        <location filename="../ui/WdgInvoice.qml" line="696"/>
         <source>default</source>
         <translation>par défaut</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="4935"/>
+        <location filename="../ui/WdgInvoice.qml" line="5027"/>
         <source>not printed</source>
         <translation>non imprimées</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="420"/>
+        <location filename="../ui/WdgInvoice.qml" line="425"/>
         <source>Contact updated</source>
         <translation>Contact mis à jour</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1470"/>
+        <location filename="../ui/WdgInvoice.qml" line="1499"/>
         <source>Save as new contact</source>
         <translation>Enregistrer comme nouveau contact</translation>
     </message>
     <message>
-        <location filename="../ui/WdgInvoice.qml" line="1462"/>
+        <location filename="../ui/WdgInvoice.qml" line="1491"/>
         <source>Update existing contact</source>
         <translation>Modifier le contact existant</translation>
     </message>
@@ -1657,22 +1831,21 @@ Souhaitez-vous passer au plan Advanced?</translation>
 <context>
     <name>WdgSettings</name>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="102"/>
+        <location filename="../ui/WdgSettings.qml" line="106"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="73"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="72"/>
         <source>New documents</source>
         <translation>Nuoveaux documents</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="111"/>
+        <location filename="../ui/WdgSettings.qml" line="113"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="81"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="79"/>
         <source>Changes to the following settings are applied to the current document and to future documents. If you only wish to change the current document use the Invoice tab.</source>
         <translation>Les modifications apportées aux paramètres suivants sont appliquées au document actuel et aux documents futurs. Si vous souhaitez modifier uniquement le document actuel, utilisez l&apos;onglet &quot;Facture&quot;.</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="120"/>
-        <location filename="../ui/WdgSettings.qml" line="1197"/>
+        <location filename="../ui/WdgSettings.qml" line="136"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="88"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="972"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="86"/>
@@ -1681,7 +1854,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Titre facture</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="149"/>
+        <location filename="../ui/WdgSettings.qml" line="167"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="111"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="109"/>
         <source>Estimate title</source>
@@ -1692,8 +1865,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Mode TVA</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="255"/>
-        <location filename="../ui/WdgSettings.qml" line="984"/>
+        <location filename="../ui/WdgSettings.qml" line="280"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="199"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="789"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="197"/>
@@ -1702,8 +1874,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Devise</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="282"/>
-        <location filename="../ui/WdgSettings.qml" line="903"/>
+        <location filename="../ui/WdgSettings.qml" line="309"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="220"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="720"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="218"/>
@@ -1712,8 +1883,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Décimales montants</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="316"/>
-        <location filename="../ui/WdgSettings.qml" line="930"/>
+        <location filename="../ui/WdgSettings.qml" line="345"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="248"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="743"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="246"/>
@@ -1730,35 +1900,30 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Validité des offres</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="672"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="535"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="533"/>
         <source>Interface</source>
         <translation>Interface</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="686"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="546"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="544"/>
         <source>Views</source>
         <translation>Vues</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="701"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="560"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="558"/>
         <source>Title</source>
         <translation>Titre</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="764"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="604"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="602"/>
         <source>Visible</source>
         <translation>Visible</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="813"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="645"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="643"/>
         <source>Invoice fields</source>
@@ -1769,7 +1934,6 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Dans cette section, vous pouvez sélectionner les champs visibles.</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="836"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="661"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="659"/>
         <source>General</source>
@@ -1780,56 +1944,48 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Champs pas vides</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="888"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="706"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="704"/>
         <source>Parameters</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="957"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="766"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="764"/>
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1047"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="843"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="841"/>
         <source>Details</source>
         <translation>Détails</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1062"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="857"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="855"/>
         <source>Invoice number</source>
         <translation>Numéro facture</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1089"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="880"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="878"/>
         <source>Invoice date</source>
         <translation>Date facture</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1116"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="903"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="901"/>
         <source>Due date</source>
         <translation>Date d&apos;échéance</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1143"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="926"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="924"/>
         <source>Order number</source>
         <translation>Numéro de commande</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1170"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="949"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="947"/>
         <source>Order date</source>
@@ -1841,91 +1997,80 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Référence client</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1224"/>
+        <location filename="../ui/WdgSettings.qml" line="49"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="995"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1016"/>
         <source>Begin text</source>
         <translation>Texte initial</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1251"/>
+        <location filename="../ui/WdgSettings.qml" line="49"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1018"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1039"/>
         <source>End text</source>
         <translation>Text final</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1278"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1041"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1062"/>
         <source>Internal notes</source>
         <translation>Notes internes</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1305"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1064"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1085"/>
         <source>Invoice summary</source>
         <translation>Résumé facture</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1341"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1094"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1115"/>
         <source>Custom fields</source>
         <translation>Champs personnalisés</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1581"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1299"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1320"/>
         <source>Address</source>
         <translation>Adresse</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1596"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1314"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1335"/>
         <source>Customer selector</source>
         <translation>Sélector client</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1623"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1337"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1358"/>
         <source>Business name</source>
         <translation>Nom de l&apos;entreprise</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1650"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1360"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1381"/>
         <source>Business unit</source>
         <translation>Nom unité</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1677"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1383"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1404"/>
         <source>Business unit 2</source>
         <translation>Nom unité 2</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1704"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1406"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1427"/>
         <source>Business unit 3</source>
         <translation>Nom unité 3</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1731"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1429"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1450"/>
         <source>Business unit 4</source>
         <translation>Nom unité 4</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1758"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1452"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1473"/>
         <source>Prefix</source>
@@ -1936,40 +2081,34 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Courtoisie</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1785"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1475"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1496"/>
         <source>First and last name</source>
         <translation>Prénom et nom</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1812"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1498"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1519"/>
         <source>Address street</source>
         <translation>Rue</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1839"/>
         <source>Building number</source>
-        <translation>Numéro de rue</translation>
+        <translation type="vanished">Numéro de rue</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1866"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1521"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1542"/>
         <source>Address extra</source>
         <translation>Extra</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1893"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1544"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1565"/>
         <source>Post box</source>
         <translation>Boîte postale</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1920"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1567"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1588"/>
         <source>Country and locality</source>
@@ -1985,8 +2124,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Numéro TVA et numéro fiscal</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="177"/>
-        <location filename="../ui/WdgSettings.qml" line="1011"/>
+        <location filename="../ui/WdgSettings.qml" line="198"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="133"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="813"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="131"/>
@@ -1995,36 +2133,35 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Mode TVA</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="216"/>
+        <location filename="../ui/WdgSettings.qml" line="239"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="166"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="164"/>
         <source>Default VAT code</source>
         <translation>Code TVA par défaut</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="346"/>
+        <location filename="../ui/WdgSettings.qml" line="387"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="272"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="270"/>
         <source>Invoice payment term (days)</source>
         <translation>Délai de paiement factures (en jours)</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="372"/>
+        <location filename="../ui/WdgSettings.qml" line="415"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="292"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="290"/>
         <source>Estimate validity (days)</source>
         <translation>Validité des offres (en jours)</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="408"/>
+        <location filename="../ui/WdgSettings.qml" line="439"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="324"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="322"/>
         <source>Invoice custom fields</source>
         <translation>Champs personnalisés de la facture</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="417"/>
-        <location filename="../ui/WdgSettings.qml" line="1356"/>
+        <location filename="../ui/WdgSettings.qml" line="459"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="330"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1108"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="328"/>
@@ -2033,8 +2170,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Champ personnalisé 1</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="448"/>
-        <location filename="../ui/WdgSettings.qml" line="1383"/>
+        <location filename="../ui/WdgSettings.qml" line="491"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="355"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1131"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="353"/>
@@ -2043,8 +2179,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Champ personnalisé 2</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="479"/>
-        <location filename="../ui/WdgSettings.qml" line="1410"/>
+        <location filename="../ui/WdgSettings.qml" line="523"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="380"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1154"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="378"/>
@@ -2053,8 +2188,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Champ personnalisé 3</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="509"/>
-        <location filename="../ui/WdgSettings.qml" line="1437"/>
+        <location filename="../ui/WdgSettings.qml" line="555"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="404"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1177"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="402"/>
@@ -2063,8 +2197,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Champ personnalisé 4</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="539"/>
-        <location filename="../ui/WdgSettings.qml" line="1464"/>
+        <location filename="../ui/WdgSettings.qml" line="587"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="428"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1200"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="426"/>
@@ -2073,8 +2206,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Champ personnalisé 5</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="569"/>
-        <location filename="../ui/WdgSettings.qml" line="1491"/>
+        <location filename="../ui/WdgSettings.qml" line="619"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="452"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1223"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="450"/>
@@ -2083,8 +2215,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Champ personnalisé 6</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="599"/>
-        <location filename="../ui/WdgSettings.qml" line="1518"/>
+        <location filename="../ui/WdgSettings.qml" line="651"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="476"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1246"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="474"/>
@@ -2093,8 +2224,7 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Champ personnalisé 7</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="629"/>
-        <location filename="../ui/WdgSettings.qml" line="1545"/>
+        <location filename="../ui/WdgSettings.qml" line="683"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="500"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1269"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="498"/>
@@ -2103,14 +2233,12 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Champ personnalisé 8</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="824"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="651"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="649"/>
         <source>In this section you can select which fields are displayed.</source>
         <translation>Dans cette section, vous pouvez sélectionner les champs visibles.</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="851"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="675"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="673"/>
         <source>Fields not empty</source>
@@ -2122,7 +2250,6 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Numéro TVA et numéro fiscal</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2068"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1689"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1664"/>
         <source>Items</source>
@@ -2133,25 +2260,21 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation type="vanished">Éléments de facture visibles sans défilement (0 = tous les éléments)</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1947"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1590"/>
         <source>Email</source>
         <translation>E-mail</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="1974"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1613"/>
         <source>Phone</source>
         <translation>Téléphone</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2001"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1636"/>
         <source>VAT number</source>
         <translation>Numéro TVA</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2028"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1659"/>
         <source>Fiscal number</source>
         <translation>Numéro fiscal</translation>
@@ -2163,60 +2286,50 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Éléments de facture visibles sans défilement (0 = tous les éléments)</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2083"/>
         <source>Height of visible content in rows (0 = all rows)</source>
-        <translation>Hauteur du contenu visible en lignes (0 = toutes les lignes)</translation>
+        <translation type="vanished">Hauteur du contenu visible en lignes (0 = toutes les lignes)</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2160"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1774"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1749"/>
         <source>Item columns</source>
         <translation>Colonnes articles</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2175"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1789"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1764"/>
         <source>Row</source>
         <translation>Ligne</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2202"/>
         <source>Type</source>
-        <translation>Type</translation>
+        <translation type="vanished">Type</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2229"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1812"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1787"/>
         <source>Number</source>
         <translation>Numéro</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2256"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1835"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1810"/>
         <source>Item date</source>
         <translation>Date article</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2283"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1858"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1833"/>
         <source>Quantity</source>
         <translation>Quantité</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2310"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1881"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1856"/>
         <source>Unit</source>
         <translation>Unité</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2337"/>
-        <location filename="../ui/WdgSettings.qml" line="2388"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1904"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1949"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1879"/>
@@ -2225,71 +2338,63 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Rabais</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2373"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1934"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1909"/>
         <source>Totals</source>
         <translation>Totaux</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2415"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1972"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1947"/>
         <source>Rounding</source>
         <translation>Arrondi</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2442"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="1995"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1970"/>
         <source>Deposit</source>
         <translation>Acompte</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2469"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2018"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="1993"/>
         <source>Summary</source>
         <translation>Résumé</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2514"/>
+        <location filename="../ui/WdgSettings.qml" line="839"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2055"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2030"/>
         <source>Tools</source>
         <translation>Outils</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2529"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2067"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2042"/>
         <source>Edit current settings</source>
         <translation>Modifier paramètres actuels</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2537"/>
+        <location filename="../ui/WdgSettings.qml" line="848"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2072"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2047"/>
         <source>Edit settings</source>
         <translation>Modifier paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2552"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2085"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2060"/>
         <source>Restore default settings</source>
         <translation>Restaurer les paramètres par défaut</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2560"/>
+        <location filename="../ui/WdgSettings.qml" line="862"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2090"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2065"/>
         <source>Restore settings</source>
         <translation>Restaurer paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2570"/>
-        <location filename="../ui/WdgSettings.qml" line="2578"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2098"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2103"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2073"/>
@@ -2298,21 +2403,19 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Effacer paramètres</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2634"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2159"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2134"/>
         <source>Are you sure you want to restore the default settings?</source>
         <translation>Voulez-vous vraiment restaurer les paramètres par défaut?</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2645"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2170"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2145"/>
         <source>Are you sure you want to clear the settings?</source>
         <translation>Voulez-vous vraiment effacer les paramètres ?</translation>
     </message>
     <message>
-        <location filename="../ui/WdgSettings.qml" line="2655"/>
+        <location filename="../ui/WdgSettings.qml" line="959"/>
         <location filename="../ui/qt6-4/WdgSettings.qml" line="2180"/>
         <location filename="../ui/qt5/WdgSettings.qml" line="2155"/>
         <source>Advanced plan</source>
@@ -2320,13 +2423,18 @@ Souhaitez-vous passer au plan Advanced?</translation>
     </message>
     <message>
         <location filename="../ui/WdgSettings.qml" line="931"/>
-        <source>"%1" is removed from the texts kept in this document. The documents that use it are not touched.</source>
-        <translation>« %1 » est retiré des textes enregistrés dans ce document. Les documents qui l'utilisent ne sont pas modifiés.</translation>
+        <source>&quot;%1&quot; is removed from the texts kept in this document. The documents that use it are not touched.</source>
+        <translation>« %1 » est retiré des textes enregistrés dans ce document. Les documents qui l&apos;utilisent ne sont pas modifiés.</translation>
     </message>
     <message>
         <location filename="../ui/WdgSettings.qml" line="50"/>
         <source>All languages</source>
         <translation>Toutes les langues</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="807"/>
+        <source>Edit</source>
+        <translation type="unfinished">Éditer</translation>
     </message>
     <message>
         <location filename="../ui/WdgSettings.qml" line="813"/>
@@ -2367,12 +2475,18 @@ Souhaitez-vous passer au plan Advanced?</translation>
     <message>
         <location filename="../ui/WdgSettings.qml" line="721"/>
         <source>Texts to put into the begin or end text of a document with one click. They are offered in the language of the document.</source>
-        <translation>Textes à insérer en un clic dans le texte initial ou final d'un document. Ils sont proposés dans la langue du document.</translation>
+        <translation>Textes à insérer en un clic dans le texte initial ou final d&apos;un document. Ils sont proposés dans la langue du document.</translation>
+    </message>
+    <message>
+        <location filename="../ui/WdgSettings.qml" line="934"/>
+        <location filename="../ui/WdgSettings.qml" line="949"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Annuler</translation>
     </message>
     <message>
         <location filename="../ui/WdgSettings.qml" line="947"/>
         <source>The settings of this extension go back to how they came. What is in the documents is not touched.</source>
-        <translation>Les paramètres de cette extension reviennent à leur état d'origine. Le contenu des documents n'est pas modifié.</translation>
+        <translation>Les paramètres de cette extension reviennent à leur état d&apos;origine. Le contenu des documents n&apos;est pas modifié.</translation>
     </message>
     <message>
         <location filename="../ui/WdgSettings.qml" line="52"/>
@@ -2413,19 +2527,42 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Document %1</translation>
     </message>
     <message>
-        <location filename="../base/invoice.js" line="452"/>
+        <location filename="../base/invoice.js" line="479"/>
         <source>Invoice</source>
         <translation>Facture</translation>
     </message>
     <message>
-        <location filename="../base/invoice.js" line="458"/>
+        <location filename="../base/invoice.js" line="485"/>
         <source>Address</source>
         <translation>Adresse</translation>
     </message>
     <message>
-        <location filename="../base/invoice.js" line="467"/>
+        <location filename="../base/invoice.js" line="494"/>
         <source>Products:</source>
         <translation>Produits :</translation>
+    </message>
+</context>
+<context>
+    <name>invoicesopen</name>
+    <message>
+        <location filename="../base/invoicesopen.js" line="61"/>
+        <source>%1 days overdue</source>
+        <translation>En retard de %1 jours</translation>
+    </message>
+    <message>
+        <location filename="../base/invoicesopen.js" line="67"/>
+        <source>Due in %1 days</source>
+        <translation>Échéance dans %1 jours</translation>
+    </message>
+    <message>
+        <location filename="../base/invoicesopen.js" line="65"/>
+        <source>Due today</source>
+        <translation>Échéance aujourd&apos;hui</translation>
+    </message>
+    <message>
+        <location filename="../base/invoicesopen.js" line="58"/>
+        <source>No due date</source>
+        <translation>Pas d&apos;échéance</translation>
     </message>
 </context>
 <context>
@@ -2522,139 +2659,9 @@ Souhaitez-vous passer au plan Advanced?</translation>
         <translation>Titre des nouvelles offres.</translation>
     </message>
     <message>
-        <location filename="../base/settings.js" line="629"/>
+        <location filename="../base/settings.js" line="723"/>
         <source>Text</source>
         <translation>Text</translation>
-    </message>
-</context>
-<context>
-    <name>DlgGoToDocument</name>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="220"/>
-        <source>%1 documents</source>
-        <translation>%1 documents</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="266"/>
-        <source>Amount</source>
-        <translation>Montant</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="299"/>
-        <source>No document found</source>
-        <translation>Aucun document trouvé</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="241"/>
-        <source>No.</source>
-        <translation>N°</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="165"/>
-        <source>Number, customer, object, amount...</source>
-        <translation>Numéro, client, objet, montant...</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="488"/>
-        <source>Open</source>
-        <translation>Ouvrir</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="260"/>
-        <source>Status</source>
-        <translation>Statut</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="209"/>
-        <source>Unpaid only</source>
-        <translation>Uniquement non payés</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgGoToDocument.qml" line="479"/>
-        <source>↑↓ select · Enter opens · Esc closes</source>
-        <translation>↑↓ sélectionner · Entrée ouvre · Échap ferme</translation>
-    </message>
-</context>
-<context>
-    <name>DlgNewContact</name>
-    <message>
-        <location filename="../ui/DlgNewContact.qml" line="73"/>
-        <source>A new contact is created from the address of this document.</source>
-        <translation>Un nouveau contact est créé à partir de l'adresse de ce document.</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgNewContact.qml" line="81"/>
-        <source>Contact id</source>
-        <translation>Id contact</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgNewContact.qml" line="122"/>
-        <source>Create</source>
-        <translation>Créer</translation>
-    </message>
-</context>
-<context>
-    <name>DlgPredefinedText</name>
-    <message>
-        <location filename="../ui/DlgPredefinedText.qml" line="77"/>
-        <source>All languages</source>
-        <translation>Toutes les langues</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgPredefinedText.qml" line="95"/>
-        <source>Edit predefined text</source>
-        <translation>Modifier le texte prédéfini</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgPredefinedText.qml" line="110"/>
-        <source>Name</source>
-        <translation>Nom</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgPredefinedText.qml" line="96"/>
-        <source>New predefined text</source>
-        <translation>Nouveau texte prédéfini</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgPredefinedText.qml" line="148"/>
-        <source>Position</source>
-        <translation>Position</translation>
-    </message>
-    <message>
-        <location filename="../ui/DlgPredefinedText.qml" line="165"/>
-        <source>Propose this text first</source>
-        <translation>Proposer ce texte en premier</translation>
-    </message>
-</context>
-<context>
-    <name>SimpleMessageDialog</name>
-    <message>
-        <location filename="../ui/components/SimpleMessageDialog.qml" line="38"/>
-        <source>OK</source>
-        <translation>OK</translation>
-    </message>
-</context>
-<context>
-    <name>invoicesopen</name>
-    <message>
-        <location filename="../base/invoicesopen.js" line="61"/>
-        <source>%1 days overdue</source>
-        <translation>En retard de %1 jours</translation>
-    </message>
-    <message>
-        <location filename="../base/invoicesopen.js" line="67"/>
-        <source>Due in %1 days</source>
-        <translation>Échéance dans %1 jours</translation>
-    </message>
-    <message>
-        <location filename="../base/invoicesopen.js" line="65"/>
-        <source>Due today</source>
-        <translation>Échéance aujourd'hui</translation>
-    </message>
-    <message>
-        <location filename="../base/invoicesopen.js" line="58"/>
-        <source>No due date</source>
-        <translation>Pas d'échéance</translation>
     </message>
 </context>
 </TS>
