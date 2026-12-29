@@ -559,25 +559,20 @@ function getDefaultSettings() {
             }
         ],
 
-        /* The texts the user writes once and puts into a document with one click - see
-           predefinedTextsGet. Empty to begin with: they are the user's own, and an
-           extension that arrives with sentences of its own in the end text of every
-           invoice would be writing on their behalf. */
+        /* Empty to begin with: the texts are the user's own, and an extension arriving with
+           sentences of its own in every invoice would be writing on their behalf. */
         'predefined_texts': [],
 
         'creator' : getCreatorInfo()
     };
 }
 
-/* A predefined text: an id of its own, a name to recognise it by, the language and the
-   place it belongs to, and the text itself.
+/* A predefined text: an id, a name, the language and the place it belongs to, and the
+   text itself.
 
-   target is 'begin' or 'end' - the two fields of the Texts card. They are not the same
-   kind of sentence ("Dear...", "Payable within 30 days"), so a text written for one is
-   never offered for the other.
-
-   is_default marks the one proposed first for its language and place. At most one per
-   pair, which predefinedTextSave keeps true by clearing the others. */
+   target is 'begin' or 'end' - the two fields of the Texts card; a text written for one
+   is never offered for the other. is_default marks the one proposed first for its
+   language and place, at most one per pair. */
 function predefinedTextNew(lang, target) {
     return {
         'id': 'text_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
@@ -591,9 +586,8 @@ function predefinedTextNew(lang, target) {
 
 /* The texts for one field of one document, the default first and the rest by name.
 
-   lang is the language of the document, not of the application: an invoice written in
-   German offers the German texts whatever language the program is in. Texts saved
-   without a language belong to every document, so they are always offered. */
+   lang is the language of the document, not of the application. Texts saved without a
+   language belong to every document. */
 function predefinedTextsGet(settings, target, lang) {
     if (!settings || !settings.predefined_texts)
         return [];
@@ -617,8 +611,7 @@ function predefinedTextsGet(settings, target, lang) {
 }
 
 /* Writes one text, new or changed, and returns it. Marking it as the default clears the
-   flag on the others of the same language and place, so the rule that there is only one
-   holds whatever the caller does. */
+   flag on the others of the same language and place. */
 function predefinedTextSave(settings, text) {
     if (!settings)
         return null;

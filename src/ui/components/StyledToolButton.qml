@@ -18,8 +18,8 @@ import QtQuick.Layouts
 
 import "."
 
-/** A command of the toolbar: its icon and its name, side by side. The name gives way only when
-    the window is too narrow, and falls back to a tooltip - see the toolTip property. */
+/** A command of the toolbar: its icon and its name. The name gives way on a narrow
+    window and falls back to a tooltip. */
 Button {
     id: button
 
@@ -29,20 +29,17 @@ Button {
     /** False leaves the icon on its own, where there is not enough room for the name. */
     property bool showLabel: true
 
-    /** The window's StyledToolTip, or nothing. Passed in because a component cannot name
-        something declared in the window that uses it. */
+    /** The window's StyledToolTip, or nothing: a component cannot name something
+        declared in the window that uses it. */
     property var toolTip: null
 
-    // Only where the name is not already beside the icon: a tooltip that repeats a label
-    // one centimetre away from it is noise.
+    // Only where the name is not already beside the icon.
     onHoveredChanged: if (toolTip && !button.showLabel) toolTip.request(button, button.text)
-    // Not onClicked: a handler written here would be replaced by the one every instance of
-    // this button declares for itself, and the command would stop working.
+    // Not onClicked: a handler written here would be replaced by the one every instance
+    // declares for itself, and the command would stop working.
     onPressedChanged: if (toolTip && pressed) toolTip.dismiss()
     onEnabledChanged: if (toolTip && !enabled) toolTip.request(button, button.text)
 
-    // A command that is off is drawn lighter than secondary text, not the same as it - see
-    // Stylesheet.disabledColor.
     readonly property color contentColor: !button.enabled ? Stylesheet.disabledColor
                                                           : Stylesheet.textColor
 

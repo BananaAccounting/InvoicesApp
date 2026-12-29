@@ -22,8 +22,7 @@ import "."
 Item {
     id: popup
 
-    /** "success" for something that was done, "info" for something that merely changed.
-        Two kinds and not four: warnings and errors have a dialog of their own. */
+    /** "success" for something that was done, "info" for something that merely changed. */
     property string kind: "success"
 
     /** Over the middle of the foot, where the window is too narrow for a corner. */
@@ -44,7 +43,6 @@ Item {
     function show(message, messageKind) {
         label.text = message
         kind = messageKind ? messageKind : "success"
-        // News goes sooner than a result: the title and the empty fields say it anyway.
         timer.interval = kind === "info" ? 2000 : 2500
         shown = true
         timer.restart()
@@ -70,7 +68,6 @@ Item {
     x: centered ? (availableWidth - width) / 2 : availableWidth - width - edgeMargin
     y: parent.height - height - edgeMargin
 
-    // Over the form.
     z: 50
 
     opacity: shown ? 1 : 0
@@ -84,7 +81,6 @@ Item {
     Accessible.role: Accessible.StaticText
     Accessible.name: label.text
 
-    // The card everything that opens over this dialog is drawn on.
     StyledPopupBackground {
         anchors.fill: parent
     }
@@ -100,8 +96,6 @@ Item {
         spacing: Stylesheet.spacingBase + 2 * Stylesheet.pixelScaleRatio
 
         StyledIcon {
-            // Which kind of thing this is, in one drawing rather than in a bar of
-            // colour the height of the message.
             name: popup.kind === "info" ? "info" : "check"
             size: popup.markSize
             color: popup.markColor
@@ -120,14 +114,12 @@ Item {
         }
 
         Item {
-            // The cross, with room around it: ten points is a target for nobody.
             implicitWidth: Stylesheet.controlHeight
             implicitHeight: Stylesheet.controlHeight
             Layout.alignment: Qt.AlignVCenter
 
             StyledIcon {
                 anchors.centerIn: parent
-                // A cross is a plus turned a quarter.
                 name: "plus"
                 rotation: 45
                 size: Stylesheet.iconSizeSmall

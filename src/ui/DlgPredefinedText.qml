@@ -26,8 +26,7 @@ Dialog {
     id: dialog
 
     /** The text being written, as predefinedTextNew builds it. Replaced by openFor, never
-        changed in place: the panel behind keeps the one it handed over, and an edit the
-        user cancels must leave it as it was. */
+        changed in place: an edit the user cancels must leave the panel's copy as it was. */
     property var textData: null
 
     signal textSaved(var text)
@@ -129,8 +128,7 @@ Dialog {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
 
-                /** Where a language code sits in the list; the first entry, which is every
-                    language, for one this document has never used. */
+                /** Where a language code sits in the list; the first entry for one never used here. */
                 function indexOfKey(key) {
                     for (let i = 0; i < languagesModel.count; ++i) {
                         if (languagesModel.get(i).key === (key ? key : ""))
@@ -151,7 +149,6 @@ Dialog {
             StyledComboBox {
                 id: targetCombo
 
-                // The two fields of the Texts card, in the order they are read in.
                 model: [qsTr("Begin text"), qsTr("End text")]
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
@@ -198,8 +195,7 @@ Dialog {
             StyledButton {
                 text: qsTr("Save")
                 primary: true
-                // A text with no name cannot be told from the others in the list that
-                // offers it.
+                // A text with no name cannot be told from the others in the list that offers it.
                 enabled: nameField.text.trim().length > 0
                 onClicked: dialog.accept()
             }

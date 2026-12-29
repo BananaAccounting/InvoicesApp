@@ -28,13 +28,11 @@ Item {
     property color borderColor: Stylesheet.popupBorderColor
     property real radius: Stylesheet.popupRadius
 
-    /** How far the shadow is pushed down, and how far it reaches: a dialog lies further
-        above the page than a menu and carries a deeper shadow. */
+    /** How far the shadow is pushed down and how far it reaches: a dialog carries a
+        deeper one than a menu. */
     property real shadowOffset: 4 * Stylesheet.pixelScaleRatio
     property real shadowSize: 12 * Stylesheet.pixelScaleRatio
 
-    /** Darkest under the middle of the card, where it is never seen: what shows is the
-        half of the fade that falls outside. */
     property real shadowStrength: 0.12
 
     /** One ring per point. Fewer and the steps come back as outlines around the card. */
@@ -42,9 +40,8 @@ Item {
 
     readonly property real shadowStep: shadowSize / shadowSteps
 
-    /* A blur eats into the shape as much as it spreads outside it, so the fade is centred on
-       the edge of the card - half the blur in, half out - and the solid part is only what is
-       left in the middle, which the card covers. */
+    /* A blur eats into the shape as much as it spreads outside it, so the fade is centred
+       on the edge of the card - half the blur in, half out. */
     Rectangle {
         x: root.shadowSize / 2
         y: root.shadowSize / 2 + root.shadowOffset
@@ -61,7 +58,6 @@ Item {
         Rectangle {
             required property int index
 
-            // From half the blur inside the card to half the blur outside it.
             readonly property real spread: -root.shadowSize / 2 + (index + 1) * root.shadowStep
 
             x: -spread
@@ -71,12 +67,10 @@ Item {
             radius: Math.max(0, root.radius + spread)
             color: "transparent"
 
-            // Half a point over its neighbour, so the seam between two rings is covered
-            // rather than left as a hairline of window.
+            // Half a point over its neighbour, so the seam is covered rather than left as a hairline.
             border.width: root.shadowStep + 0.5
 
-            // Rings and not filled rectangles, so the opacities do not pile up where they
-            // overlap: the profile of the shadow is this line and nothing else.
+            // Rings and not filled rectangles, so the opacities do not pile up where they overlap.
             border.color: Qt.rgba(Stylesheet.shadowColor.r, Stylesheet.shadowColor.g,
                                   Stylesheet.shadowColor.b,
                                   root.shadowStrength

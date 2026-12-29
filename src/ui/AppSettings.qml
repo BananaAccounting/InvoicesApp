@@ -20,9 +20,8 @@ QtObject {
     // Constants
     readonly property string settings_id: "invoices"
 
-    /* The dialog has one single form showing every field, so there is one view left. The
-       name is still the one the settings use, because the widths of the columns of the
-       items table are stored under it - see WdgInvoice.saveInvoiceItemColumnWidth. */
+    /* One view left, named as the settings name it: the widths of the items table's columns
+       are stored under it - see WdgInvoice.saveInvoiceItemColumnWidth. */
     readonly property string view_id_full: "full"
 
     // Current settings data
@@ -36,8 +35,8 @@ QtObject {
     // Use one of them and not both, if not you well get a double notifications
     // N.B.: Counters are used as signals in qml binding
 
-    /* Emitted when the settings are loaded or replaced wholesale. The form listens to it to
-       lay the items table out again, since the widths of its columns are read from here. */
+    /* Emitted when the settings are loaded or replaced wholesale: the items table is laid
+       out again, since the widths of its columns are read from here. */
     signal fieldsVisibilityChanged
 
     property int signalItemsVisibilityChanged: 1
@@ -121,8 +120,7 @@ QtObject {
 
     // Predefined texts
 
-    /* The texts offered for one field of one document. Reading the counter makes this a
-       binding that is worked out again when a text is written or removed. */
+    /* Reading the counter makes this a binding worked out again when a text is written or removed. */
     function predefinedTexts(target, lang) {
         if (signalPredefinedTextsChanged)
             return Settings.predefinedTextsGet(data, target, lang)
@@ -136,8 +134,7 @@ QtObject {
         return []
     }
 
-    /* Saved into the settings of the document, like every other setting here: written to
-       the file when the document is saved, not now. */
+    /* Into the settings of the document: written to the file when the document is saved. */
     function savePredefinedText(text) {
         Settings.predefinedTextSave(data, text)
         modified = true

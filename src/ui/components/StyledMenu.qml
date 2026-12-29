@@ -18,12 +18,11 @@ import QtQuick.Controls
 import "."
 
 /**
- * Every menu of this dialog: the row menu behind the ⋮, the overflow of the toolbar, the
- * Cut / Copy / Paste of a field.
+ * Every menu of this dialog: the row menu behind the ⋮, the overflow of the toolbar,
+ * the Cut / Copy / Paste of a field.
  *
- * The palette is still handed to the style for the parts it draws itself, such as a scroll
- * indicator: the iOS style picks menu images from the colour scheme and came out dark grey
- * with black text in the light theme.
+ * The palette is still handed to the style for the parts it draws itself: the iOS style
+ * came out dark grey with black text in the light theme.
  */
 Menu {
     id: menu

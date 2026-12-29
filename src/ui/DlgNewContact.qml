@@ -28,8 +28,7 @@ Dialog {
     /** Where the dialog sits when it is not centred - just under the bar above, say. */
     property real topY: 0
 
-    /** Centre it in its parent instead. Used on a narrow screen, where the top of the
-        screen belongs to the notch. */
+    /** Centre it in its parent instead, as on a narrow screen. */
     property bool centered: false
 
     signal contactConfirmed(string contactId)
@@ -37,9 +36,8 @@ Dialog {
     x: Math.max(Stylesheet.defaultMargin, (parent.width - width) / 2)
     y: centered ? Math.max(Stylesheet.defaultMargin, (parent.height - height) / 2) : topY
 
-    // Never wider or taller than the window it is shown in: centring something wider than
-    // its parent puts its left edge at a negative position, and the dialog then hangs off
-    // both sides at once.
+    // Never wider than the window: centring something wider than its parent puts its left
+    // edge at a negative position, and it hangs off both sides at once.
     width: Math.min(400 * Stylesheet.pixelScaleRatio,
                     parent.width - 2 * Stylesheet.defaultMargin)
     height: Math.min(230 * Stylesheet.pixelScaleRatio,
@@ -85,7 +83,6 @@ Dialog {
                 id: idField
                 Layout.fillWidth: true
                 Layout.minimumWidth: 60 * Stylesheet.pixelScaleRatio
-                // Return accepts the dialog, as it would in any other small form.
                 Keys.onReturnPressed: function(event) {
                     if (idField.text.trim().length > 0) {
                         dialog.accept()
@@ -99,7 +96,6 @@ Dialog {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             wrapMode: Text.WordWrap
-            // The address itself, not the name of a field: full strength.
             color: Stylesheet.textColor
             text: dialog.addressSummary
         }
@@ -121,8 +117,7 @@ Dialog {
         StyledButton {
             text: qsTr("Create")
             primary: true
-            // A contact with no id cannot be found again, and the document would point at
-            // nothing.
+            // A contact with no id cannot be found again.
             enabled: idField.text.trim().length > 0
             DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
         }

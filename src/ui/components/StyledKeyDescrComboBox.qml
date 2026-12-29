@@ -48,15 +48,13 @@ StyledComboBox {
     /** If true the control output some debug info */
     property bool debugOut: false
 
-    /* A cell of a table, or a field inside a card - see StyledTextField, where the same
-       three properties do the same thing. */
+    /* A cell of a table, or a field inside a card - see StyledTextField. */
     property bool cellMode: false
     property color cellBackground: "transparent"
     property bool filled: false
 
-    /** What a cell shows while it holds nothing, through to the field inside: the name of
-        its column on the trailing "*" row, so a row that is not a row yet still says what
-        goes where now that the cells carry no frames. */
+    /** What a cell shows while it holds nothing: the name of its column on the trailing
+        "*" row, now that the cells carry no frames. */
     property alias placeholderText: textField.placeholderText
 
     readonly property bool edited: activeFocus || selected
@@ -105,16 +103,13 @@ StyledComboBox {
         color: control.cellMode ? (control.edited ? Stylesheet.baseColor
                                                   : control.cellBackground)
                                 : Stylesheet.baseColor
-        // This is the only visible box: it wraps the text field AND the dropdown
-        // arrow, and carries the hover/focus cue (thin accent outline on hover,
-        // thicker on focus). Replaces the one in StyledComboBox, so the current cell
-        // of the items table has to be marked here as well - see "selected" there.
+        // The only visible box: it wraps the text field and the arrow, and replaces the one
+        // in StyledComboBox, so the current cell has to be marked here as well.
         border.width: control.activeFocus || control.selected ? 2 : 1
         border.color: control.pointedAt ? Stylesheet.accentColor :
                           control.cellMode ? "transparent" :
                               Stylesheet.fieldBorderColor
         // Square at rest so the row runs unbroken - see StyledTextField.
-        // Square unless written in - see StyledTextField.
         radius: control.cellMode && !control.edited ? 0 : Stylesheet.cornerRadiusSmall
 
         Behavior on border.color {
@@ -122,13 +117,7 @@ StyledComboBox {
         }
 
         Rectangle { // The line between this row and the next
-           /* Drawn by the cell and not by the table: the table has no ground of its own behind
-              the rows to let a gap show through. Horizontal only - the cells of a row touch,
-              so these lines run into one another and read as one rule across the table.
-
-              Not under the cell being written in: that one is drawn as a box of its own, and
-              a line through its foot would cut the box. A cell merely under the pointer keeps
-              its line, or the rule would break wherever the pointer went. */
+           // Drawn by the cell and not by the table - see StyledTextField.
            visible: control.cellMode && !control.edited
            anchors.left: parent.left
            anchors.right: parent.right
@@ -227,9 +216,8 @@ StyledComboBox {
         }
     }
 
-    // Width of the key column: four digits, so most descriptions line up, and no wider. The
-    // tab that separated them jumps to the next 80 pixel stop, which on a phone threw away
-    // most of the width and elided the description.
+    // Four digits, so most descriptions line up. A tab instead jumps to the next 80 pixel
+    // stop, which on a phone threw away most of the width.
     TextMetrics {
         id: keyColumnMetrics
         font: control.font
@@ -239,8 +227,7 @@ StyledComboBox {
     delegate: ItemDelegate {
         id: itemDelegate
 
-        // Captured from the model roles once, so the nested texts below don't have to
-        // resolve them through the delegate's context.
+        // Captured once, so the nested texts don't resolve them through the delegate's context.
         readonly property string itemKey: key
         readonly property string itemDescr: descr
 
@@ -249,8 +236,7 @@ StyledComboBox {
         highlighted: currentHighlightIndex === index
         hoverEnabled: true
 
-        /** The entry that is already the value of the field - see StyledComboBox, where the
-            two states and their two colours are explained. */
+        /** The entry that is already the value of the field - see StyledComboBox. */
         readonly property bool chosen: control.currentKeyIndex === index
 
         implicitHeight: Stylesheet.popupItemHeight
@@ -273,13 +259,10 @@ StyledComboBox {
                 visible: listItemTextIncludesKey
                 text: itemDelegate.itemKey
                 font: itemDelegate.font
-                /* The number of the customer, the code of the item: what the entry is
-                   filed under rather than what it is. Quieter than the description beside
-                   it, which is what is being looked for. */
+                // What the entry is filed under rather than what it is: quieter than the description.
                 color: itemDelegate.chosen ? Stylesheet.accentColor : Stylesheet.mutedTextColor
                 verticalAlignment: Text.AlignVCenter
-                // Long keys keep their own width rather than being cut: it is the
-                // description that gives way when there isn't room for everything.
+                // Long keys keep their width: it is the description that gives way.
                 Layout.preferredWidth: Math.max(implicitWidth, keyColumnMetrics.width)
             }
 

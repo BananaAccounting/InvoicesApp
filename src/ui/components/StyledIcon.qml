@@ -17,8 +17,8 @@ import QtQuick.Shapes
 
 import "."
 
-/** One icon of the dialog, drawn rather than loaded: an image would be a file of its own at
-    several sizes and in two colours, and would not follow pixelScaleRatio. */
+/** One icon of the dialog, drawn rather than loaded: an image would be a file of its
+    own at several sizes and in two colours, and would not follow pixelScaleRatio. */
 Item {
     id: root
 
@@ -28,12 +28,11 @@ Item {
 
     property color color: Stylesheet.textColor
 
-    /** The side of the square the icon is drawn on - Stylesheet.iconSize, or iconSizeSmall
-        for one set inside a line of text. */
+    /** The side of the square the icon is drawn on - Stylesheet.iconSize, or
+        iconSizeSmall for one set inside a line of text. */
     property real size: Stylesheet.iconSize
 
-    /** The weight of a line, from the screen and not from the size of the icon: at size/9
-        a thirteen point icon came out a pixel thin beside a sixteen point one. */
+    /** The weight of a line, from the screen and not from the size of the icon. */
     readonly property real stroke: Stylesheet.iconStroke
 
     implicitWidth: size
@@ -81,29 +80,22 @@ Item {
     Component { // The step to the document before or after this one, or to the end of the table
         id: chevronIcon
         Item {
-            /* Drawn rather than written as "‹" and "›": those take the size of the text
-               around them and the shape the platform's font gives them. */
             id: chevron
 
             readonly property bool pointsLeft: root.name === "chevron-left" || root.name === "first"
 
-            /* "first" and "last" are the same chevron with a bar across its point: the step
-               that cannot be taken again, because there is nothing beyond it. */
+            // "first" and "last" are the same chevron with a bar across its point.
             readonly property bool hasBar: root.name === "first" || root.name === "last"
 
             /* Laid out on the box this is given and not on root.size: a Control stretches its
-               contentItem to the room left by its padding, so an icon drawn to the size it
-               asked for lands in the corner of a bigger box.
-
-               Not "top" and "bottom": every Item already has properties of those names - the
-               anchor lines - and declaring them again stops the file compiling, which takes
-               the whole dialog down with it. */
+               contentItem to the room left by its padding.
+            
+               Not "top" and "bottom": every Item already has properties of those names, and
+               declaring them again stops the file compiling. */
             readonly property real side: Math.min(width, height)
             readonly property real halfWidth: side * 0.17
             readonly property real halfHeight: side * 0.3
 
-            // The bar takes the far edge, so the chevron steps back from it instead of
-            // growing into it: both marks keep the width one chevron alone would have.
             readonly property real shift: hasBar ? side * 0.1 : 0
 
             readonly property real near: width / 2 +
@@ -145,8 +137,6 @@ Item {
         id: textIcon
         Item {
             Repeater {
-                /* Four lines, the last one short, which is what tells a paragraph from a
-                   list at this size: a paragraph ends where the sentence ends. */
                 model: 4
                 Rectangle {
                     x: 0
@@ -228,9 +218,6 @@ Item {
             Shape {
                 anchors.fill: parent
                 ShapePath {
-                    /* One outline, point at the bottom left and cap at the top right: at
-                       this size a pencil drawn as a body, a tip and a ferrule separately
-                       comes out as three grey smudges. */
                     strokeColor: "transparent"
                     fillColor: root.color
                     startX: root.size * 0.12
@@ -267,8 +254,6 @@ Item {
                 color: root.color
             }
 
-            // Two marks for the writing on it. At this size a third one closes up into
-            // a block of grey.
             Rectangle {
                 x: parent.width * 0.46
                 y: parent.height * 0.36 - root.stroke / 2
@@ -293,8 +278,7 @@ Item {
         id: personPlusIcon
         Item {
             Item {
-                // The person of personIcon, drawn smaller and to one side to leave the
-                // corner free - see there for the shoulders and why they are clipped.
+                // See personIcon for the shoulders and why they are clipped.
                 width: parent.width * 0.74
                 height: parent.height * 0.74
 
@@ -392,7 +376,6 @@ Item {
     Component { // A stem with a head: this row moves that way
         id: arrowIcon
         Item {
-            // Turned over rather than drawn twice: the two arrows are the same arrow.
             rotation: root.name === "arrow-down" ? 180 : 0
 
             Rectangle { // the stem
@@ -423,8 +406,6 @@ Item {
         id: listIcon
         Item {
             Repeater {
-                /* Full width rows with a dot in front: that is what tells a list from a
-                   paragraph at this size - see textIcon, which it must not be taken for. */
                 model: 3
                 Item {
                     anchors.fill: parent
@@ -477,8 +458,6 @@ Item {
             }
 
             Rectangle {
-                // What hides the lower half of that ring: the body is drawn over it, and a
-                // ring showing through the box reads as a keyhole in the wrong place.
                 x: parent.width * 0.18
                 y: parent.height * 0.45
                 width: parent.width * 0.64
@@ -512,9 +491,7 @@ Item {
                     strokeWidth: root.stroke
                     capStyle: ShapePath.RoundCap
 
-                    /* Three quarters of a circle, open at the bottom left, where the arrow
-                       comes back round to its head: a full ring would be a letter O.
-                       Degrees, measured from three o'clock and going clockwise. */
+                    // Degrees, measured from three o'clock and going clockwise.
                     PathAngleArc {
                         centerX: root.size / 2
                         centerY: root.size / 2
@@ -526,16 +503,10 @@ Item {
                 }
 
                 ShapePath {
-                    /* The head, at the end the arc starts from and pointing the way it goes -
-                       upward at nine o'clock. Filled and not two strokes: at thirteen points
-                       an outlined head came out as a hook hanging off the ring. */
                     fillColor: root.color
                     strokeColor: "transparent"
                     strokeWidth: 0
 
-                    /* Sitting across the end of the arc at nine o'clock, as wide as it is
-                       long: smaller than this and it was read as a thickening of the line
-                       rather than as a head. */
                     startX: root.size * 0.18
                     startY: root.size * 0.5 - root.size * 0.18
                     PathLine { x: root.size * 0.18 - root.size * 0.11
@@ -553,9 +524,6 @@ Item {
         id: columnsIcon
         Item {
             Repeater {
-                /* Outlines and not filled bars: filled, three black blocks at this size read
-                   as a bar chart. The middle one is the widest, as the column of text is in
-                   the table this stands for. */
                 model: 3
                 Rectangle {
                     readonly property real unit: parent.width / 7
@@ -579,8 +547,6 @@ Item {
             Repeater {
                 model: 3
                 Rectangle {
-                    // Rounder and a shade larger than a line of the other icons, or at this
-                    // size three dots come out as three specks of dust.
                     width: Math.max(2, Math.round(root.size / 7))
                     height: width
                     radius: width / 2
@@ -607,9 +573,8 @@ Item {
             }
 
             Item {
-                /* The shoulders: the top half of a circle, cut by the item holding it.
-                   clip on the circle itself does nothing - an item clips what is inside it,
-                   not the frame it draws around itself - and the head sat on a hoop. */
+                /* The shoulders, cut by the item holding them: clip on the circle itself does
+                   nothing - an item clips what is inside it, not the frame it draws. */
                 x: parent.width * 0.1
                 y: parent.height * 0.6
                 width: parent.width * 0.8
@@ -643,8 +608,6 @@ Item {
             }
 
             Repeater {
-                // Three lines of writing on the sheet, which is what tells it from a plain
-                // rectangle at this size.
                 model: 3
                 Rectangle {
                     x: parent.width * 0.3
@@ -761,8 +724,6 @@ Item {
         Item {
             Shape {
                 anchors.fill: parent
-                // The sheet behind, drawn as the two edges of it that are not covered:
-                // a closed outline would cross the sheet in front and come out muddy.
                 ShapePath {
                     strokeColor: root.color
                     strokeWidth: root.stroke
@@ -843,9 +804,6 @@ Item {
                 border.color: root.color
             }
             Rectangle { // the sheet coming out
-                // Starts where the machine ends rather than over it: an opaque fill to
-                // cover what is behind would be the colour of the page, which is not the
-                // colour of the bar the icon sits on.
                 x: parent.width * 0.26
                 y: parent.height * 0.66
                 width: parent.width * 0.48
@@ -893,8 +851,6 @@ Item {
                     anchors.fill: parent
 
                     readonly property real rowY: modelData
-                    // The knob of each row sits at a different place along it, or the three
-                    // read as a list rather than as something to set.
                     readonly property real knobX: index === 1 ? 0.3 : (index === 0 ? 0.64 : 0.46)
 
                     Rectangle {

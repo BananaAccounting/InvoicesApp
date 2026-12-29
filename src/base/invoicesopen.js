@@ -18,9 +18,8 @@
 
 var INVOICES_PAYMENT_DATE_COLUMN = "InvoiceDatePayment";
 
-/** True when the Invoices table of this file has the payment date column at all. Most of the
-    columns of that table are optional, and without this one every invoice would be reported as
-    open - which looks broken rather than empty. */
+/** True when the Invoices table of this file has the payment date column at all. Without
+    it every invoice would be reported as open, which looks broken rather than empty. */
 function invoicesPaymentDateColumnExists() {
     var table = invoicesTableGet();
     if (!table) {

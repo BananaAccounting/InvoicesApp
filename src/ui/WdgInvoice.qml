@@ -27,9 +27,8 @@ import "../base/items.js" as Items
 import "../base/settings.js" as Settings
 import "../base/vatcodes.js" as VatCodes
 
-/* The form of one estimate or invoice, read from top to bottom in the order the document is
-   filled in: who it is for and what it is, what it is about, what is being charged, what it
-   comes to, and last the internal notes. */
+/* The form of one estimate or invoice, read from top to bottom in the order the document
+   is filled in: who it is for, what it is about, what is charged, what it comes to. */
 Item {
     id: window
 
@@ -44,13 +43,12 @@ Item {
     property var toolTip: null
 
     /* True when the customer and the document cannot sit side by side and stack into one
-       column instead. Measured on the room available, not on Screen.width, whose unit differs
-       across devices. */
+       column instead. Measured on the room available, not on Screen.width. */
     readonly property bool compactLayout: columnLayout.width > 0 &&
                                           columnLayout.width < 760 * Stylesheet.pixelScaleRatio
 
-    /* What the document comes to, shown in the window's own bar below this form: defined here
-       because this is where the figures and their formatting live. */
+    /* Shown in the window's bar below this form: defined here because this is where the
+       figures and their formatting live. */
     readonly property string invoiceTotalLabel: qsTr("Total")
 
     readonly property string invoiceTotalAmountText:
@@ -62,8 +60,7 @@ Item {
        items table's columns, which is what the "full" view stores. */
     readonly property string currentView: appSettings.view_id_full
 
-    /* Whether the folded groups already hold something, and should therefore start open.
-       Read through signalInvoiceChanged: the json notifies nothing on its own. */
+    /* Read through signalInvoiceChanged: the json notifies nothing on its own. */
 
     readonly property bool hasCustomerExtraFields: {
         if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.customer_info)
@@ -77,9 +74,8 @@ Item {
                        customer.vat_number || customer.fiscal_number)
     }
 
-    /* The discount percentage the open document carries, in the internal format, or empty
-       when it has none. One of three keys holds it, decided by the VAT mode - see
-       setDocumentDiscountPercentage. */
+    /* The discount percentage the open document carries, in the internal format, or empty.
+       One of three keys holds it, decided by the VAT mode. */
     readonly property string documentDiscountPercentage: {
         if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.billing_info)
             return ""
@@ -100,8 +96,7 @@ Item {
         let documentInfo = invoice.json.document_info
         if (documentInfo.order_number || documentInfo.order_date)
             return true
-        // The additional fields are part of this group: they are fields of the document and
-        // are printed together with the rest of its data.
+        // Fields of the document, printed together with the rest of its data.
         for (let i = 1; i <= 8; ++i) {
             if (invoiceCustomFieldGet(invoice.json, "custom_field_" + i))
                 return true
@@ -109,30 +104,26 @@ Item {
         return false
     }
 
-    /** Shows a short message over the form - a document copied, deleted, a contact added. */
-    /* The one way in: the five places that said what had happened used to set the two
-       properties of the popup themselves, which is how one sentence came to be written
-       twice. */
+    /** Shows a short message over the form - a document copied, deleted, a contact added.
+        The one way in: the five places that said so used to set the popup themselves. */
     function notify(message, kind) {
         notificationPopUp.show(message, kind)
     }
 
-    /* Says that the document has been saved. Here rather than where the Save button is, so
-       the two sentences are the ones this file already has translated. */
+    /* Here rather than where the Save button is, so the two sentences are the ones this
+       file already has translated. */
     function notifySaved() {
         notify(invoice.isEstimate() ? qsTr("Estimate saved") : qsTr("Invoice saved"))
     }
 
     /* The contacts created while this dialog was open, by id. A contact is normally written
-       to the Contacts table as it is created - see Invoice.addContact - but that write is
-       not guaranteed to go through, and when it does not the row arrives only as the dialog
-       closes. Kept here so the address is at hand whichever of the two happened. */
+       to the Contacts table as it is created - see Invoice.addContact - but when that write
+       does not go through the row arrives only as the dialog closes. */
     property var createdContacts: ({})
 
-    /* Bumped whenever a row of the Contacts table is written from here. The address is
+    /* Bumped whenever a row of the Contacts table is written from here: the address is
        compared against the contact by reading the table, and reading a table tells a binding
-       nothing: without this counter the two links below stay up after the contact they would
-       write has been brought into line. */
+       nothing - the two links would stay up after the contact was brought into line. */
     property int signalContactsChanged: 0
 
     /** True when there is an address worth keeping as a contact: a name of some kind. */
@@ -143,10 +134,8 @@ Item {
         return Boolean(customer.business_name || customer.last_name || customer.first_name)
     }
 
-    /* The address as it is printed: the panel shows this instead of the eight boxes it is
-       typed into, which are for the document addressed to somebody who is not a contact and
-       for the correction of a line. */
-    /* Who the document is addressed to: the company, the person, or both. */
+    /* The address as it is printed, shown instead of the eight boxes it is typed into.
+       Who the document is addressed to: the company, the person, or both. */
     readonly property string customerNameSummary: {
         if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.customer_info)
             return ""
@@ -199,8 +188,8 @@ Item {
         return lines.join("\n")
     }
 
-    /** The two halves together: whether there is an address at all, which is what decides
-        between showing one and opening the fields. */
+    /** The two halves together: whether there is an address at all, which decides between
+        showing one and opening the fields. */
     readonly property string customerAddressSummary:
         customerNameSummary.length > 0 && customerPlaceSummary.length > 0 ?
             customerNameSummary + "\n" + customerPlaceSummary
@@ -209,28 +198,22 @@ Item {
     /** True while the address is open as a set of fields. */
     property bool customerAddressEditing: false
 
-    /* Open either because it was asked for, or because there is no address to show instead -
-       a new document, where the eight empty boxes are the only thing there is.
-
-       The second half is what the panel falls back on; the flag is what normally holds it
-       open, and updateView sets it on a document that arrives without an address. Open as
-       long as there is nothing to show, so that a field emptied by hand does not shut the
-       panel either. */
+    /* Open either because it was asked for, or because there is no address to show instead.
+       The flag is what normally holds it open - updateView sets it on a document that arrives
+       without an address - while the second half keeps it open as long as there is nothing to
+       show, so a field emptied by hand does not shut the panel. */
     readonly property bool customerAddressExpanded: customerAddressEditing ||
                                                     customerAddressSummary.length === 0
 
     /* Whether filing this address would add anything the Contacts table does not hold.
-       Compared field by field and not against a flag saying that something was typed: a
-       field changed and changed back has changed nothing. */
+       Compared field by field: a field changed and changed back has changed nothing. */
     readonly property bool addressDiffersFromContact: {
         if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.customer_info)
             return false
-        // Read so that writing a contact from here makes this answer again - see
-        // signalContactsChanged. Compared with -1 only to use the value.
+        // Read so that writing a contact makes this answer again - see signalContactsChanged.
         if (window.signalContactsChanged < 0)
             return false
-        // Only ever asked while the fields are open, and reading the contact means reading
-        // the table: not a thing to do on every change of every document.
+        // Reading the contact means reading the table: not a thing to do on every document.
         if (!customerAddressExpanded)
             return false
 
@@ -261,9 +244,9 @@ Item {
         return false
     }
 
-    /* The row of the Contacts table this address came from, counted from 0, or -1 when the
-       document is addressed to somebody who is not a contact yet. Asked only while the fields
-       are open, for the same reason addressDiffersFromContact is: it reads the table. */
+    /* The row of the Contacts table this address came from, or -1 when the document is
+       addressed to somebody who is not a contact yet. Asked only while the fields are open:
+       it reads the table. */
     readonly property int addressContactRowNr: {
         if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.customer_info)
             return -1
@@ -280,12 +263,10 @@ Item {
     }
 
     /** True when the address can be written back over the contact it was read from. A contact
-        made here whose row has not landed yet has no row number, and so is not one of these:
-        there is nothing to write over. */
+        made here whose row has not landed yet has no row number to write over. */
     readonly property bool addressIsExistingContact: addressContactRowNr >= 0
 
-    /* The two paragraphs, which most documents do not have: a field each stood open and empty
-       on every invoice, and an empty box is read before it is passed over. */
+    /* Most documents have neither: a field each stood open and empty on every invoice. */
     property bool beginTextRequested: false
     property bool endTextRequested: false
 
@@ -300,12 +281,10 @@ Item {
     readonly property bool beginTextShown: hasBeginText || beginTextRequested
     readonly property bool endTextShown: hasEndText || endTextRequested
 
-    /** Asks the dialog for its settings page: the texts are kept there, and the list that
-        offers them ends with the way to get to them. */
+    /** Asks the dialog for its settings page: the texts are kept there. */
     signal settingsRequested()
 
-    /* The language of the document, which is the one the texts are chosen by - not the
-       language the program is running in. */
+    /* The language of the document, not the language the program is running in. */
     readonly property string documentLocale:
         invoice.signalInvoiceChanged && invoice.json && invoice.json.document_info &&
         invoice.json.document_info.locale ? invoice.json.document_info.locale : ""
@@ -314,8 +293,8 @@ Item {
         return appSettings.predefinedTexts(target, documentLocale)
     }
 
-    /* Matched on the name and on the text itself: a text is remembered by how it begins at
-       least as often as by what it was called. */
+    /* Matched on the name and on the text itself: a text is remembered by how it begins
+       at least as often as by what it was called. */
     function filterPredefinedTexts(texts, query) {
         let search = query ? query.trim().toLowerCase() : ""
         if (!search)
@@ -327,14 +306,12 @@ Item {
         })
     }
 
-    /* Which field a chosen text is on its way to, and the text itself, while the question
-       of what to do with it is on screen. */
+    /* Which field a chosen text is on its way to, while the question is on screen. */
     property string pendingTextTarget: ""
     property string pendingTextContent: ""
 
-    /* Puts a chosen text into its field. A field with something in it already is not
-       written over without asking: what is there was typed by hand, and this is one click
-       away from the book. */
+    /* Puts a chosen text into its field. A field with something in it is not written over
+       without asking: what is there was typed by hand. */
     function applyPredefinedText(target, content) {
         let current = target === "end" ? ivoice_notes.text : ivoice_begin_text.text
         if (current && current.trim().length > 0) {
@@ -347,8 +324,7 @@ Item {
     }
 
     /* Written into the document and into the field both: the field reads a sub-property of
-       the json, and changing one of those does not tell the binding anything. Setting the
-       text is what typing into it would have done anyway. */
+       the json, and changing one of those does not tell the binding anything. */
     function writePredefinedText(target, content, append) {
         if (target === "end") {
             let endText = append && ivoice_notes.text ? ivoice_notes.text + "\n" + content
@@ -380,13 +356,12 @@ Item {
                               Contacts.contactBriefDescriptionFromCustomerInfo("", customerInfo))
     }
 
-    /** Writes this address back over the contact it was read from. Only the Contacts table is
-        touched: the documents already made out to this contact keep the address they were
-        made with, which is the address they were sent with.
-
-        The language, the currency and the discount are left alone as well. They are the terms
-        agreed with the contact, and what this document happens to use is not a correction of
-        them - a single invoice in another currency would otherwise change them for good. */
+    /** Writes this address back over the contact it was read from. Only the Contacts table
+        is touched: the documents already made out to this contact keep the address they were
+        sent with.
+    
+        The language, the currency and the discount are left alone: they are the terms agreed
+        with the contact, and one document's currency is not a correction of them. */
     function updateExistingContactFromAddress() {
         if (invoice.isReadOnly || !invoice.json || !invoice.json.customer_info)
             return
@@ -396,8 +371,8 @@ Item {
 
         let customerInfo = invoice.json.customer_info
         let contactId = customerInfo.number
-        // Read again rather than taken from the binding: the focus just moved, and a field
-        // that committed on the way out may have changed the address.
+        // Read again rather than taken from the binding: the focus just moved, and a field that
+        // committed on the way out may have changed the address.
         let rowNr = Contacts.contactRowNrGet(contactId)
         if (rowNr < 0)
             return
@@ -406,12 +381,11 @@ Item {
         if (!invoice.updateContact(rowNr, fields))
             return
 
-        /* Kept here too, as a created contact is: the comparison that hides the links reads
-           this first, and it is the address as it was just written. */
+        /* Kept here too, as a created contact is: the comparison that hides the links reads it. */
         createdContacts[contactId] = JSON.parse(JSON.stringify(customerInfo))
 
-        // The list of the selector is read once from the Contacts table: a row written
-        // afterwards is not read again, so the line that names this contact is corrected here.
+        // The list of the selector is read once from the Contacts table, so the line that names
+        // this contact is corrected here.
         for (let i = 0; i < customerAddressesModel.count; ++i) {
             if (customerAddressesModel.get(i).key === contactId) {
                 customerAddressesModel.setProperty(
@@ -429,14 +403,12 @@ Item {
         if (invoice.isModified) {
             invoice.save()
         }
-        // This is a document of its own, not another save of the one it comes from: see
-        // Invoice.newDocumentSerial.
+        // A document of its own, not another save of the one it comes from - see Invoice.newDocumentSerial.
         invoice.beginNewDocument()
         invoice.setType(invoice.type_invoice)
         invoice.json = Invoice.invoiceCreateFromEstimateObj(invoice.json)
         invoice.tabPos.tableName = "Invoices"
-        // At the end of the Invoices table, which it now belongs to - see duplicateInvoice
-        // for what the -1 this replaces did to a document once it was saved.
+        // At the end of the Invoices table, which it now belongs to.
         invoice.tabPos.rowNr = invoice.tabPosRowCount()
 
         invoice.isNewDocument = true
@@ -452,8 +424,7 @@ Item {
         if (invoice.isModified && !invoice.isReadOnly) {
             invoice.save()
         }
-        // This is a document of its own, not another save of the one it was copied from:
-        // see Invoice.newDocumentSerial.
+        // A document of its own, not another save of the one it was copied from.
         invoice.beginNewDocument()
         invoice.json = Invoice.invoiceDuplicateObj(invoice.json, invoice.tabPos)
         // Check if doc_type is invoice or estimate
@@ -465,14 +436,9 @@ Item {
                 invoice.tabPos.tableName === "Extract") {
             invoice.tabPos.tableName = invoice.tabPos.parentTableName
                 }
-        /* At the end of the table it is going to be saved into - the table it is read from
-           last, as the line above may have changed it. This is what loadNewDocument sets on
-           a document created empty, and the row number a save adds the row at.
-
-           It used to be -1, which names no row: the copy was written at the wrong end of the
-           table, and once saved it was a row the window could not find. The arrows and the
-           Delete command, which both ask what row the document stands on, stayed off on a
-           document that was in the table all along. */
+        /* At the end of the table it is going to be saved into - read last, as the line above may
+           have changed it. It used to be -1, which names no row: the copy was written at the wrong
+           end of the table, and once saved the arrows and Delete stayed off on it. */
         invoice.tabPos.rowNr = invoice.tabPosRowCount()
 
         invoice.isNewDocument = true
@@ -496,7 +462,6 @@ Item {
         if (invoice.isModified) {
             invoice.save()
 
-            // The same sentence as the Save button's, through the same function.
             notifySaved()
         }
 
@@ -514,15 +479,14 @@ Item {
         invoiceItemsTable.updateColDescrWidth()
     }
 
-    /* "Add initial text", "Add final text": a plus and a word, written like everything else in
-       this dialog that does something. */
+    /* "Add initial text", "Add final text": a plus and a word. */
     component AddTextLink: Item {
         id: addLink
 
         property string label: ""
 
-        /** The mark in front of the word: a plus for what it adds, a book for what it
-            takes from the texts kept in the settings. */
+        /** The mark in front of the word: a plus for what it adds, a book for what it takes
+            from the texts kept in the settings. */
         property string iconName: "plus"
 
         signal activated()
@@ -533,8 +497,7 @@ Item {
         Accessible.role: Accessible.Button
         Accessible.name: addLink.label
 
-        /* Out of reach when there is nothing for it to do - see restoreLink: a command that
-           is there and does nothing reads as a command that is broken. */
+        /* Out of reach when there is nothing to do: a command that does nothing reads as broken. */
         readonly property color contentColor: !addLink.enabled ? Stylesheet.disabledColor
                                             : addLinkArea.containsMouse ?
                                                   Stylesheet.accentColorHover
@@ -572,15 +535,13 @@ Item {
     }
 
     /* The list of texts kept for one field, opened from the book beside its label.
-
-       A Popup and not a StyledMenu: a menu is a list of commands and cannot hold a field to
-       type in, and this list is searched once there are more than a handful of texts in it.
-       It borrows the menu's card and its measurements so the two look like one thing. */
+    
+       A Popup and not a StyledMenu: a menu cannot hold a field to type in, and this list is
+       searched once there are more than a handful of texts in it. */
     component PredefinedTextMenu: Popup {
         id: textMenu
 
-        /** Which field this list belongs to: "begin" or "end". A text written for one is
-            never offered for the other. */
+        /** Which field this list belongs to: "begin" or "end". */
         property string target: "begin"
 
         signal chosen(string content)
@@ -588,8 +549,7 @@ Item {
 
         readonly property var texts: window.predefinedTextsFor(target)
 
-        // Searched only when the list is long enough to be worth searching: a field over
-        // three entries is furniture.
+        // Searched only when the list is long enough to be worth searching.
         readonly property bool searchable: texts.length > 6
 
         readonly property var shownTexts: window.filterPredefinedTexts(texts, searchField.text)
@@ -607,8 +567,8 @@ Item {
 
         background: StyledPopupBackground { }
 
-        // A child is not measured by the popup it is declared in: without these two the
-        // card draws at nothing and the list hangs outside it.
+        // A child is not measured by the popup it is declared in: without these two the card
+        // draws at nothing and the list hangs outside it.
         contentWidth: availableWidth
         contentHeight: menuColumn.implicitHeight
 
@@ -636,7 +596,6 @@ Item {
             }
 
             StyledLabel {
-                // Nothing to offer: said plainly, rather than an empty card that looks broken.
                 visible: textMenu.shownTexts.length === 0
                 Layout.fillWidth: true
                 Layout.margins: Stylesheet.popupItemPadding
@@ -653,8 +612,7 @@ Item {
                 clip: true
                 model: textMenu.shownTexts
                 Layout.fillWidth: true
-                // Five entries and then it scrolls, so a long list never grows past the
-                // window it is opening in front of.
+                // Five entries and then it scrolls, so a long list never grows past the window.
                 Layout.preferredHeight: Math.min(contentHeight, 5 * textMenu.rowHeight)
 
                 ScrollIndicator.vertical: ScrollIndicator { }
@@ -687,9 +645,8 @@ Item {
                         }
 
                         StyledLabel {
-                            /* The one proposed first for this language and field. Said in a
-                               word rather than with a tick: a tick here would read as "this
-                               is the text the document already has". */
+                            /* The one proposed first for this language and field. Said in a word rather than with
+                               a tick, which would read as "this is the text the document already has". */
                             visible: Boolean(textRow.modelData.is_default)
                             font: Stylesheet.pillFont
                             color: Stylesheet.labelColor
@@ -754,11 +711,9 @@ Item {
     }
 
     component ColumnsMenu: Popup {
-        /* Which columns of the items table are on screen. A popup with checkboxes rather than
-           a Menu: a menu item closes the menu it is in, and this is a list to go down ticking
-           and unticking - closing after every one would make showing three columns three
-           trips. Not a dialog either: it changes the table under it, and a dialog would be in
-           the way of the one thing the user is looking at. */
+        /* Which columns of the items table are on screen. A popup with checkboxes and not a
+           Menu: a menu item closes the menu it is in, and this is a list to go down ticking and
+           unticking. Not a dialog either: it changes the table under it. */
         id: columnsMenu
 
         implicitWidth: 240 * Stylesheet.pixelScaleRatio
@@ -768,8 +723,7 @@ Item {
         padding: Stylesheet.popupPadding
         modal: false
         focus: true
-        /* Outside the list and not outside its parent: its parent is the whole form now, and
-           a press on the form is a press outside this. */
+        /* Outside the list and not outside its parent: its parent is the whole form. */
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
         background: StyledPopupBackground { }
@@ -778,10 +732,8 @@ Item {
         contentWidth: availableWidth
         contentHeight: columnsColumn.implicitHeight
 
-        /** How much room the list of columns may take: everything the window has, less the
-            line that names the list, the one that restores the columns, and a margin top and
-            bottom. On a phone the window is short and the list scrolls; on a desktop there is
-            room for all of it and nothing scrolls. */
+        /** How much room the list of columns may take: everything the window has, less the two
+            lines around it and a margin. On a phone it scrolls; on a desktop nothing does. */
         readonly property real listRoom: Math.max(2 * Stylesheet.popupItemHeight,
                                                   window.height
                                                   - 2 * Stylesheet.defaultMargin
@@ -790,9 +742,9 @@ Item {
                                                   - restoreLink.implicitHeight
                                                   - 4 * Stylesheet.spacingTight)
 
-        /** Put under the word that opened it, and inside the window whatever happens: worked
-            out when it opens rather than bound, since where an item sits on screen is not a
-            property that tells anybody when it changes. */
+        /** Put under the word that opened it, and inside the window whatever happens: worked out
+            when it opens rather than bound, since where an item sits on screen is not a property
+            that tells anybody when it changes. */
         function placeNear(anchorItem) {
             if (!anchorItem)
                 return
@@ -800,20 +752,18 @@ Item {
             let margin = Stylesheet.defaultMargin
             let corner = anchorItem.mapToItem(window, 0, anchorItem.height)
 
-            // Its trailing edge under the command's, and never off either side.
             let wantedX = corner.x + anchorItem.width - width
             x = Math.max(margin, Math.min(wantedX, window.width - width - margin))
 
-            /* Under the command while there is room for the whole list under it; otherwise as
-               far down as it can go and still be read to the end. */
+            /* Under the command while there is room for the whole list under it. */
             let wantedY = corner.y + Stylesheet.spacingTight
             if (wantedY + height > window.height - margin)
                 wantedY = window.height - margin - height
             y = Math.max(margin, wantedY)
         }
 
-        /** The list is read from the settings when the menu opens, and again whenever one of
-            its own boxes writes to them. A plain object in the settings notifies nobody. */
+        /** Read from the settings when the menu opens, and again whenever one of its own boxes
+            writes to them: a plain object in the settings notifies nobody. */
         property var entries: []
 
         function reload() {
@@ -822,14 +772,12 @@ Item {
 
         onAboutToShow: {
             reload()
-            /* The list is measured before it is placed: where it goes depends on how tall it
-               turned out to be. */
+            /* Measured before it is placed: where it goes depends on how tall it turned out to be. */
             placeNear(columnsAction)
         }
 
         Connections {
-            /* The window is resized, or the form reflows into one column: the menu is placed
-               again, since the command it hangs from has moved. */
+            /* The command it hangs from has moved. */
             target: window
             function onWidthChanged() {
                 if (columnsMenu.opened)
@@ -841,15 +789,13 @@ Item {
             }
         }
 
-        /* Placed again once it is open and once more whenever it changes height: how tall the
-           list turned out to be is settled by the view after the model is handed to it, and a
-           menu placed from the height it had a moment ago hangs over the bottom edge. */
+        /* Placed again once open and whenever it changes height: how tall the list turned out
+           to be is settled by the view after the model is handed to it. */
         onOpened: placeNear(columnsAction)
         onHeightChanged: if (visible) placeNear(columnsAction)
 
         Connections {
-            /* Scrolled away from, it is closed rather than left hanging over a table that has
-               moved out from under it. */
+            /* Closed rather than left hanging over a table that has moved out from under it. */
             target: scrollView.contentItem
             function onContentYChanged() {
                 if (columnsMenu.opened)
@@ -858,8 +804,7 @@ Item {
         }
 
         onClosed: {
-            /* Esc, or a click outside: the keyboard goes back to the word that opened this,
-               and not to whatever cell happened to have it before. */
+            /* The keyboard goes back to the word that opened this, not to whatever cell had it. */
             if (columnsAction)
                 columnsAction.forceActiveFocus()
         }
@@ -876,11 +821,10 @@ Item {
             StyledLabel {
                 id: columnsTitle
 
-                /* The list says what it is before it is read down: without the line, a column
-                   of ticked words beside the table could be taken for the table's own. */
+                /* Without the line, a column of ticked words beside the table could be taken for the
+                   table's own. */
                 text: qsTr("Visible columns")
                 font: Stylesheet.cardTitleFont
-                // The name of a list, not one of its lines: quieter than what it names.
                 color: Stylesheet.labelColor
                 Layout.fillWidth: true
                 Layout.leftMargin: Stylesheet.popupItemPadding
@@ -890,9 +834,8 @@ Item {
             }
 
             ListView {
-                /* A view and not a row of boxes one under the other: on a phone the window is
-                   not as tall as the list, and the end of it was drawn below the bottom edge
-                   where it could not be reached. */
+                /* A view and not a row of boxes: on a phone the window is not as tall as the list, and
+                   the end of it was drawn below the bottom edge where it could not be reached. */
                 id: columnsList
 
                 model: columnsMenu.entries
@@ -916,9 +859,8 @@ Item {
                     checked: modelData.shown
                     // A line of a list - see StyledCheckBox.menuIndicator.
                     menuIndicator: true
-                    /* A column the document cannot be read without is in the list, ticked and
-                       out of reach: the list is the table, and one that showed only what can
-                       be put away would read as the whole of it. */
+                    /* A column the document cannot be read without is in the list, ticked and out of reach:
+                       a list showing only what can be put away would read as the whole table. */
                     enabled: modelData.canHide
 
                     onToggled: {
@@ -927,8 +869,7 @@ Item {
                     }
 
                     StyledIcon {
-                        /* Why that line cannot be changed, at the end of it: a box that is
-                           ticked and does not answer says nothing by itself. */
+                        /* Why that line cannot be changed: a box that is ticked and does not answer says nothing. */
                         visible: columnsEntry.shownAsFixed
                         name: "lock"
                         size: Stylesheet.iconSizeSmall
@@ -1119,10 +1060,6 @@ Item {
     }
 
     ColumnLayout { // The form: one scrolling page
-        /* A locked document says so in the mark beside its name in the bar above - see
-           StatePill in DlgInvoice. It used to say it here too, in a banner across the whole
-           width of the form, which took a line of the page away on every read only
-           document to repeat what the mark already carries. */
         anchors.fill: parent
         anchors.margins: Stylesheet.defaultMargin
         spacing: Stylesheet.defaultMargin
@@ -1134,13 +1071,12 @@ Item {
             id: scrollView
             clip: true
 
-            /* Only where there is something to scroll: a short document on a tall window had
-               a full-height bar beside it saying there was nowhere to go. */
+            /* Only where there is something to scroll: a short document on a tall window had a
+               full-height bar beside it saying there was nowhere to go. */
             ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
-            /* The room the bar takes, and none when it is not there. Taking it away widens the
-               form, which can only make the page shorter - never tall enough to call the bar
-               back - so the two settle at once instead of chasing each other. */
+            /* Taking the bar's room away widens the form, which can only make the page shorter -
+               never tall enough to call the bar back - so the two settle at once. */
             readonly property real scrollBarWidth: ScrollBar.vertical.visible ?
                                                        ScrollBar.vertical.width : 0
 
@@ -1148,14 +1084,13 @@ Item {
             Layout.fillHeight: true
             contentHeight: columnLayout.height
 
-            // The page never scrolls sideways: left unset, a ScrollView takes its content
-            // width from its child, and one element wider than the screen drags the whole
-            // form. The trade: such an element is cut off instead. The table scrolls itself.
+            // The page never scrolls sideways: left unset, a ScrollView takes its content width from
+            // its child, and one element wider than the screen drags the whole form. The table
+            // scrolls itself; anything else wider than the page is cut off.
             contentWidth: availableWidth - scrollBarWidth
 
             ColumnLayout {
-                /* The form stops growing past a point and the margins grow instead, the way a
-                   page does. */
+                /* The form stops growing past a point and the margins grow instead, as a page does. */
                 id: columnLayout
 
                 readonly property real maximumPageWidth: 1200 * Stylesheet.pixelScaleRatio
@@ -1163,20 +1098,17 @@ Item {
                     scrollView.availableWidth - scrollView.scrollBarWidth - Stylesheet.defaultMargin
 
                 width: Math.min(maximumPageWidth, availablePageWidth)
-                // Centred in what is left, so the margins are even on both sides.
                 x: Math.max(0, (availablePageWidth - width) / 2)
 
                 spacing: Stylesheet.defaultMargin
 
                 GridLayout { // Who the document is for, and what it is
-                    // Side by side while there is room for both, stacked otherwise, so a
-                    // narrow screen never has to scroll sideways to reach the address.
+                    // Side by side while there is room for both, stacked otherwise.
                     columns: window.compactLayout ? 1 : 2
                     columnSpacing: Stylesheet.defaultMargin
                     rowSpacing: Stylesheet.defaultMargin
 
-                    // Without this the grid takes the width of its content and the cards have
-                    // nothing to fill against.
+                    // Without this the grid takes the width of its content and the cards have nothing to fill against.
                     Layout.fillWidth: true
 
                     StyledCard { // The customer the document is addressed to
@@ -1185,33 +1117,25 @@ Item {
                         iconName: "person"
                         title: qsTr("Customer")
 
-                        /* The one control that opens and closes the address, in the title line
-                           where it costs the panel nothing and stays in one place - it used to
-                           be two links in two different rows, one beside the address and one
-                           beside the word "Indirizzo", so the thing that closed the fields was
-                           never where the thing that opened them had been. */
+                        /* The one control that opens and closes the address, in the title line where it costs
+                           the panel nothing and stays in one place. */
                         actionText: window.customerAddressSummary.length === 0 ? "" :
                                         window.customerAddressExpanded ? qsTr("Done")
                                                                        : qsTr("Edit")
-                        // A pencil to open, a tick to close: the word says which, the
-                        // drawing is what is found first in a line of text.
+                        // A pencil to open, a tick to close.
                         actionIconName: window.customerAddressExpanded ? "check" : "pencil"
                         onActionTriggered: {
-                            /* The field being typed in writes what is in it when it loses the
-                               focus, and a field that is hidden first never loses it: the last
-                               thing typed would be dropped. */
+                            /* The field being typed in writes what is in it when it loses the focus, and a field
+                               that is hidden first never loses it: the last thing typed would be dropped. */
                             window.forceActiveFocus()
                             window.customerAddressEditing = !window.customerAddressEditing
                         }
-                        /* Both panels of this row are as tall as the taller, and the shorter
-                           carries the difference as empty card under its last row - never
-                           inside it, which would leave a gap in the middle. */
+                        /* Both panels of this row are as tall as the taller, and the shorter carries the
+                           difference as empty card under its last row, not inside it. */
                         Layout.fillHeight: !window.compactLayout
                         Layout.fillWidth: true
 
                         RowLayout {
-                            // The contact this document is addressed to, and the button that
-                            // keeps the address below as a new contact.
                             Layout.fillWidth: true
                             Layout.bottomMargin: Stylesheet.spacingBase
                             spacing: Stylesheet.spacingTight
@@ -1220,8 +1144,7 @@ Item {
                                 id: address_customer_selector
                                 filled: true
                                 Layout.fillWidth: true
-                                /* No minimum: the list opens exactly as wide as the field,
-                                   which here is the whole panel. */
+                                /* No minimum: the list opens exactly as wide as the field. */
                                 popupAlign: Qt.AlignRight
 
                                 enabled: !invoice.isReadOnly
@@ -1244,10 +1167,8 @@ Item {
                                 onCurrentKeySet: function(key, isExistingKey) {
                                     if (isExistingKey) {
                                         var contactId = key
-                                        /* Read from what was typed rather than from the
-                                           Contacts table: a contact created here is usually
-                                           in the table already, but when its row could not be
-                                           written yet the table would hand back an empty
+                                        /* Read from what was typed rather than from the Contacts table: when the row of a
+                                           contact created here could not be written yet, the table would hand back an empty
                                            address and wipe the one it was made from. */
                                         if (window.createdContacts[contactId]) {
                                             invoice.json.customer_info =
@@ -1264,17 +1185,10 @@ Item {
                                             invoice_due_date.update()
                                             updateViewAddress()
                                         }
-                                        /* The whole address has just been replaced by the
-                                           contact's: what is wanted now is to see it, not the
-                                           boxes it went into. Unless the line chosen is the
-                                           empty one at the top of the list, which leaves
-                                           nothing to show and everything to type - decided
-                                           here as updateView decides it on a document that
-                                           arrives without an address.
-
-                                           The document is marked first: the summary is read
-                                           from it, and a binding that has not been told
-                                           anything still holds the address of a moment ago. */
+                                        /* The address has just been replaced by the contact's: what is wanted now is to see it,
+                                           not the boxes it went into - unless the line chosen is the empty one at the top of the
+                                           list. The document is marked first: the summary is read from it, and a binding that has
+                                           not been told anything still holds the address of a moment ago. */
                                         setDocumentModified()
                                         window.customerAddressEditing =
                                                 window.customerAddressSummary.length === 0
@@ -1288,9 +1202,7 @@ Item {
                         }
 
                         StyledLabel {
-                            /* The address as it is printed, which is what the panel shows
-                               while there is nothing to correct: the eight boxes are what it
-                               is typed into, not what it is. */
+                            /* The address as it is printed, shown while there is nothing to correct. */
                             id: addressSummary
 
                             visible: !window.customerAddressExpanded
@@ -1313,7 +1225,6 @@ Item {
                             text: window.customerPlaceSummary
                         }
 
-                        /* No "Address" heading over the fields. */
 
                         StyledTextField {
                             id: address_business_name
@@ -1331,9 +1242,8 @@ Item {
                         }
 
                         RowLayout {
-                            // Must be able to shrink with the card: without this the row keeps
-                            // the sum of its fields, which scales with pixelScaleRatio and
-                            // overflows a narrow screen.
+                            // Must be able to shrink with the card: without this the row keeps the sum of its
+                            // fields, which scales with pixelScaleRatio and overflows a narrow screen.
                             visible: window.customerAddressExpanded
                             Layout.fillWidth: true
                             spacing: Stylesheet.spacingTight
@@ -1461,17 +1371,12 @@ Item {
                             }
                         }
 
-                        /* What to do with an address that is not the one the Contacts table
-                           holds: correct the contact, or file this as one more contact. Both
-                           are offered on a document addressed to a contact, and the choice is
-                           left to the user - the same typing is a corrected address on one
-                           document and a second address of the same company on another. */
-                        /* A Flow and not a row, as under the texts: a row keeps both commands
-                           on one line whatever it costs, and a command carries its full width
-                           and cannot give it up - on a phone, with both of them there, the two
-                           pushed the panel wider than the window and took the fields and the
-                           Done beside the title out of line with it. Here the second drops to
-                           the line below instead. */
+                        /* What to do with an address that is not the one the Contacts table holds: correct the
+                           contact, or file this as one more contact. The same typing is a corrected address on
+                           one document and a second address of the same company on another, so both are offered.
+                        
+                           A Flow and not a row: a command carries its full width and cannot give it up, and on a
+                           phone the two pushed the panel wider than the window. Here the second drops below. */
                         Flow {
                             id: contactLinks
 
@@ -1483,9 +1388,8 @@ Item {
                             spacing: Stylesheet.spacingBase
 
                             AddTextLink {
-                                /* Writes the address over the contact it came from. Not there
-                                   on a document addressed to somebody who is not a contact:
-                                   there would be nothing to write over. */
+                                /* Not there on a document addressed to somebody who is not a contact: there would be
+                                   nothing to write over. */
                                 visible: window.addressIsExistingContact
                                 iconName: "pencil"
                                 label: qsTr("Update existing contact")
@@ -1493,30 +1397,19 @@ Item {
                             }
 
                             AddTextLink {
-                                // Somebody with a cross: this address becomes one more of
-                                // them in the Contacts table.
                                 iconName: "person-plus"
                                 label: qsTr("Save as new contact")
                                 onActivated: window.createContactFromAddress()
                             }
                         }
 
-                        /* No line here saying that these fields change the document and not
-                           the contact. */
 
                         RowLayout {
-                            /* The discount agreed with the contact and copied onto the
-                               document when it is picked - see setDocumentDiscountPercentage.
-                               Said here because this is where it comes from; the figure lives
-                               in the totals. Worth saying at all because picking a contact is
-                               the one way a discount reaches the document without being typed,
-                               and the totals are a long way down on a phone.
-
-                               A note and not a command: it reports what the document carries,
-                               while the two lines above it change something. Dressed as they
-                               are it read as a third command - the more so since they stack on
-                               a narrow window - so it is quiet text instead, held off them by
-                               a line of air. */
+                            /* The discount agreed with the contact and copied onto the document when it is picked -
+                               see setDocumentDiscountPercentage. Said here because picking a contact is the one way a
+                               discount reaches the document without being typed, and the totals are a long way down
+                               on a phone. A note and not a command: the two lines above it change something, this one
+                               only reports. */
                             visible: window.documentDiscountPercentage.length > 0
                             Layout.fillWidth: true
                             Layout.topMargin: Stylesheet.spacingBase
@@ -1530,10 +1423,7 @@ Item {
                             }
 
                             StyledLabel {
-                                /* The click is kept: the figure itself lives in the totals and
-                                   this takes you to it. A shortcut for whoever finds it -
-                                   hence the hand and the lift under the pointer - not a thing
-                                   the line announces about itself. */
+                                /* The click is kept: the figure lives in the totals and this takes you to it. */
                                 id: discountLink
 
                                 Layout.fillWidth: true
@@ -1560,13 +1450,10 @@ Item {
                         }
 
                         StyledCard { // The rest of the address
-                            /* Folded away, not taken away: most documents need none of these,
-                               and the ones that do open the group by themselves. */
+                            /* Folded away, not taken away: the documents that need these open the group themselves. */
                             id: customerExtraGroup
 
-                            // Part of the address, so it follows it: offering "More customer
-                            // fields" under an address shown as four lines of text says that
-                            // there are fields somewhere, without saying where.
+                            // Part of the address, so it follows it.
                             visible: window.customerAddressExpanded
                             plain: true
                             collapsible: true
@@ -1759,7 +1646,6 @@ Item {
                     StyledCard { // The document's own data
                         id: documentCard
 
-                        /* Level with the panel beside it - see there. */
                         iconName: "document"
                         title: invoice.isEstimate() ? qsTr("Estimate") : qsTr("Invoice")
                         Layout.fillHeight: !window.compactLayout
@@ -1773,9 +1659,8 @@ Item {
                                 fieldsWidth >= 320 * Stylesheet.pixelScaleRatio ? 2 : 1
 
                         GridLayout {
-                            /* Six fields in a grid that reflows, instead of six rows of a
-                               label and a short value with the rest of the width empty: a date
-                               is ten characters wide whatever room it is given. */
+                            /* Six fields in a grid that reflows, instead of six rows with the width left empty:
+                               a date is ten characters wide whatever room it is given. */
                             columns: documentCard.fieldColumns
                             rowSpacing: Stylesheet.spacingBase + Stylesheet.spacingTight
                             columnSpacing: Stylesheet.spacingBase + Stylesheet.spacingTight
@@ -1795,13 +1680,9 @@ Item {
                                     filled: true
                                     Layout.fillWidth: true
                                     readOnly: invoice.isReadOnly
-                                    /* Written by updateViewDocumentInfo and not bound to the
-                                       json: a binding is worked out again only when the json
-                                       is another object, and a document duplicated is the same
-                                       object with a new number written into it - the field
-                                       went on showing the number of the document it came from.
-                                       Typing in the field would have undone the binding in any
-                                       case. */
+                                    /* Written by updateViewDocumentInfo and not bound to the json: a binding is worked out
+                                       again only when the json is another object, and a document duplicated is the same
+                                       object with a new number written into it. */
                                     onEditingFinished: {
                                         if (modified) {
                                             invoice.json.document_info.number = text
@@ -2026,8 +1907,7 @@ Item {
                         }
 
                         StyledCard { // The rest of the document's data
-                            /* The order it answers to, and how the figures are rounded: set
-                               once in the settings for most people, so folded away here. */
+                            /* Set once in the settings for most people, so folded away here. */
                             id: documentExtraGroup
 
                             plain: true
@@ -2126,9 +2006,7 @@ Item {
                                 }
 
                                 StyledLabel {
-                                    // The fields whose names the user chooses, in the
-                                    // settings. They are fields of the document and are
-                                    // printed together with the data above them.
+                                    // Chosen in the settings. Fields of the document, printed with the data above them.
                                     Layout.columnSpan: 2
                                     Layout.topMargin: Stylesheet.spacingBase
                                     text: qsTr("Additional info")
@@ -2363,13 +2241,11 @@ Item {
                 }
 
                 StyledCard { // Everything the document says in words
-                    /* The three pieces of writing of a document in one panel. */
                     iconName: "text"
                     title: qsTr("Texts")
                     Layout.fillWidth: true
 
                     StyledLabel {
-                        // A label of its own now that the panel is not named after it.
                         text: qsTr("Object")
                     }
 
@@ -2388,8 +2264,7 @@ Item {
                     }
 
                     RowLayout {
-                        /* The name of the field, and beside it the way to fill it from the
-                           texts kept in the settings. */
+                        /* The name of the field, and beside it the way to fill it from the kept texts. */
                         visible: window.beginTextShown
                         Layout.fillWidth: true
                         Layout.topMargin: Stylesheet.spacingBase
@@ -2411,9 +2286,7 @@ Item {
                                 id: beginTextMenu
 
                                 target: "begin"
-                                // Hung from the right edge of the command, which sits at the
-                                // right edge of the panel: from the left it would open out of
-                                // the window.
+                                // Hung from the right edge: from the left it would open out of the window.
                                 x: parent.width - width
                                 y: parent.height + Stylesheet.spacingTight
 
@@ -2431,8 +2304,7 @@ Item {
                         visible: window.beginTextShown
                         filled: true
                         Layout.fillWidth: true
-                        // Two or three lines to start with. Taller, and the table - which
-                        // is what the document is - would begin below the fold.
+                        // Taller, and the table - which is what the document is - would begin below the fold.
                         Layout.minimumHeight: 54 * Stylesheet.pixelScaleRatio
                         readOnly: invoice.isReadOnly
                         text: invoice.json && invoice.json.document_info && invoice.json.document_info.text_begin
@@ -2445,9 +2317,8 @@ Item {
                             }
                         }
 
-                        /* Emptied and left: the field goes away again and the command comes
-                           back. Emptied and still being typed in: it stays, or it would vanish
-                           from under the cursor on the first backspace. */
+                        /* Emptied and left: the field goes away again. Emptied and still being typed in: it
+                           stays, or it would vanish from under the cursor on the first backspace. */
                         onActiveFocusChanged: {
                             if (!activeFocus && text.length === 0)
                                 window.beginTextRequested = false
@@ -2523,9 +2394,8 @@ Item {
                     }
 
                     Flow {
-                        /* What is not there yet, offered rather than left standing empty. A
-                           Flow and not a row: two commands and a narrow window, and the second
-                           one goes under the first instead of pushing the panel open. */
+                        /* A Flow and not a row: on a narrow window the second command goes under the first
+                           instead of pushing the panel open. */
                         visible: !invoice.isReadOnly
                                  && (!window.beginTextShown || !window.endTextShown)
                         Layout.fillWidth: true
@@ -2541,10 +2411,8 @@ Item {
                             }
                         }
 
-                        /* Only the two commands that open a field here. The book that fills
-                           it from the predefined texts belongs beside the field itself, once
-                           it is open: here it stood in a row of commands that are all about
-                           making the field appear. */
+                        /* Only the commands that open a field. The book that fills it belongs beside the field
+                           itself, once it is open. */
 
                         AddTextLink {
                             visible: !window.endTextShown
@@ -2558,23 +2426,19 @@ Item {
                 }
 
                 StyledCard {
-                    /* What is being charged and what it comes to: one panel, not two. As two,
-                       with a gap of page between them, they read as two subjects when they are
-                       the same subject read twice. */
+                    /* What is being charged and what it comes to: one panel, not two. */
                     id: itemsCard
 
                     title: qsTr("Items")
                     iconName: "list"
 
-                    /* Which columns are on screen, at the end of the panel's own title line:
-                       it is about the table and nothing else, and costs the table no height. */
+                    /* At the end of the panel's own title line: it is about the table and costs it no height. */
                     actionText: qsTr("Columns")
                     actionIconName: "columns"
                     toolTip: window.toolTip
 
-                    /* The names of the columns that are put away and are not empty, so that a
-                       discount nobody can see is still announced. Worked out once here rather
-                       than twice, since the mark and its words are the same question. */
+                    /* The columns that are put away and are not empty, so a discount nobody can see is
+                       still announced. Worked out once: the mark and its words are the same question. */
                     readonly property var hiddenWithData: window.hiddenItemColumnsWithData()
                     actionMarked: hiddenWithData.length > 0
                     actionToolTipText: hiddenWithData.length > 0 ?
@@ -2591,25 +2455,21 @@ Item {
                     ColumnsMenu {
                         id: columnsMenu
 
-                        /* Held by the window and not by the panel, so that it can be kept
-                           inside the window on a screen that is not as tall as the form - see
-                           placeNear, which puts it under the word that opens it. */
+                        /* Held by the window and not by the panel, so it can be kept inside the window on a
+                           screen that is not as tall as the form - see placeNear. */
                         parent: window
 
-                        // Where it opens from, and what Esc gives the keyboard back to.
                         columnsAction: itemsCard.actionItem
                     }
 
                     Layout.fillWidth: true
                     contentSpacing: Stylesheet.spacingBase
-                    // The names of the columns sit right under the name of the panel: two
-                    // headings, one block - see StyledCard.titleSpacing.
+                    // The names of the columns sit right under the name of the panel - see StyledCard.titleSpacing.
                     titleSpacing: Stylesheet.spacingTight
 
                     GridLayout { // The lines of the document, and what they come to
-                        // Side by side while there is room for both, stacked otherwise: the
-                        // table scrolls sideways on a narrow screen, and a column of totals
-                        // beside it would be scrolled out of sight with it.
+                        // Side by side while there is room: the table scrolls sideways on a narrow screen, and
+                        // a column of totals beside it would be scrolled out of sight with it.
                         id: itemsGrid
 
                         columns: window.compactLayout ? 1 : 3
@@ -2620,14 +2480,12 @@ Item {
                     ColumnLayout {
                         id: itemsColumn
 
-                        /* Pinned to the top of the row, like the totals beside it. */
                         Layout.alignment: Qt.AlignTop
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         spacing: Stylesheet.spacingBase
 
                         RowLayout {
-                            /* No heading over the table and no line of instructions beside it. */
                             visible: appSettings.isInternalVersion()
                             Layout.fillWidth: true
                             spacing: Stylesheet.spacingBase
@@ -2640,15 +2498,10 @@ Item {
                         // There is a warning on the HorizontalHeaderView row, but apparently nothing appens.
                         // Maybe some values are not immediately loaded
                         Item {
-                            /* The place the names of the columns keep in the column, which
-                               never moves; the heading itself sits inside it and slides down
-                               with the page - see headerSlot in followOffsetOf. The same two
-                               items as the totals, and for the same reason: a heading laid out
-                               by the column would be put back at the next pass.
-
-                               Painted over the rows rather than under them: once it moves it
-                               stands on top of the table, and its cells carry a solid colour
-                               for exactly this. */
+                            /* The place the names of the columns keep in the column, which never moves; the heading
+                               itself sits inside it and slides down with the page - see followOffsetOf. A heading
+                               laid out by the column would be put back at the next pass. Painted over the rows, not
+                               under them: once it moves it stands on top of the table. */
                             id: headerSlot
 
                             Layout.fillWidth: true
@@ -2692,12 +2545,11 @@ Item {
                                 syncView: invoiceItemsTable
                                 reuseItems: false
                                 visible: true
-                                // Unlike the items table this view had no clipping, so any header cell
-                                // laid out past its right edge stayed painted instead of being cut off.
+                                // Unlike the items table this view had no clipping, so a header cell laid out past its
+                                // right edge stayed painted instead of being cut off.
                                 clip: true
 
-                                /* Inside the slot and not in the column, so this y is the
-                                   heading's own and stays where it is put. */
+                                /* Inside the slot and not in the column, so this y is the heading's own. */
                                 property real followOffset: 0
 
                                 width: headerSlot.width
@@ -2714,13 +2566,10 @@ Item {
                                 delegate: DelegateChooser {
                                     DelegateChoice {
                                         Item {
-                                            /* As tall as the name it holds and no taller. */
                                             implicitHeight: headerCellLabel.implicitHeight
                                                             + 2 * Stylesheet.spacingTight
 
                                             Rectangle {
-                                                /* The colour of the panel, so the heading is part
-                                                   of the table rather than a band laid over it. */
                                                 anchors.fill: parent
                                                 color: Stylesheet.rowColorOpaque
                                             }
@@ -2733,28 +2582,18 @@ Item {
                                                 verticalAlignment: Qt.AlignVCenter
 
                                                 clip: true
-                                                /* A column is as wide as the setting says, not as
-                                                   wide as its name: a name that no longer fits
-                                                   ends in an ellipsis rather than being cut
-                                                   through the middle of a letter. */
+                                                /* A column is as wide as the setting says, not as wide as its name. */
                                                 elide: Text.ElideRight
                                                 text: invoiceItemsTable.columnTitle(model.column)
                                                 horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
-                                                /* The name of a column, which has to be legible
-                                                   from any row of the table: at the size of a
-                                                   field label, and in the same grey, it was the
-                                                   faintest thing on the page. Full strength, and
-                                                   the weight is what tells it from the figures
-                                                   rather than the colour. */
+                                                /* Legible from any row of the table: full strength, and the weight is what tells it
+                                                   from the figures rather than the colour. */
                                                 color: Stylesheet.textColor
                                                 font: Stylesheet.tableHeaderFont
                                             }
 
                                             Rectangle {
-                                                /* Ends the heading. Stronger than the lines
-                                                   between the rows, which are a help in reading
-                                                   across one line and nothing more: this one is
-                                                   where the names stop and the document starts. */
+                                                /* Ends the heading: stronger than the lines between the rows. */
                                                 anchors.left: parent.left
                                                 anchors.right: parent.right
                                                 anchors.bottom: parent.bottom
@@ -2817,7 +2656,6 @@ Item {
                                         dragColumnNo = -1
                                         let colPos = 0;
                                         for (let c = 0; c < horizontalHeader.columns; ++c) {
-                                            /* Where this column ends. */
                                             colPos += horizontalHeader.columnWidth(c) + horizontalHeader.columnSpacing
                                             if (Math.abs(colPos - posx) < 7) {
                                                 dragColumnNo = c
@@ -2841,33 +2679,25 @@ Item {
 
                             Layout.fillWidth: true
                             contentHeight: getTableHeigth()
-                            // Room under the rows for the horizontal bar, so it does not sit on top
-                            // of the last one. The view is exactly as tall as its content, so the
-                            // strip has to be asked for.
+                            // Room under the rows for the horizontal bar: the view is exactly as tall as its content.
                             Layout.minimumHeight: contentHeight + horizontalBarHeight
-                            /* The cells touch: a gap between them would cut the tint of a row
-                               into pieces, and the tint is what tells one row from the next
-                               now that the cells carry no frame. Each cell pads its own text. */
+                            /* The cells touch: a gap would cut the tint of a row into pieces, and the tint is what
+                               tells one row from the next now that the cells carry no frame. */
                             rowSpacing: 0
                             columnSpacing: 0
 
-                            /* A bar to drag the table sideways with: on a touch screen a drag
-                               started on a cell puts it into edit and raises the keyboard. */
-                            /* Reserved only where a bar will occupy it, or the desktop carries
-                               an empty strip under the table. */
+                            /* A bar to drag the table sideways with: on a touch screen a drag started on a cell
+                               puts it into edit and raises the keyboard. Its strip is reserved only where it shows. */
                             readonly property real overflowTolerance: 1
                             readonly property int horizontalBarHeight: (window.compactLayout
                                                                        || contentWidth > width + overflowTolerance)
                                                                       ? 14 * Stylesheet.pixelScaleRatio : 0
 
                             ScrollBar.horizontal: ScrollBar {
-                                // Always there when narrow, since the table is wider than the screen
-                                // whatever the document contains. On a wide screen only when the columns
-                                // really do not fit - a dialog left narrow, or every column switched on.
+                                // Always there when narrow; on a wide screen only when the columns really do not fit.
                                 policy: window.compactLayout ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
-                                // Thickness through implicitHeight, never height: Qt places an attached
-                                // scroll bar from its implicit size, and setting height outright moves
-                                // it over the first row. Same value as the strip reserved above.
+                                // Thickness through implicitHeight, never height: Qt places an attached scroll bar from
+                                // its implicit size, and setting height outright moves it over the first row.
                                 implicitHeight: invoiceItemsTable.horizontalBarHeight
                             }
 
@@ -2980,25 +2810,21 @@ Item {
                             /* How much wider than its own width each column is drawn. */
                             property real columnStretch: 1
 
-                            /* The width a column asks for before any of that: what was stored
-                               for it, or what its header says. */
+                            /* What was stored for the column, or what its header says. */
                             function baseColumnWidth(column) {
                                 let header = invoiceItemsModel.headers[column]
                                 if (!header)
                                     return 0
 
-                                /* Whether the column is there at all is settled in one place -
-                                   window.isItemColumnShown - which the heading, the rows, the
-                                   trailing row and the Columns menu all read. A width of zero
-                                   is how this table hides a column. */
+                                /* Settled in one place - window.isItemColumnShown - which the heading, the rows and the
+                                   Columns menu all read. A width of zero is how this table hides a column. */
                                 if (!window.isItemColumnShown(header.id))
                                     return 0
 
                                 let settingIdColumnWidth = 'width_' + header.id
                                 let viewAppearance = appSettings.data.interface.invoice.views[currentView].appearance
 
-                                // Room for the menu affordance beside the row number, only
-                                // where that menu exists. After the visibility checks above,
+                                // Room for the menu affordance beside the row number. After the visibility checks above,
                                 // so a column switched off still reports zero.
                                 if (column === 0 && !invoice.isReadOnly)
                                     return 46 * Stylesheet.pixelScaleRatio
@@ -3012,28 +2838,21 @@ Item {
                             }
 
                             columnWidthProvider: function(column) {
-                                /* Worked out in one place - baseColumnWidth - and only
-                                   stretched here. */
                                 let base = baseColumnWidth(column)
                                 if (base <= 0)
                                     return 0
 
-                                // The room beside the row number is a fixed amount, not a
-                                // share of the table: it holds a drawing, not a figure.
+                                // A fixed amount, not a share of the table: it holds a drawing, not a figure.
                                 if (column === 0)
                                     return base
 
-                                /* Description is sized by applyColDescrWidth and is never
-                                   stretched: it is the column the others are stretched instead
-                                   of. */
+                                /* Description is sized by applyColDescrWidth: it is the column the others are stretched
+                                   instead of. */
                                 return column === 4 ? base : base * columnStretch
                             }
 
-                            /* The row the pointer is on, -1 when it is elsewhere. One handler
-                               for the table rather than one per cell: there are eleven kinds of
-                               cell, and each would have had to find its row and agree with the
-                               others about it. The handler only watches - it takes no clicks
-                               away from the cells under it. */
+                            /* The row the pointer is on, -1 when it is elsewhere. One handler for the table rather
+                               than one per cell; it only watches, and takes no clicks from the cells under it. */
                             property int hoveredRow: -1
 
                             HoverHandler {
@@ -3049,9 +2868,8 @@ Item {
                             }
 
                             rowHeightProvider: function(row) {
-                                /* A negative value sizes the row from its cells, so it grows
-                                   by one line per line of description; the original threw
-                                   instead, which Qt treats the same way. */
+                                /* A negative value sizes the row from its cells, so it grows by one line per line of
+                                   description. */
                                 return -1
                             }
 
@@ -3063,40 +2881,31 @@ Item {
                                     StyledTextField {
                                         id: rowNumberCell
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
+                                        /* Declared rather than taken from the context: a context property that is not there
+                                           yet reads as undefined, and every row would come out the same colour. */
                                         required property int row
                                         // A cell of the table: the colour of its row, no
                                         // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
-                                        // Only while the keyboard is on the table: the current cell
-                                        // stays set afterwards, and would go on looking like it is being
-                                        // edited once the focus has moved to a field outside.
+                                        // Only while the keyboard is on the table: the current cell stays set afterwards, and
+                                        // would go on looking edited once the focus has moved to a field outside.
                                         selected: current && invoiceItemsTable.activeFocus
 
-                                        // Captured from the model, so the mouse area below does not have
-                                        // to resolve them through its own context.
+                                        // Captured from the model, so the mouse area below does not resolve them through its context.
                                         readonly property int cellRow: model.row
                                         readonly property int cellColumn: model.column
 
                                         readOnly: true
                                         borderless: true
                                         horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
-                                        /* A "+" on the trailing row instead of the "*" the
-                                           model puts there. */
+                                        /* A "+" on the trailing row instead of the "*" the model puts there. */
                                         text: invoiceItemsTable.isNewRow(row) ? "+" : model.display
-                                        /* Quieter than what the row says: the number is how a
-                                           line is referred to, not part of what is charged.
-                                           The "+" keeps the accent - it is a command. */
+                                        /* Quieter than what the row says; the "+" keeps the accent, being a command. */
                                         color: invoiceItemsTable.isNewRow(row) ? Stylesheet.accentColor
                                                                                : Stylesheet.mutedTextColor
-                                        /* Only the weight, never the whole font group: the
-                                           base sets font.features for tabular figures, and
-                                           assigning font here would throw that away along with
-                                           everything else in it. */
+                                        /* Only the weight, never the whole font group: the base sets font.features for tabular
+                                           figures, and assigning font here would throw that away. */
                                         font.bold: invoiceItemsTable.isNewRow(row)
                                         verticalAlignment: Qt.AlignVCenter
 
@@ -3107,14 +2916,11 @@ Item {
                                             }
                                         }
 
-                                        /* The row's own menu, which is where the commands of
-                                           the items table live at every width. In the row
-                                           number cell: it is read only, and adding a column
-                                           would shift the hard coded indices below. */
+                                        /* The row's own menu, which is where the commands of the items table live at every
+                                           width. In the row number cell: it is read only, and adding a column would shift the
+                                           hard coded indices below. */
                                         Item {
-                                            /* The ⋮ and the ground it is hovered on. The icon
-                                               is a drawing and nothing more - it has no hover
-                                               state of its own and nothing to hang a name on -
+                                            /* The icon is a drawing and nothing more - no hover state, nothing to hang a name on -
                                                so it is wrapped in something that has both. */
                                             id: rowMenuHandle
 
@@ -3125,18 +2931,13 @@ Item {
                                             anchors.rightMargin: Stylesheet.spacingBase
                                             anchors.verticalCenter: parent.verticalCenter
 
-                                            /** What StyledToolTip.request asks of whatever it
-                                                is handed. A Control carries one of these; a
-                                                plain Item does not, so it is kept here and the
-                                                handler below sets it. */
+                                            /** What StyledToolTip.request asks of what it is handed: a plain Item carries none, so
+                                                the handler below sets it. */
                                             property bool hovered: false
 
                                             StyledIcon {
-                                                /* Drawn, not the character "⋮": that is text,
-                                                   so it comes out at the size of the text
-                                                   around it and in whatever shape the font of
-                                                   the platform gives it - which was small
-                                                   enough to be missed. */
+                                                /* Drawn, not the character "⋮": that comes out at the size of the surrounding text and
+                                                   in whatever shape the platform's font gives it. */
                                                 anchors.centerIn: parent
                                                 name: "more"
                                                 size: Stylesheet.iconSize
@@ -3144,10 +2945,8 @@ Item {
                                             }
 
                                             HoverHandler {
-                                                /* Not a MouseArea: the cell already has one,
-                                                   and a second one over it would take the
-                                                   click that opens the menu. A handler watches
-                                                   the pointer without taking anything from it. */
+                                                /* Not a MouseArea: the cell already has one, and a second over it would take the click
+                                                   that opens the menu. */
                                                 onHoveredChanged: {
                                                     rowMenuHandle.hovered = hovered
                                                     if (window.toolTip) {
@@ -3159,13 +2958,9 @@ Item {
                                         }
 
                                         MouseArea {
-                                            // Clicking the cell makes its row the current one and
-                                            // opens the menu of that row.
                                             enabled: !invoice.isReadOnly
                                             anchors.fill: parent
                                             onClicked: {
-                                                // The name of the command is of no use once the
-                                                // command has been given.
                                                 if (window.toolTip)
                                                     window.toolTip.dismiss()
                                                 let index = invoiceItemsModel.index(rowNumberCell.cellRow,
@@ -3185,13 +2980,7 @@ Item {
                                     StyledKeyDescrComboBox {
                                         id: invoice_item_types
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         selected: current && invoiceItemsTable.activeFocus
@@ -3272,13 +3061,7 @@ Item {
                                     column: 2
                                     StyledKeyDescrComboBox {
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         // The name of the column while the row holds nothing - see the "*" row.
@@ -3357,16 +3140,9 @@ Item {
                                     column: 3
                                     StyledTextField {
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
-                                        // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
                                                              invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
@@ -3428,16 +3204,9 @@ Item {
                                     column: 4
                                     StyledTextArea {
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
-                                        // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
                                                              invoiceItemsTable.columnTitle(model.column) : ""
                                         id: textArea
@@ -3447,9 +3216,8 @@ Item {
                                         text: model.display
                                         readOnly: invoice.isReadOnly
 
-                                        // As these rows come out on the printed document. The
-                                        // signalInvoiceChanged dependency is what re-evaluates this
-                                        // when the row type is changed from the Type combo box.
+                                        // As these rows come out on the printed document. signalInvoiceChanged is what re-evaluates
+                                        // this when the row type is changed from the Type combo box.
                                         font.bold: invoice.signalInvoiceChanged &&
                                                    (invoiceItemsTable.isHeaderRow(model.row) ||
                                                     invoiceItemsTable.isTotalRow(model.row))
@@ -3517,9 +3285,7 @@ Item {
                                         }
 
                                         onImplicitHeightChanged: {
-                                            // The height the text needs has changed: a line break, the
-                                            // text wrapping on its own, a bold font, a new column width.
-                                            // Counting lines from the text instead missed the wrapping.
+                                            // The height the text needs has changed. Counting lines from the text missed the wrapping.
                                             invoiceItemsTable.updateRowHeights()
                                         }
                                     }
@@ -3530,16 +3296,9 @@ Item {
                                     column: 5
                                     StyledTextField {
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
-                                        // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
                                                              invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
@@ -3586,16 +3345,9 @@ Item {
                                     column: 6
                                     StyledTextField {
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
-                                        // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
                                                              invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
@@ -3637,16 +3389,9 @@ Item {
                                     column: 7
                                     StyledTextField {
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
-                                        // The name of the column while the row holds nothing - see the "*" row.
                                         placeholderText: invoiceItemsTable.isNewRow(row) ?
                                                              invoiceItemsTable.columnTitle(model.column) : ""
                                         selected: current && invoiceItemsTable.activeFocus
@@ -3712,13 +3457,7 @@ Item {
                                     column: 8
                                     StyledTextField {
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         selected: current && invoiceItemsTable.activeFocus
@@ -3771,13 +3510,7 @@ Item {
                                     column: 9
                                     StyledTextField {
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         selected: current && invoiceItemsTable.activeFocus
@@ -3785,10 +3518,8 @@ Item {
                                         readOnly: true
                                         horizontalAlignment: invoiceItemsTable.columnAlign(model.column)
                                         text: toLocaleItemTotalFormat(model.display, model.row)
-                                        /* A shade heavier than the figures it is worked out
-                                           from, so the eye finds the end of the line without
-                                           the column having to be marked off. Only the weight,
-                                           never the whole font - see rowNumberCell. */
+                                        /* A shade heavier than the figures it is worked out from. Only the weight, never the
+                                           whole font - see rowNumberCell. */
                                         font.weight: Font.Medium
                                         // Subtotal rows carry the figure that matters on that line
                                         font.bold: invoice.signalInvoiceChanged &&
@@ -3809,13 +3540,7 @@ Item {
                                     StyledKeyDescrComboBox {
                                         id: invoice_item_vat
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
                                         selected: current && invoiceItemsTable.activeFocus
@@ -3934,13 +3659,7 @@ Item {
                                     StyledTextField {
                                         required property bool selected
                                         required property bool current
-                                        /* Declared rather than taken from the context: the
-                                           colour of the row is read at binding time, and a
-                                           context property that is not there yet reads as
-                                           undefined - every row would come out the same. */
                                         required property int row
-                                        // A cell of the table: the colour of its row, no
-                                        // frame of its own - see StyledTextField.cellMode.
                                         cellMode: true
                                         cellBackground: invoiceItemsTable.rowColor(row)
 
@@ -3976,9 +3695,8 @@ Item {
                                 signalUpdateTableHeight++
                             }
 
-                            /* Called by a cell before it writes into its row: the trailing
-                               "*" row is not a row of the document yet, so one is added
-                               first and the table grows a new "*" at the end. */
+                            /* Called by a cell before it writes into its row: the trailing "*" row is not a row of
+                               the document yet, so one is added first and the table grows a new "*" at the end. */
                             function ensureItemForRow(row, hasValue) {
                                 if (!isNewRow(row))
                                     return true
@@ -3998,9 +3716,8 @@ Item {
                                 let numberOfLines = texts.length;
                                 let columnWidth = invoiceItemsTable.columnWidth(4);
                                 if (columnWidth <= 0) {
-                                    // Through the provider, not columnWidth(): that one returns -1 while the
-                                    // table is being built and whenever the column is scrolled out of sight,
-                                    // and a fixed width in its place made the rows many times too tall.
+                                    // Through the provider, not columnWidth(): that one returns -1 while the table is being
+                                    // built and whenever the column is scrolled out of sight.
                                     columnWidth = invoiceItemsTable.columnWidthProvider(4)
                                 }
                                 if (columnWidth > 0 ){
@@ -4035,9 +3752,8 @@ Item {
                                    (maxVisibleItems > 0) { return (30 + 30 * maxVisibleItems) *
                                    Stylesheet.pixelScaleRatio } */
                                 else {
-                                    // The trailing "*" row is measured here rather than given a fixed
-                                    // height, which cut off text typed into it. Only the fixed numbers are
-                                    // scaled: the measured heights are scaled pixels already.
+                                    // The trailing "*" row is measured here rather than given a fixed height, which cut off
+                                    // text typed into it. Only the fixed numbers are scaled.
                                     let newRowHeight = rowHeight(invoice.json.items.length)
                                     let height = Math.max(34 * Stylesheet.pixelScaleRatio, newRowHeight);
                                     for (let rowNr = 0; rowNr < invoice.json.items.length; ++rowNr) {
@@ -4066,15 +3782,12 @@ Item {
                                 return maxVisibleItems
                             }
 
-                            /* The four commands the items table offers. Here rather than
-                               inside the buttons, because the row menu offers the same four on
-                               a narrow screen. Each body is what its button did, moved
-                               unchanged. */
+                            /* The four commands the items table offers. Here rather than inside the buttons: the
+                               row menu offers the same four on a narrow screen. */
 
                             function addItemRow(rowIndex) {
-                                // "rowIndex.count" is undefined on a number, so this reads as "append
-                                // when no row is current, otherwise insert below it". Left as found:
-                                // tidying it would change what the button has always done.
+                                // "rowIndex.count" is undefined on a number, so this reads as "append when no row is
+                                // current, otherwise insert below it". Left as found.
                                 if (rowIndex < 0 || (rowIndex + 1 < rowIndex.count)) {
                                     invoice.json.items.push(emptyInvoiceItem())
                                 } else {
@@ -4085,17 +3798,12 @@ Item {
                                 invoiceItemsTable.signalUpdateTableHeight++
                             }
 
-                            /* The row again, just under it: what was typed into it, and not
-                               what was worked out from it.
-
-                               A deep copy, because the row keeps its price and its discount
-                               in objects of their own: copied by reference, typing a price
-                               into the copy would change the original too.
-
-                               The totals go, and so do the prices the engine works out for
-                               the other VAT mode: carried over as they stand they would be
-                               right until the first change to the copy and wrong from then
-                               on. calculateInvoice puts them back a moment later. */
+                            /* The row again, just under it: what was typed into it, and not what was worked out
+                               from it.
+                            
+                               A deep copy, because the row keeps its price and its discount in objects of their own.
+                               The totals go, and so do the prices the engine works out for the other VAT mode:
+                               carried over they would be right until the first change to the copy. */
                             function duplicateItemRow(rowIndex) {
                                 if (rowIndex < 0 || rowIndex >= invoice.json.items.length)
                                     return
@@ -4115,9 +3823,7 @@ Item {
                                 updateViewItems()
                                 invoiceItemsTable.signalUpdateTableHeight++
 
-                                // On the description of the copy, which is what is usually
-                                // changed about it. Column 4 is the description - see
-                                // estimateWordWrapLines, which measures the same one.
+                                // On the description of the copy, which is what is usually changed about it.
                                 invoiceItemsTable.focus = true
                                 let index = invoiceItemsModel.index(rowIndex + 1, 4)
                                 invoiceItemsTable.selectionModel.setCurrentIndex(
@@ -4164,29 +3870,19 @@ Item {
                                 }
                             }
 
-                            /* The colour of one row: every other one carries a tint, and the
-                               trailing "*" row carries none - it is not a row of the document yet. */
+                            /* The colour of one row. The trailing "*" row carries none: it is not a row of the
+                               document yet. */
                             function rowColor(row) {
-                                /* One colour for every row. Alternating was right while a cell
-                                   had no frame of its own; with every cell drawn as a box the
-                                   tint lands inside them, and a tinted row reads as a row of
-                                   fields switched off. */
+                                /* One colour for every row: alternating was right while a cell had no frame of its own.
+                                   hoveredRow is read here and nowhere else - reading it inside this function is what has
+                                   a cell ask again when the pointer moves to another row. */
 
-                                /* hoveredRow is read here and nowhere else: a cell asks this
-                                   function for its colour, and reading the property inside is
-                                   what has the cell asked again when the pointer moves to
-                                   another row. */
-
-                                /* The trailing row is the exception, and it is the one row
-                                   that has to be found rather than read: it is the only way of
-                                   adding a line to the document, and it looked exactly like a
-                                   row of the document that happened to be empty. */
+                                /* The trailing row is the exception, and the one row that has to be found rather than
+                                   read: it is the only way of adding a line to the document. */
                                 if (isNewRow(row))
                                     return Stylesheet.newRowColorOpaque
-                                /* The whole row under the pointer, and the trailing row above
-                                   left out of it: that one carries the tint of the accent,
-                                   which says it adds a line, and a grey laid over that would
-                                   only muddy it. */
+                                /* The trailing row is left out: its accent tint says it adds a line, and a grey laid
+                                   over that would only muddy it. */
                                 if (row === hoveredRow)
                                     return Stylesheet.rowHoverColorOpaque
                                 return Stylesheet.rowColorOpaque
@@ -4206,13 +3902,9 @@ Item {
                                 return false
                             }
 
-                            /** The name of a column, for the cells that write it in
-                                themselves while the row is empty.
-
-                                Read through a function and not from the array: the cells of
-                                a column are built before the column is in the array of
-                                headers, and reading .title of nothing was a warning in the
-                                log for every cell of every empty row. */
+                            /** The name of a column, for the cells that write it in themselves while the row is
+                                empty. Read through a function and not from the array: the cells of a column are built
+                                before the column is in it, and reading .title of nothing warned for every cell. */
                             function columnTitle(column) {
                                 let header = invoiceItemsModel.headers[column]
                                 return header ? header.title : ""
@@ -4234,8 +3926,6 @@ Item {
                                 return false
                             }
 
-                            /* Header rows are printed bold (description only), like isTotalRow
-                               above. */
                             function isHeaderRow(row) {
                                 if (row >= 0 && invoice && invoice.json && invoice.json.items && row < invoice.json.items.length) {
                                     return invoice.json.items[row].item_type === "header"
@@ -4271,9 +3961,8 @@ Item {
                                 if (nextItem) {
                                     let index = invoiceItemsModel.index(nextRow, nextColumn)
                                     invoiceItemsTable.selectionModel.setCurrentIndex(index, ItemSelectionModel.SelectCurrent)
-                                    // The keyboard belongs to the table, not to the cell: the table is
-                                    // what sends a typed character to the current cell, and what the
-                                    // cells read to mark themselves - see "selected" in the delegates.
+                                    // The keyboard belongs to the table, not to the cell: the table is what sends a typed
+                                    // character to the current cell, and what the cells read to mark themselves.
                                     invoiceItemsTable.forceActiveFocus()
                                     return nextItem
                                 }
@@ -4315,9 +4004,8 @@ Item {
                             }
 
                             Timer {
-                                // updateColDescrWidth() runs from onWidthChanged, and forceLayout() from
-                                // inside a layout pass is re-entrant, undefined per Qt docs. A 0-interval
-                                // timer runs it after, and coalesces the width changes of a resize.
+                                // forceLayout() from inside a layout pass is re-entrant, undefined per Qt docs. A
+                                // 0-interval timer runs it after, and coalesces the width changes of a resize.
                                 id: updateColDescrWidthTimer
                                 interval: 0
                                 repeat: false
@@ -4336,10 +4024,8 @@ Item {
                                 if (columnWidthProvider(colDescriptionIndex) <= 0)
                                     return // Description hidden in this view: nothing to size
 
-                                /* Through baseColumnWidth(), NOT contentWidth and not the
-                                   provider: contentWidth is the layout on screen and the two
-                                   disagree after a view switch - mixing them blew Description
-                                   up, and it was saved. */
+                                /* Through baseColumnWidth(), not contentWidth and not the provider: contentWidth is the
+                                   layout on screen and the two disagree after a view switch. */
                                 let otherColumnsWidth = 0
                                 let visibleColumns = 0
                                 for (let col = 0; col < invoiceItemsModel.headers.length; ++col) {
@@ -4351,8 +4037,7 @@ Item {
                                     }
                                 }
 
-                                /* Description takes what the other columns leave, up to a
-                                   ceiling. */
+                                /* Description takes what the other columns leave, up to a ceiling. */
                                 let spacing = columnSpacing * Math.max(0, visibleColumns - 1)
                                 let roomForDescription = width - otherColumnsWidth - spacing
                                 let ceiling = 420 * Stylesheet.pixelScaleRatio
@@ -4366,13 +4051,12 @@ Item {
                                                                       Math.min(ceiling, roomForDescription))
                                 let columnWidthId = 'width_' + headerColDescription.id
                                 saveInvoiceItemColumnWidth(columnWidthId, newColDescriptionWidth)
-                                // Relayout AFTER storing the new width: otherwise the view keeps the
-                                // previous layout while columnWidthProvider() already reports the new one.
+                                // Relayout AFTER storing the new width: otherwise the view keeps the previous layout
+                                // while columnWidthProvider() already reports the new one.
                                 invoiceItemsTable.forceLayout()
 
-                                // If the fresh layout still overflows, take the overflow off
-                                // Description. Runs at most once: the new width is strictly smaller.
-                                // Past the tolerance only - see overflowTolerance.
+                                // If the fresh layout still overflows, take the overflow off Description. Runs at most
+                                // once: the new width is strictly smaller.
                                 if (contentWidth > width + overflowTolerance) {
                                     let corrected = Math.max(200 * Stylesheet.pixelScaleRatio,
                                                              newColDescriptionWidth - (contentWidth - width))
@@ -4384,9 +4068,8 @@ Item {
                             }
 
                             Timer {
-                                // Deferred like updateColDescrWidthTimer above: the request comes from a
-                                // cell still handling a key press, which forceLayout() would resize in the
-                                // middle of its own update. Zero interval also merges the requests.
+                                // Deferred like updateColDescrWidthTimer: the request comes from a cell still handling a
+                                // key press, which forceLayout() would resize in the middle of its own update.
                                 id: updateRowHeightsTimer
                                 interval: 0
                                 repeat: false
@@ -4402,23 +4085,16 @@ Item {
                             }
 
                         StyledMenu {
-                            /* The commands for one row, from the ⋮ in the row number cell.
-                               Each entry calls the function its button calls. The trailing "*"
-                               row does not exist yet, so there is nothing there to remove or
-                               move. */
+                            /* The commands for one row, from the ⋮ in the row number cell. The trailing "*" row
+                               does not exist yet, so there is nothing there to remove or move. */
                             id: itemRowMenu
 
                             property int targetRow: -1
 
                             /* Whether the row the menu was opened on is the trailing "*" one.
-
-                               signalInvoiceChanged is read although nothing is done with it:
-                               what tells the "*" row from the others is the number of items,
-                               and an array that grows notifies nothing. Without it this was
-                               worked out again only when targetRow took a new value - so
-                               adding a row from the "*" row and opening the menu there again,
-                               on what is now a row of its own, still answered that there was
-                               nothing to remove. */
+                            
+                               signalInvoiceChanged is read although nothing is done with it: what tells the "*" row
+                               from the others is the number of items, and an array that grows notifies nothing. */
                             readonly property bool onNewRow: {
                                 invoice.signalInvoiceChanged
                                 return targetRow < 0 || invoiceItemsTable.isNewRow(targetRow)
@@ -4431,10 +4107,8 @@ Item {
                             }
 
                             StyledMenuItem {
-                                /* Hidden on the trailing "*" row rather than drawn greyed
-                                   out, which is how the three below it behave: one disabled
-                                   entry among hidden ones reads as a command that has
-                                   broken. */
+                                /* Hidden on the trailing "*" row rather than greyed out like the three below it: one
+                                   disabled entry among hidden ones reads as a command that has broken. */
                                 iconName: "copy"
                                 text: qsTr("Duplicate row")
                                 visible: !itemRowMenu.onNewRow
@@ -4471,59 +4145,46 @@ Item {
                     }
 
                     Rectangle {
-                        /* Where the two halves meet: a seam and not a border, since the
-                           figures are what the rows come to. Laid down flat when the panel
-                           stacks and the line has to separate two rows instead. */
+                        /* A seam and not a border, since the figures are what the rows come to. Laid down flat
+                           when the panel stacks. */
                         color: Stylesheet.panelDividerColor
                         Layout.fillHeight: !window.compactLayout
                         Layout.fillWidth: window.compactLayout
                         Layout.preferredWidth: window.compactLayout ? 0 : 1
                         Layout.preferredHeight: window.compactLayout ? 1 : 0
-                        /* Held off both ends rather than run the full height of the panel. */
                         Layout.topMargin: window.compactLayout ? 0 : Stylesheet.spacingBase
                         Layout.bottomMargin: window.compactLayout ? 0 : Stylesheet.spacingBase
                     }
 
                     Item {
-                        /* The place the figures keep in the row, which never moves. The panel
-                           itself sits inside it and slides down as the page is scrolled - see
-                           updateFollow. Two items and not one because of the row: an item laid
-                           out by a layout is put back where the layout wants it at the next
-                           pass, whatever y it was given, so the one that moves must be a child
-                           of the one the layout holds. */
+                        /* The place the figures keep in the row, which never moves; the panel itself sits inside
+                           it and slides down as the page is scrolled - see updateFollow. An item laid out by a
+                           layout is put back where the layout wants it, so the one that moves must be a child of
+                           the one the layout holds. */
                         id: totalsSlot
 
                         Layout.alignment: Qt.AlignTop
                         Layout.fillWidth: window.compactLayout
                         Layout.minimumWidth: 0
-                        /* As narrow as its widest line allows, so the rest of the width goes
-                           to the table - which is where the eleven columns are. */
+                        /* As narrow as its widest line allows, so the rest of the width goes to the table. */
                         Layout.preferredWidth: 250 * Stylesheet.pixelScaleRatio
                         // As tall as what it holds: the panel is out of the layout's hands.
                         Layout.preferredHeight: totalsPanel.implicitHeight
                         implicitHeight: totalsPanel.implicitHeight
                         ColumnLayout {
-                            /* What the lines come to, beside the table rather than under it:
-                               hanging under its trailing end they left the whole left half empty. */
+                            /* Beside the table rather than under it: hanging under its trailing end the figures
+                               left the whole left half empty. */
                             id: totalsPanel
 
-                            /* On a long document the figures used to be left behind at the top of
-                               the panel while the rows went on past the foot of the window. They
-                               follow the page down instead, as far as the last row of the table
-                               and no further: what the lines come to is read against the lines,
-                               and a figure out of sight is read against nothing.
-
-                               It keeps no place of its own in the row - totalsSlot does that, and
-                               never moves - so the y set here is nothing the layout will argue
-                               with, and moving the panel cannot change what the row thinks of
-                               it. */
+                            /* The figures follow the page down, as far as the last row of the table and no further:
+                               a figure out of sight is read against nothing. The panel keeps no place of its own in
+                               the row - totalsSlot does - so the y set here is nothing the layout will argue with. */
 
                             // How far down the figures have been pushed to stay in sight.
                             property real followOffset: 0
 
                             function updateFollow() {
-                                // Stacked under the table rather than beside it: it is already
-                                // under the last row, and has nothing to follow.
+                                // Stacked under the table rather than beside it: it has nothing to follow.
                                 followOffset = window.compactLayout ? 0
                                              : window.followOffsetOf(totalsSlot, height,
                                                                      Stylesheet.spacingBase)
@@ -4550,15 +4211,12 @@ Item {
                                 function onWidthChanged() { totalsPanel.updateFollow() }
                             }
 
-                            /* Inside the slot and not in the row, so this y is the panel's own
-                               and stays where it is put. */
+                            /* Inside the slot and not in the row, so this y is the panel's own. */
                             width: totalsSlot.width
                             y: followOffset
                             spacing: Stylesheet.spacingBase
 
                             StyledCard {
-                                // The figures themselves, with no frame of their own: the panel
-                                // around them is the frame.
                                 id: totalsCard
 
                                 plain: true
@@ -4568,9 +4226,8 @@ Item {
                                 GridLayout {
                                     id: columnLayoutTotal
 
-                                    /* Half the lines here are labels and half are fields - the
-                                       discount and the deposit carry the name they are printed
-                                       under. */
+                                    /* Half the lines here are labels and half are fields: the discount and the deposit carry
+                                       the name they are printed under. */
                                     readonly property real labelPadding: discount_description.leftPadding
                                     readonly property real valuePadding: total_amount.rightPadding
 
@@ -4601,22 +4258,19 @@ Item {
                                     }
 
                                     RowLayout {
-                                        // The discount as it is agreed - a percentage or an amount -
-                                        // beside the name it is printed under.
+                                        // The discount as it is agreed, beside the name it is printed under.
                                         Layout.fillWidth: true
                                         spacing: Stylesheet.spacingTight
 
                                         StyledTextField {
-                                            /* The reference every other line of this block is
-                                               lined up against - see totalsLabelPadding. */
+                                            /* The reference every other line of this block is lined up against. */
                                             id: discount_description
                                             Layout.fillWidth: true
                                             Layout.minimumWidth: 60 * Stylesheet.pixelScaleRatio
                                             text: getDiscountDescription()
                                             readOnly: invoice.isReadOnly
-                                            /* Framed at rest like every other field, and not only
-                                               once it is reached for: this is the name the
-                                               discount is printed under and it can say anything. */
+                                            /* Framed at rest like every other field: this is the name the discount is printed under
+                                               and it can say anything. */
                                             filled: true
 
                                             onEditingFinished: {
@@ -4764,8 +4418,7 @@ Item {
 
                                     StyledTextField {
                                         id: vattotal_amount
-                                        // Only where the prices are net: with VAT included in them
-                                        // there is nothing to add on top.
+                                        // Only where the prices are net: with VAT included there is nothing to add on top.
                                         visible: !isVatModeVatNone && !isVatModeVatInclusive
                                         readOnly: true
                                         borderless: true
@@ -4785,8 +4438,7 @@ Item {
 
                                     StyledTextField {
                                         id: rounding_total_amounts
-                                        // Only when it actually rounds something: a line of zeroes
-                                        // says nothing and the totals are easier to read without it.
+                                        // Only when it actually rounds something.
                                         visible: !isLocaleZero(text)
                                         readOnly: true
                                         borderless: true
@@ -4798,8 +4450,7 @@ Item {
                                     }
 
                                     RowLayout {
-                                        // What has already been paid, beside the name it is printed
-                                        // under - written like the discount above it.
+                                        // What has already been paid, beside the name it is printed under.
                                         Layout.fillWidth: true
                                         spacing: Stylesheet.spacingTight
 
@@ -4881,7 +4532,6 @@ Item {
                                     }
 
                                     Rectangle {
-                                        /* Separates the grand total from the figures above. */
                                         Layout.columnSpan: 2
                                         Layout.fillWidth: true
                                         Layout.topMargin: 4 * Stylesheet.pixelScaleRatio
@@ -4892,10 +4542,7 @@ Item {
                                     StyledLabel {
                                         Layout.fillWidth: true
                                         leftPadding: columnLayoutTotal.labelPadding
-                                        /* The name of the line, not the line itself. */
                                         font: Stylesheet.totalLabelFont
-                                        // Plain: the blue of this dialog means "this can be
-                                        // clicked", and a total is read.
                                         color: Stylesheet.textColor
                                         text: qsTr("Total") +
                                               (invoice.signalInvoiceChanged && invoice.json && invoice.json.document_info.currency ?
@@ -5017,18 +4664,14 @@ Item {
                     } // the two halves of the panel
                 }
 
-                /* No panel for the closing text here. It is written with the other two, in
-                   the Texts panel above the table - see there. */
 
                 StyledCard {
-                    /* The only field of this dialog that never reaches the document: notes to
-                       self, kept in the file. */
+                    /* The only field of this dialog that never reaches the document. */
                     title: qsTr("Internal notes")
                     subtitle: qsTr("not printed")
                     Layout.fillWidth: true
                     collapsible: true
-                    // Opens by itself on a document that has notes, like the other folded
-                    // groups of the form.
+                    // Opens by itself on a document that has notes, like the other folded groups.
                     expanded: invoice.signalInvoiceChanged && invoice.json ?
                                   Boolean(invoice.json.internalNote) : false
 
@@ -5055,14 +4698,11 @@ Item {
     // Dialogs
 
     NotificationPopUp {
-        /* Bottom right, over the foot of the form - which ends where the bar with Save and
-           Close begins, so it never covers it. In the middle of that edge on a narrow window,
-           where a corner says nothing. */
+        /* Bottom right, over the foot of the form, which ends where the bar with Save and Close
+           begins. In the middle of that edge on a narrow window, where a corner says nothing. */
         id: notificationPopUp
         centered: window.compactLayout
-        /* Clear of the scroll bar, which is always drawn and is part of the width of this
-           widget: measured against the edge of the window, the toast sat with its corner under
-           the bar. */
+        /* Clear of the scroll bar, which is part of the width of this widget. */
         rightInset: scrollView.scrollBarWidth
     }
 
@@ -5072,8 +4712,8 @@ Item {
     }
 
     SimpleMessageDialog {
-        /* A predefined text chosen for a field that is not empty. Three answers and not
-           two: the text that is there may be worth keeping, with the new one after it. */
+        /* Three answers and not two: the text that is there may be worth keeping, with the new
+           one after it. */
         id: dlgPredefinedTextConflict
 
         visible: false
@@ -5107,9 +4747,8 @@ Item {
             let customerInfo = invoice.json.customer_info
             let documentInfo = invoice.json.document_info
 
-            /* The discount comes from the totals of this document, where it is a percentage of
-               the whole invoice - the same figure the contact would have handed back when it
-               was picked. */
+            /* The discount comes from the totals of this document - the same figure the contact
+               would have handed back when it was picked. */
             let fields = Contacts.contactRowFieldsGet(
                     contactId, customerInfo,
                     documentInfo ? documentInfo.locale : "",
@@ -5124,8 +4763,7 @@ Item {
 
             invoice.json.customer_info.number = contactId
 
-            // Added to the selector by hand: its list is read once from the Contacts table
-            // and is not read again when a row is written to it.
+            // Added by hand: the selector's list is read once from the Contacts table.
             customerAddressesModel.append({
                 'key': contactId,
                 'descr': Contacts.contactBriefDescriptionFromCustomerInfo(contactId, customerInfo),
@@ -5197,8 +4835,6 @@ Item {
         }
     }
 
-    /* The discount agreed with the customer, taken from the contact when the customer is
-       chosen, like the currency and the payment term above. */
     /* Scrolls the page until the given item is in sight, and no further. */
     function scrollIntoView(item) {
         if (!item || !scrollView.contentItem)
@@ -5243,14 +4879,12 @@ Item {
 
     function setDocumentDiscountPercentage(percentage) {
 
-        // Used as it comes: a column of Contacts is read in the internal format, whatever was
-        // typed into it and however the locale shows it, which is the format the discount is
-        // stored in - see InvoiceDiscountPercentage in main.js, read the same way.
-        /* A contact with no discount agreed clears the one the contact before it put on the
-           document: the percentage is the contact's term, and leaving it behind would charge
-           the new contact a discount that is not theirs - announced, on top of that, by the
-           "Customer discount" link. A discount typed in as an amount is not one of these
-           terms and is left alone. */
+        /* The percentage is used as it comes: a column of Contacts is read in the internal
+           format, which is the format the discount is stored in.
+        
+           A contact with no discount agreed clears the one the contact before it put on the
+           document, announced as it is by the "Customer discount" line. A discount typed in as
+           an amount is not one of these terms and is left alone. */
         if (!percentage || Banana.SDecimal.isZero(percentage)) {
             clearDocumentDiscountPercentage()
             return
@@ -5261,8 +4895,7 @@ Item {
         if (!invoice.json.billing_info.discount)
             invoice.json.billing_info.discount = {}
 
-        // One of these keys at a time, as the Discount field does: which one is decided by
-        // the VAT mode, and a leftover from another mode would be counted as well.
+        // One key at a time, decided by the VAT mode: a leftover from another mode would be counted.
         delete invoice.json.billing_info.discount.percent
         delete invoice.json.billing_info.discount.percent_vat_inclusive
         delete invoice.json.billing_info.discount.percent_vat_exclusive
@@ -5533,46 +5166,37 @@ Item {
 
     /** How far down something that belongs with the rows has to be pushed to stay in sight as
         the page is scrolled: the names of the columns, the figures the rows come to.
-
-        slot is the place it keeps, which never moves - see totalsSlot and headerSlot - and
-        itemHeight is the height of what is being moved inside it. topMargin is the gap left
-        above it: a hand's breadth for the figures, which stand on their own, and none for the
-        names of the columns - anything left over the heading is a strip of the rows going by
-        above it, which reads as a second table. Nought where nothing needs moving yet.
-
+    
+        slot is the place it keeps, which never moves - see totalsSlot and headerSlot -
+        itemHeight the height of what is moved inside it, topMargin the gap left above it.
+    
         Worked out when asked and not held in a binding: where an item sits on screen is the
         answer to a question put to the layout at that moment, and nothing notifies when that
-        answer changes. The callers ask again on every scroll and on every change of the
-        layout. */
+        answer changes. */
     function followOffsetOf(slot, itemHeight, topMargin) {
         /* The table reports no height of its own - it draws its rows past its own foot - so
-           the row holding it is no taller than the panel beside it, and anything worked out
-           from that row would be nought. Its own height where it has one, what it draws
-           where it has not. */
+           anything worked out from the row holding it would be nought. */
         let tableHeight = Math.max(invoiceItemsTable.height, invoiceItemsTable.contentHeight)
 
         // Both in the coordinates of the window, which have the scroll in them already.
         let slotTop = slot.mapToItem(scrollView.contentItem, 0, 0).y
         let rowsBottom = invoiceItemsTable.mapToItem(scrollView.contentItem, 0, tableHeight).y
 
-        // Down to the top of the window, and never past the last row: neither the names of
-        // the columns nor the totals mean anything away from the rows they belong to.
+        // Down to the top of the window, and never past the last row.
         let wanted = topMargin - slotTop
         let limit = rowsBottom - itemHeight - slotTop
         return Math.max(0, Math.min(wanted, limit))
     }
 
     function updateView() {
-        /* The flag that keeps a paragraph open while it is still empty belongs to the document
-           it was asked for: left standing, the next document walked to opened an empty box
-           nobody had asked for. */
+        /* The flag belongs to the document it was asked for: left standing, the next document
+           walked to opened an empty box nobody had asked for. */
         beginTextRequested = false
         endTextRequested = false
 
         /* Decided once, as the document arrives, and not asked again while it is being typed
-           into: a document that comes without an address opens its fields and keeps them
-           open. Left to the summary alone, the panel shut the moment the first line written
-           made one - the second field was gone before it could be typed in. */
+           into. Left to the summary alone, the panel shut the moment the first line written made
+           one - the second field was gone before it could be typed in. */
         customerAddressEditing = customerAddressSummary.length === 0
 
         updateViewAddress()
@@ -5607,16 +5231,10 @@ Item {
         address_fiscal_number.text = invoice.json.customer_info.fiscal_number ? invoice.json.customer_info.fiscal_number : ""
     }
 
-    /* The number, the subject and the two dates of the document. Written here rather than
-       bound to the json, as the address is: what the document says about itself changes while
-       the json
-       stays the same object - a document duplicated keeps its object and is given a new
-       number and new dates - and a binding would not be worked out again. */
     /* ===== Which columns of the items table are shown =====
-
+    
        One definition, read by the heading, the cells, the trailing row, the Columns menu and
-       the keyboard: a column is told from the others by its id and never by where it sits,
-       so hiding one cannot move another into its place. */
+       the keyboard: a column is told from the others by its id and never by where it sits. */
 
     /** The columns a document cannot be read without. They are in the menu as well, ticked
         and greyed, so that the list is the whole table and not a part of it. */
@@ -5631,8 +5249,8 @@ Item {
     }
 
     /** What the user asked for, which is not always what is on screen: the VAT column is
-        asked for here and refused by the document's VAT mode. Kept apart on purpose - a
-        document without VAT must not erase the preference of the ones that have it. */
+        asked for here and refused by the document's VAT mode. A document without VAT must
+        not erase the preference of the ones that have it. */
     function isItemColumnWanted(columnId) {
         if (isItemColumnFixed(columnId))
             return true
@@ -5652,9 +5270,8 @@ Item {
 
     /** What is on screen. */
     function isItemColumnShown(columnId) {
-        /* The VAT column follows the VAT mode first. On a document without VAT it could hold
-           nothing that counts, and was a column of empty cells taking width from the
-           description. */
+        /* The VAT column follows the VAT mode first: on a document without VAT it was a column
+           of empty cells taking width from the description. */
         if (columnId === 'invoice_item_column_vat' && isVatModeVatNone)
             return false
         return isItemColumnWanted(columnId)
@@ -5677,8 +5294,7 @@ Item {
         let viewAppearance = appSettings.data.interface.invoice.views[currentView].appearance
         viewAppearance['show_' + columnId] = (wanted === true)
         /* The settings are the document's appearance and not the document: a column put away
-           must never make an invoice look as though it had been edited. appSettings.modified
-           is what has them written out when the dialog closes. */
+           must never make an invoice look as though it had been edited. */
         appSettings.modified = true
         appSettings.signalItemsVisibilityChanged++
         relayoutItemsTable()
@@ -5695,8 +5311,8 @@ Item {
         return true
     }
 
-    /** Whether anything is left to restore: the command is there but out of reach while the
-        table is already as it was shipped, so that pressing it can never do nothing. */
+    /** Whether anything is left to restore: the command is out of reach while the table is
+        already as it was shipped, so pressing it can never do nothing. */
     function itemColumnsAtDefaults() {
         // Read so that the answer is worked out again after every change.
         let dummy = appSettings.signalItemsVisibilityChanged
@@ -5710,9 +5326,8 @@ Item {
         return true
     }
 
-    /** The columns as the extension ships them. Only the table: nothing else in the settings
-        is touched, and a column the VAT mode is keeping off screen is set all the same -
-        what is restored is the preference, which that mode goes on overriding. */
+    /** The columns as the extension ships them. A column the VAT mode is keeping off screen
+        is set all the same: what is restored is the preference. */
     function restoreItemColumns() {
         let viewAppearance = appSettings.data.interface.invoice.views[currentView].appearance
         for (let i = 0; i < invoiceItemsModel.headers.length; ++i) {
@@ -5727,19 +5342,15 @@ Item {
     }
 
     function relayoutItemsTable() {
-        /* The widths are read from the settings by a provider, and a provider is asked again
-           only when the view is told to lay out again: nothing about a plain object in the
-           settings notifies anybody. */
+        /* A width provider is asked again only when the view is told to lay out again. */
         invoiceItemsTable.forceLayout()
         invoiceItemsTable.updateColDescrWidth()
-        /* A line of description may now wrap where it did not, or the other way round, so the
-           height of the table is worked out again - see getTableHeigth. */
+        /* A line of description may now wrap where it did not - see getTableHeigth. */
         invoiceItemsTable.signalUpdateTableHeight++
     }
 
-    /** The columns the menu lists, in the order of the table. The row number is left out: it
-        is the handle of the row rather than a column of the invoice, and it has no name to
-        put in a list. */
+    /** The columns the menu lists, in the order of the table. The row number is left out:
+        it is the handle of the row rather than a column of the invoice. */
     function itemColumnEntries() {
         // Read so that the list is built again when the mode or a preference changes.
         let dummy = appSettings.signalItemsVisibilityChanged + (isVatModeVatNone ? 1 : 0)
@@ -5760,22 +5371,20 @@ Item {
         return entries
     }
 
-    /** The names of the columns that are put away and are not empty. What the mark beside
-        the Columns command is about: a discount nobody can see is still taken off the total. */
+    /** The names of the columns that are put away and are not empty: a discount nobody can
+        see is still taken off the total. */
     function hiddenItemColumnsWithData() {
         let names = []
-        /* Both counters are read before anything else, and read every time: which columns are
-           hidden lives in a plain object in the settings, which notifies nobody, so without
-           signalItemsVisibilityChanged the answer was worked out once and the mark stayed on
-           after the column had been shown again. */
+        /* Both counters are read before anything else: which columns are hidden lives in a plain
+           object in the settings, which notifies nobody, and the mark stayed on after the column
+           had been shown again. */
         if (!appSettings.signalItemsVisibilityChanged)
             return names
         if (!invoice.signalInvoiceChanged || !invoice.json || !invoice.json.items)
             return names
 
-        /* Read from the rows of the table and not from the document: a row of the table is
-           the document flattened into exactly the fields the columns stand for, while in the
-           document a discount is an object and a price is three of them. */
+        /* Read from the rows of the table and not from the document: a row is the document
+           flattened into exactly the fields the columns stand for. */
         let rows = invoiceItemsModel.rows
         for (let i = 0; i < invoiceItemsModel.headers.length; ++i) {
             let header = invoiceItemsModel.headers[i]
@@ -5784,8 +5393,7 @@ Item {
 
             for (let r = 0; r < rows.length; ++r) {
                 let value = rows[r][header.role]
-                /* Zero is nothing to report: a discount of 0 and no discount at all are the
-                   same document. */
+                /* A discount of 0 and no discount at all are the same document. */
                 if (value === undefined || value === null || value === "")
                     continue
                 if (typeof value === 'number' && value === 0)
@@ -5818,8 +5426,7 @@ Item {
 
     /* Writes one cell of the items table model. TableModel.setData() takes (index, role,
        value) on Qt 6.8 and (index, value, role) from Qt 6.10, and the wrong order fails
-       without a warning: edited cells went back to their previous value. New order first,
-       then the old. */
+       without a warning: edited cells went back to their previous value. */
     function setItemsModelDisplay(index, value) {
         if (!invoiceItemsModel.setData(index, value, "display"))
             invoiceItemsModel.setData(index, "display", value)
@@ -6164,9 +5771,6 @@ Item {
     }
 
     // Appearance methods
-
-    /* There is no longer a field that the form hides: every one of them is shown, folded into
-       its group at worst, so there is nothing left to ask about. */
 
     function saveInvoiceItemColumnWidth(columnId, width) {
         let viewAppearance = appSettings.data.interface.invoice.views[currentView].appearance

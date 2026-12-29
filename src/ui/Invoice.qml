@@ -36,9 +36,8 @@ QtObject {
     // Private properties
     property var docChange: null
 
-    /* Which operation was added to the DocumentChange last: its kind and the row it was for.
-       Saving the same document twice must replace that operation rather than add a second one,
-       which for a new document would add its row twice. */
+    /* Which operation was added to the DocumentChange last. Saving the same document twice
+       must replace that operation, or a new document would add its row twice. */
     property string docChangeLastOperationKey: ""
 
     /* Tells one new document from the next. */
@@ -85,39 +84,28 @@ QtObject {
     }
 
     /* How a row reaches its table.
+    
+       An extension hands Banana a DocumentChange when its action ends, which here means when
+       the dialog closes: a document saved an hour ago was nowhere to be seen until then. So a
+       row is written as it is saved, through Banana.document.applyDocumentChange - in the
+       application but not in the documentation, so it is used as an offer and not as a
+       promise: when it is not there or does not go through, the row goes into the
+       DocumentChange as before. The file on disk is untouched either way. */
 
-       An extension hands Banana a DocumentChange when its action ends, which for this dialog
-       means when it closes: a document saved an hour ago was nowhere to be seen in the
-       Invoices table until then, and the same went for a contact created here.
-
-       So a row is written as it is saved, through Banana.document.applyDocumentChange. That
-       method is in the application but not in the documentation that could be reached, so it
-       is used as an offer and not as a promise: whenever it is not there or does not go
-       through, the row goes into the DocumentChange exactly as before and reaches the table
-       when the dialog closes. Both ways save the document; they differ in when the table
-       shows it. See applyRowNow.
-
-       The file on disk is untouched either way. Writing a row makes the document modified in
-       Banana, and saving the file stays the user's own gesture. */
-
-    /** What stopped the last attempt to write a row at once, "" when it went through. Kept
-        for when this has to be looked into: a refused write is not a failed save and is not
-        worth saying to the user, it only means the row is written later. */
+    /** What stopped the last attempt to write a row at once, "" when it went through. A
+        refused write is not a failed save: it only means the row is written later. */
     property string lastApplyError: ""
 
     /** Writes one row of one table now, instead of leaving it for the close of the dialog.
-        The change is the structure DocumentChange builds - see documentchange.js - put
-        together here because that class belongs to the script side and this file is QML.
-
+        The change is the structure DocumentChange builds - see documentchange.js.
+    
         operationName is "modify", and then rowNr is the row to write, counted from 0; or
         "add", and then rowNr is the row the new one goes after, written as the sequence
-        "N.1" - without it an added row does not land where it was meant to.
-
-        cursorColumn, for an added row, is the column Banana's own cursor is moved to, as
-        the DocumentChange handed back on closing used to ask for.
-
-        True when the row was written. False means it was refused or the method is not there
-        at all, and the caller must go on as before. */
+        "N.1" - without it an added row does not land where it was meant to. cursorColumn,
+        for an added row, is where Banana's own cursor is moved to.
+    
+        False means the write was refused or the method is not there, and the caller must go
+        on as before. */
     function applyRowNow(tableName, operationName, rowNr, fields, cursorColumn) {
         lastApplyError = ""
         if (!Banana.document.applyDocumentChange) {
@@ -193,10 +181,8 @@ QtObject {
         var invoiceDataField = invoiceUpdatedInvoiceDataFieldGet(invoice.tabPos, invoice.json)
         changedRowFields["InvoiceData"] = invoiceDataField
 
-        // What this save is about to add. Only an operation of the very same kind, for the
-        // very same document, may be replaced - see docChangeLastOperationKey. A new
-        // document is told apart by its serial and not by its row, which it does not have
-        // yet - see newDocumentSerial.
+        // Only an operation of the very same kind, for the very same document, may be replaced.
+        // A new document is told apart by its serial and not by its row, which it has not got yet.
         var operationKey = (invoiceRow ? "modify" : "add|" + newDocumentSerial) + "|" +
                 invoice.tabPos.tableName + "|" +
                 (invoice.tabPos.listName ? invoice.tabPos.listName : "") + "|" +
@@ -207,8 +193,7 @@ QtObject {
 
             if (applyRowNow(invoice.tabPos.tableName, "modify",
                             invoice.tabPos.rowNr, changedRowFields)) {
-                /* Written already, so there is nothing of this document left in the
-                   DocumentChange and nothing for the next save to take back out of it. */
+                /* Written already: nothing of this document is left in the DocumentChange. */
                 docChangeLastOperationKey = ""
                 setIsModified(false)
                 invoiceSaved()
@@ -225,15 +210,12 @@ QtObject {
         } else {
             // new invoice / estimate
 
-            /* The row goes at the end of the table, which is where tabPos.rowNr already
-               points: it was set to the number of rows when the document was opened - see
-               DlgInvoice.loadNewDocument. So once the row is there, that same rowNr names
-               it, invoiceRowGet finds it, and the next save goes through the branch above
-               as a modify rather than adding the document a second time. */
+            /* The row goes at the end, which is where tabPos.rowNr already points - see
+               DlgInvoice.loadNewDocument. Once it is there, that same rowNr names it and the next
+               save goes through the modify branch above. */
             if (applyRowNow(tabPos.tableName, "add",
                             invoice.tabPos.rowNr - 1, changedRowFields, "RowId")) {
                 docChangeLastOperationKey = ""
-                // It is a row of the table now: the arrows and Delete may work on it.
                 setIsNew(false)
                 setIsModified(false)
                 invoiceSaved()
@@ -256,28 +238,23 @@ QtObject {
         invoiceSaved()
     }
 
-    /* Called before a document that is not in the table yet is put on screen - a new one, a
-       copy, an invoice created from an estimate - so that its save cannot be mistaken for
-       the save of the previous one. See newDocumentSerial. */
+    /* Called before a document that is not in the table yet is put on screen, so that its
+       save cannot be mistaken for the save of the previous one. */
     function beginNewDocument() {
         newDocumentSerial++
     }
 
-    /** True when the row of the document deleted last left the table there and then, as
-        opposed to being marked and taken out when the dialog closes. The two call for
-        different things afterwards: the rows after it have moved up one in the first case
-        and have not moved at all in the second - see DlgInvoice.deleteDocument. */
+    /** True when the row deleted last left the table there and then, rather than being
+        marked and taken out when the dialog closes: the rows after it have moved up one in
+        the first case and not in the second - see DlgInvoice.deleteDocument. */
     property bool lastDeleteRemovedRow: false
 
     /* Deletes the open document: the row goes from the table now when it can, and otherwise
-       is marked and taken out as the dialog closes. False when there is no row to delete -
-       a document never saved.
-
+       is marked and taken out as the dialog closes. False when there is no row to delete.
+    
        Taking a row out renumbers every row after it, and the dialog walks the table by row
-       number: so this is the one operation that is never done both ways at once. While
-       anything at all is still waiting in the DocumentChange - a write that did not go
-       through - the row is marked instead, because that waiting operation names its row by
-       a number that the deletion would move. */
+       number, so while anything is still waiting in the DocumentChange the row is marked
+       instead: that waiting operation names a row the deletion would move. */
     function deleteDocument() {
         if (!docChange || !tabPos)
             return false
@@ -291,8 +268,7 @@ QtObject {
         var operationKey = "delete|" + tabPos.tableName + "|" +
                 (tabPos.listName ? tabPos.listName : "") + "|" + tabPos.rowNr
 
-        // Deleting twice would mark the same row twice, and the second sequence would be
-        // refused as a row that no longer exists.
+        // The second sequence would be refused as a row that no longer exists.
         if (docChangeLastOperationKey === operationKey)
             return true
 
@@ -314,15 +290,12 @@ QtObject {
     }
 
     /* Adds a row to the Contacts table - the fields are built by contactRowFieldsGet. The
-       key of the last operation is cleared afterwards: this row belongs to another table
-       and must never be the one a following save replaces. */
+       last operation key is cleared: this row must never be the one a following save replaces. */
     function addContact(fields) {
         if (!docChange || !fields)
             return false
 
-        /* At the end of the Contacts table, as the document's own row is - see save(). The
-           dialog never walks the Contacts table by row number, so nothing here has to be
-           told where the row landed. */
+        /* At the end of the Contacts table, as the document's own row is - see save(). */
         let contactsTable = Banana.document.table("Contacts")
         if (contactsTable && applyRowNow("Contacts", "add",
                                          contactsTable.rowCount - 1, fields)) {
@@ -335,13 +308,10 @@ QtObject {
         return true
     }
 
-    /* Writes over the row of a contact that is already in the Contacts table - rowNr counted
-       from 0, the fields built by contactRowFieldsGet. Only the columns in fields are
-       written: the rest of the row is left as it is, and no document is touched.
-
-       False when the row could not be written at all. Unlike addContact there is no way to
-       leave it for the close of the dialog: DocumentChange has no operation that modifies a
-       row of another table. */
+    /* Writes over the row of a contact already in the Contacts table - rowNr counted from 0.
+       Only the columns in fields are written, and no document is touched. False when the row
+       could not be written: DocumentChange has no operation that modifies another table's row,
+       so there is no way to leave it for the close of the dialog. */
     function updateContact(rowNr, fields) {
         if (rowNr < 0 || !fields)
             return false
@@ -349,8 +319,7 @@ QtObject {
         if (!applyRowNow("Contacts", "modify", rowNr, fields))
             return false
 
-        // This row belongs to another table and must never be the one a following save
-        // replaces - see addContact.
+        // Must never be the one a following save replaces - see addContact.
         docChangeLastOperationKey = ""
         return true
     }

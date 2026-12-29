@@ -21,8 +21,6 @@ import "."
 ComboBox {
     id: control
 
-    // The height of a field, like every other field of the form: it was two points short,
-    // which is not seen as two points but as a row of controls that do not line up.
     implicitHeight: Stylesheet.fieldHeight
     indicator.width: 20 * Stylesheet.pixelScaleRatio
     indicator.height: 20 * Stylesheet.pixelScaleRatio
@@ -35,14 +33,12 @@ ComboBox {
     // Popup alignment, to the left or right to the control
     property int popupAlign: Qt.AlignLeft
 
-    // The current cell of the items table, marked like a focused control - see
-    // StyledTextField, which carries the same property for the same reason.
+    // The current cell of the items table, marked like a focused control - see StyledTextField.
     property bool selected: false
 
     background: Rectangle {
         color: Stylesheet.baseColor
-        // The border (never covered by inner content) carries both the hover and the
-        // focus cue: thin accent outline on hover, thicker on focus.
+        // The border carries both cues: thin accent outline on hover, thicker on focus.
         border.width: control.activeFocus || control.selected ? 2 : 1
         border.color: control.activeFocus || control.selected || control.hovered ?
                           Stylesheet.accentColor : Stylesheet.fieldBorderColor
@@ -70,12 +66,8 @@ ComboBox {
         leftPadding: Stylesheet.popupItemPadding
         rightPadding: Stylesheet.popupItemPadding
 
-        /* Two states and two colours: grey for where the pointer is, a wash of the accent
-           for the value that really is the field's, with a tick beside it. Painted in solid
-           accent, an entry merely hovered read as a choice already made. */
-        /* Both the pointer and the keyboard: highlightedIndex is not always moved by
-           hovering, so without "hovered" there was no way to see what was about to be
-           clicked. */
+        /* Grey for where the pointer is, a wash of the accent for the value that really is the
+           field's. Both pointer and keyboard: highlightedIndex is not always moved by hovering. */
         background: Rectangle {
             color: itemDelegate.chosen ? Stylesheet.popupSelectedColor :
                        (itemDelegate.highlighted || itemDelegate.hovered) ?
@@ -97,9 +89,7 @@ ComboBox {
             }
 
             StyledIcon {
-                // Only beside the value that is already the field's. The room is not kept
-                // for the others: a column of empty space in front of every entry of a
-                // list of customers is a column of nothing.
+                // Only beside the value that is already the field's; no room kept for the others.
                 visible: itemDelegate.chosen
                 name: "check"
                 size: Stylesheet.iconSizeSmall
@@ -112,8 +102,7 @@ ComboBox {
     popup: Popup {
         id: popupId
 
-        /* How wide the list may be. popupMinWidth is only a minimum, and a list wider than the
-           window hangs off the left edge, where it is simply not shown. */
+        // popupMinWidth is only a minimum: a list wider than the window hangs off the left edge.
         property real widthLimit: control.width
 
         onAboutToShow: {
@@ -123,9 +112,6 @@ ComboBox {
         }
 
         x: popupAlign === Qt.AlignRight ? (width > control.width ? control.width - width : 0) : 0
-        // A little clear of the field rather than touching it: the list is a card lying
-        // over the page, and one that begins exactly where the field ends reads as the
-        // field having grown instead.
         y: control.height + Stylesheet.spacingTight
         width: !control.model || control.model.count === 0 ? 0 :
                    Math.min(Math.max(control.width, popupMinWidth), popupId.widthLimit)
@@ -140,8 +126,7 @@ ComboBox {
             ScrollIndicator.vertical: ScrollIndicator { }
         }
 
-        /* The same card a menu is drawn on - see StyledPopupBackground. The blue frame
-           stays on the field, where it belongs; the list takes a neutral edge. */
+        // The same card a menu is drawn on; the blue frame stays on the field.
         background: StyledPopupBackground { }
     }
 

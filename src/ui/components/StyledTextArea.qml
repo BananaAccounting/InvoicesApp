@@ -22,19 +22,16 @@ TextArea {
    selectByMouse: true
 
    color: Stylesheet.textColor
-   /* The word standing in for a value not given yet. As quiet as the name of a
-      field: it is a hint and must never be mistaken for something typed. */
    placeholderTextColor: Stylesheet.mutedTextColor
    selectionColor : Stylesheet.selectionColor
    selectedTextColor: Stylesheet.selectedTextColor
    wrapMode: TextEdit.Wrap
 
    /* Material keeps a strip free above the box for a floating placeholder, which made this
-      begin lower than the fields beside it. These carry no placeholder. */
+      begin lower than the fields beside it. */
    topInset: 0
 
-   /* A cell of a table, or a field inside a card - see StyledTextField, where the same
-      three properties do the same thing. */
+   /* A cell of a table, or a field inside a card - see StyledTextField. */
    property bool cellMode: false
    property color cellBackground: "transparent"
    property bool filled: false
@@ -43,18 +40,15 @@ TextArea {
    readonly property bool pointedAt: edited || hovered
 
    background: Rectangle {
-      /* Material works the space above the text out from the height the background asks
-         for, so a Rectangle asking for nothing put the text outside the box. The height of
-         a control instead; Material's own 56 would make every description that tall. */
+      /* Material works the space above the text out from the height the background asks for,
+         so a Rectangle asking for nothing put the text outside the box. */
       implicitHeight: Qt.platform.os === "android" ? Stylesheet.controlHeight : 0
 
       // The colour of its row - see StyledTextField.
       color: textArea.cellMode ? (textArea.edited ? Stylesheet.baseColor
                                                   : textArea.cellBackground)
                                : Stylesheet.baseColor
-      // "selected" is the current cell of the items table - see StyledTextField.
-      // The frame of a field of the form stays - see StyledTextField.
-      // A cell of the table carries no frame at rest - see StyledTextField.
+      // See StyledTextField: the frame of a field stays, a cell carries none at rest.
       border.color: textArea.edited ? Stylesheet.accentColor :
                         textArea.cellMode ?
                             (textArea.hovered ? Stylesheet.borderColor : "transparent") :
@@ -62,7 +56,6 @@ TextArea {
                                               : Stylesheet.fieldBorderColor)
       border.width: textArea.activeFocus || textArea.selected ? 2 : 1
       // Square at rest so the row runs unbroken - see StyledTextField.
-      // Square unless written in - see StyledTextField.
       radius: textArea.cellMode && !textArea.edited ? 0 : Stylesheet.cornerRadiusSmall
 
       Behavior on border.color {
@@ -70,13 +63,7 @@ TextArea {
       }
 
       Rectangle { // The line between this row and the next
-         /* Drawn by the cell and not by the table: the table has no ground of its own behind
-            the rows to let a gap show through. Horizontal only - the cells of a row touch,
-            so these lines run into one another and read as one rule across the table.
-
-            Not under the cell being written in: that one is drawn as a box of its own, and
-            a line through its foot would cut the box. A cell merely under the pointer keeps
-            its line, or the rule would break wherever the pointer went. */
+         // Drawn by the cell and not by the table - see StyledTextField.
          visible: textArea.cellMode && !textArea.edited
          anchors.left: parent.left
          anchors.right: parent.right

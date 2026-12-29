@@ -18,20 +18,18 @@ import QtQuick.Layouts
 
 import "."
 
-/** What this window has to say, and the question it sometimes asks with it. Stands in for
-    MessageDialog, which crashes an application compiled for webassembly. A message has a
-    sentence and an OK. */
+/** What this window has to say, and the question it sometimes asks with it. Stands in
+    for MessageDialog, which crashes an application compiled for webassembly. */
 Dialog {
     id: dialog
 
     property alias text: label.text
 
     /* The question goes in Dialog's own "title", never redeclared here: it is a FINAL member,
-       and a property of that name is not a shadow but an error that stops the file compiling -
-       surfacing far away as "Cannot call method 'setInvoice' of undefined". */
+       and a property of that name stops the file compiling - surfacing far away as
+       "Cannot call method 'setInvoice' of undefined". */
 
-    /** "warning" for something that would be lost, "delete" for something destroyed.
-        Empty draws no mark. Two kinds, because nothing here asks anything else. */
+    /** "warning" for something that would be lost, "delete" for something destroyed. */
     property string kind: ""
 
     /* The words on the buttons; an empty one is not drawn. */
@@ -48,12 +46,10 @@ Dialog {
                                                                 : Stylesheet.warningSurfaceColor
     readonly property string kindIconName: kind === "delete" ? "delete" : "warning"
 
-    /** Where it sits when it is not centred: used by the one dialog that wants a fixed
-        place. */
+    /** Where it sits when it is not centred. */
     property real topY: 0
 
-    /* In the middle, where a question that stops everything belongs. Follows the window
-       when it is resized, because the position is worked out from the parent. */
+    /* Follows the window when it is resized: the position is worked out from the parent. */
     property bool centered: true
 
     x: Math.max(Stylesheet.defaultMargin, (parent.width - width) / 2)
@@ -64,19 +60,16 @@ Dialog {
     width: Math.min(420 * Stylesheet.pixelScaleRatio,
                     parent.width - 2 * Stylesheet.defaultMargin)
 
-    // As tall as what it has to say: a fixed height is right for one language only.
     height: Math.min(implicitHeight, parent.height - 2 * Stylesheet.defaultMargin)
 
     padding: 1.5 * Stylesheet.spacingSection
 
-    // Nothing behind it can be used while it is open, and it is dimmed to say so.
     modal: true
 
     Overlay.modal: Rectangle {
         color: Qt.rgba(0, 0, 0, 0.2)
     }
 
-    // The card everything here opens on, with the deeper shadow of a window-sized thing.
     background: StyledPopupBackground {
         radius: Stylesheet.dialogRadius
         shadowOffset: 8 * Stylesheet.pixelScaleRatio
@@ -100,7 +93,6 @@ Dialog {
             spacing: Stylesheet.spacingBase + Stylesheet.spacingTight
 
             Rectangle {
-                // What kind of question this is, said before it is read.
                 visible: dialog.kind.length > 0
                 implicitWidth: 36 * Stylesheet.pixelScaleRatio
                 implicitHeight: 36 * Stylesheet.pixelScaleRatio
@@ -129,11 +121,8 @@ Dialog {
     }
 
     /* A child and not the contentItem: dialogs built on this one put children of their own
-       inside it - a field used to measure the screen, in the diagnostics - and a layout
-       would lay those out as if they were something to read. */
-    /* The two measurements the dialog cannot work out for itself: a child is not sized by
-       what it is declared in, so the sentence never wrapped, and a popup takes its content
-       height from the contentItem, which reports nothing for a child. */
+       inside it. The two measurements have to be given, since a child is not sized by what it
+       is declared in and a popup reads its height from the contentItem. */
     contentWidth: availableWidth
     contentHeight: label.implicitHeight
 
@@ -142,7 +131,6 @@ Dialog {
 
         width: dialog.availableWidth
         wrapMode: Text.Wrap
-        // Quieter than the question above it, and set to be read as prose.
         color: dialog.title.length > 0 ? Stylesheet.labelColor : Stylesheet.textColor
         lineHeight: 1.35
     }
@@ -161,8 +149,8 @@ Dialog {
 
             Item { Layout.fillWidth: true }
 
-            /* What the dialog is for first and leaving it last, as in the bar at the foot
-               of the window. A DialogButtonBox would reorder them per platform. */
+            /* What the dialog is for first and leaving it last. A DialogButtonBox would reorder
+               them per platform. */
 
             StyledButton {
                 visible: dialog.confirmText.length > 0

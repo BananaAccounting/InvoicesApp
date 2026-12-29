@@ -26,48 +26,37 @@ TextField {
    property bool borderless: false
    property bool modified: false
 
-   /** A cell of the items table rather than a field of a form: it carries the colour of
-       its row and has no frame of its own at rest. */
+   /** A cell of the items table rather than a field of a form: it carries the colour
+       of its row and has no frame of its own at rest. */
    property bool cellMode: false
    property color cellBackground: "transparent"
 
-   /** A field of the form, as opposed to a cell of the table. A marker: the frame of a
-       field comes from not being a cell - see the background below. */
+   /** A field of the form. A marker: the frame comes from not being a cell. */
    property bool filled: false
 
-   // True while the field is the one the keyboard or the pointer is on. "selected" is the
-   // current cell of the items table, which keeps the keyboard on itself and sends what is
-   // typed to that cell: marked like a focused field, because that is what it behaves like.
-   // Whoever sets it has to clear it when the keyboard goes elsewhere, or a cell is left
+   // True while the field is the one the keyboard or the pointer is on. Whoever sets
+   // "selected" has to clear it when the keyboard goes elsewhere, or a cell is left
    // looking as though it were still being edited.
    readonly property bool edited: activeFocus || selected
    readonly property bool pointedAt: edited || hovered
 
    color: Stylesheet.textColor
-   /* The word standing in for a value not given yet. As quiet as the name of a
-      field: it is a hint and must never be mistaken for something typed. */
    placeholderTextColor: Stylesheet.mutedTextColor
    selectionColor : Stylesheet.selectionColor
    selectedTextColor: Stylesheet.selectedTextColor
 
-   /* Tabular figures: every digit on the same advance, so a column of amounts lines up on
-      its decimal point and a figure does not change width while it is typed. */
+   // Tabular figures: a column of amounts lines up, and a figure does not change width
+   // while it is typed.
    font.features: { "tnum": 1 }
 
    background: Rectangle {
-      /* A cell carries the colour of its row whether or not it can be written in:
-         "borderless" is about the frame, not about painting nothing at all. */
-      /* The colour of its row, the row under the pointer included: the pointer marks the
-         whole row and not the one cell it happens to be over - see rowColor in WdgInvoice.
-         Only the cell being written in takes the clear ground of a field. */
+      /* The colour of its row, the row under the pointer included - see rowColor in
+         WdgInvoice. Only the cell being written in takes the clear ground of a field. */
       color: textField.cellMode ? (textField.edited ? Stylesheet.baseColor
                                                     : textField.cellBackground)
                                 : borderless ? "transparent"
                                              : Stylesheet.baseColor
 
-      /* A field of the form carries its frame at rest - that is what says something can be
-         typed there - and as faintly as a line can be and still be found, since twenty of them
-         made the form heavier than the table beside it. */
       border.color: textField.edited ? Stylesheet.accentColor :
                         borderless ? "transparent" :
                             textField.cellMode ?
@@ -76,12 +65,8 @@ TextField {
                                                    : Stylesheet.fieldBorderColor)
       border.width: textField.activeFocus || textField.selected ? 2 : 1
 
-      /* Square at rest, so the colour of a row runs unbroken from one cell into the next;
-         rounded, a tinted row came out as eleven separate lozenges. The corners come back
-         when the cell itself is what is being drawn. */
-      /* Square unless it is the cell being written in. Rounded under the pointer as well,
-         the corners let the ground show through, and on a row carrying the hover tint that
-         came out as four pale notches in it. */
+      /* Square at rest, so the colour of a row runs unbroken from one cell into the next.
+         The corners come back on the cell being written in. */
       radius: textField.cellMode && !textField.edited ? 0 : Stylesheet.cornerRadiusSmall
 
       Behavior on border.color {
@@ -89,13 +74,9 @@ TextField {
       }
 
       Rectangle { // The line between this row and the next
-         /* Drawn by the cell and not by the table: the table has no ground of its own behind
-            the rows to let a gap show through. Horizontal only - the cells of a row touch,
-            so these lines run into one another and read as one rule across the table.
-
-            Not under the cell being written in: that one is drawn as a box of its own, and
-            a line through its foot would cut the box. A cell merely under the pointer keeps
-            its line, or the rule would break wherever the pointer went. */
+         /* Drawn by the cell and not by the table, which has no ground of its own behind the
+            rows. Not under the cell being written in: that one is a box, and a line through
+            its foot would cut it. */
          visible: textField.cellMode && !textField.edited
          anchors.left: parent.left
          anchors.right: parent.right
@@ -157,9 +138,7 @@ TextField {
        }
    }
 
-   /* A cell that is worked out rather than typed says so before it is tried: no caret
-      where the pointer lands, and an arrow instead of the writing cursor. It can still be
-      picked and copied. */
+   // A cell that is worked out rather than typed says so before it is tried.
    cursorVisible: !textField.readOnly && textField.activeFocus
 
    /* Not cursorShape on the MouseArea below: it accepts no buttons unless there is a

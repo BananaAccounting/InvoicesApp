@@ -19,13 +19,10 @@ import QtQuick.Controls
  * when the operating system switch from normal mode to dark mode.
  */
 Label {
-    // The colour of a label naming a field: quieter than the value beside it, see
-    // Stylesheet.labelColor. Where a label carries a heading or a figure instead, the
-    // colour is set on the spot - the read only banner, the totals, the table headings.
+    // Quieter than the value beside it. A label carrying a heading or a figure sets its
+    // colour on the spot.
     color: Stylesheet.labelColor
 
-    /* And the size of one: a step below the value it names, so that a form reads as values
-       with names attached rather than as one even block of text. A label that is really a
-       heading or a figure sets a font of its own - see Stylesheet's type scale. */
+    // A step below the value it names, so a form reads as values with names attached.
     font: Stylesheet.labelFont
 }

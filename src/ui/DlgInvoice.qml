@@ -23,16 +23,14 @@ import "./components"
 import "../base/invoice.js" as InvoiceJs
 import "../base/invoicesopen.js" as InvoicesOpenJs
 
-/* The window of one estimate or invoice: a single page with a bar above and a bar below. The
-   bar above says which document is open and holds the arrows that walk the table plus the menu
-   of the commands that are not Save and Close. */
+/* The window of one estimate or invoice: a single page with a bar above and a bar below.
+   The bar above says which document is open and holds the arrows that walk the table. */
 Item {
     id: window
 
-    // Never larger than the screen: a fixed 1000x600 pushed the button bar out of reach on
-    // a small display, and both axes go full screen together or a phone ends up full width
-    // but not full height. Mobile is asked of the platform, not of the size: there is no
-    // window manager there, and an iPad in landscape passed the size test by coincidence.
+    // Never larger than the screen, and both axes go full screen together or a phone ends up
+    // full width but not full height. Mobile is asked of the platform and not of the size: an
+    // iPad in landscape passed the size test by coincidence.
     readonly property bool isSmallScreen: Qt.platform.os === "ios" || Qt.platform.os === "android" ||
                                           (Screen.width > 0 && Screen.height > 0 &&
                                            (Screen.width < 1000 * Stylesheet.pixelScaleRatio ||
@@ -70,15 +68,12 @@ Item {
         return documentTitle
     }
 
-    /* The document being edited, "Invoice 123" or "Estimate 123". signalInvoiceChanged is
-       read so the binding follows a change of number: the json itself notifies nothing. */
+    /* signalInvoiceChanged is read so the binding follows a change of number: the json
+       itself notifies nothing. */
     readonly property string documentTitle: invoice.signalInvoiceChanged && invoice.json &&
                                             invoice.json.document_info ?
                                                 getDocumentName().trim() : qsTr("Document")
 
-    /* What state the document is in, and where it sits in the table: both are easy to miss
-       in a window title, and on a phone there is none. A word on a coloured ground rather
-       than more grey text, which is what an unsaved document used to be. */
     readonly property string documentState: {
         if (invoice.isReadOnly)
             return qsTr("Read only")
@@ -87,13 +82,10 @@ Item {
         return ""
     }
 
-    /* Amber while there is something to save, accent for a document that is only shown. The
-       locked document used to say so in a banner across the top of the form as well; the
-       mark alone carries it, as long as it is not drawn in the quiet grey tone. */
+    /* Amber while there is something to save, accent for a document that is only shown. */
     readonly property string documentStateTone: invoice.isReadOnly ? "accent" : "warning"
 
-    /* How the open invoice stands against its due date: the same reading as the list of the
-       magnifier, said about the document on screen. */
+    /* The same reading as the list of the magnifier, said about the document on screen. */
     readonly property string paymentState: {
         if (!invoice.signalInvoiceChanged || !canTellPaidState || invoice.isNewDocument)
             return ""
@@ -118,9 +110,8 @@ Item {
                                                       'daysLate': daysLate })
     }
 
-    /* Which tone the payment state is drawn in - see StatePill. Red only once the date has
-       gone by: a document not due yet is the ordinary case, and a mark of attention on the
-       ordinary case stops meaning anything. */
+    /* Red only once the date has gone by: a mark of attention on the ordinary case stops
+       meaning anything. */
     readonly property string paymentStateTone: {
         if (!invoice.signalInvoiceChanged || !canTellPaidState || invoice.isNewDocument)
             return "neutral"
@@ -141,26 +132,20 @@ Item {
                        "negative" : "neutral"
     }
 
-    // The total belongs beside the title on a wide window and on its own line on a narrow
-    // one, where the row cannot hold both.
     readonly property bool compactHeader: wdgInvoice.compactLayout
 
-    /* When the commands of the document belong in the ⋮ menu: on the document, and only while
-       the bar has no room to show them itself. */
+    /* On the document, and only while the bar has no room to show them itself. */
     readonly property bool documentCommandsInMenu: currentPage === page_invoice && compactHeader
 
-    /* "Create invoice" is in the menu at every width, unlike the commands above, because
-       its icon cannot be told from the one for New invoice - see the bar. Named here
-       because the separator under it has to know whether anything is there to separate. */
+    /* In the menu at every width: its icon cannot be told from the one for New invoice.
+       Named here because the separator under it has to know whether anything is there. */
     readonly property bool createInvoiceInMenu: currentPage === page_invoice
                                                 && invoice.isEstimate() && !invoice.isNewDocument
 
     Keys.onEscapePressed: function(event) {
         focus = true
 
-        /* On a page other than the document, Escape leaves that page and not the window.
-           It used to close the window from anywhere - taking an unfinished document with
-           it, or asking about changes to a document not even on screen. */
+        /* On a page other than the document, Escape leaves that page and not the window. */
         if (currentPage !== page_invoice) {
             currentPage = page_invoice
             event.accepted = true
@@ -204,9 +189,7 @@ Item {
                         } else if (currentPage === page_invoice &&
                                    (event.modifiers & Qt.AltModifier) &&
                                    event.key === Qt.Key_Home) {
-                            // Alt + Home: the first document of the table. Home on its own
-                            // belongs to the field being written in, and the items table
-                            // uses it too: the modifier is what keeps these out of the way.
+                            // Alt + Home: Home on its own belongs to the field being written in, and to the items table.
                             goToFirstDocument()
                             event.accepted = true
                         } else if (currentPage === page_invoice &&
@@ -227,11 +210,9 @@ Item {
 
     Component.onCompleted: {
         appSettings.loadSettings()
-        /* A first guess from the table the cursor sits in, so the window is not empty of a
-           kind before the document arrives. It is only a guess: a document can be opened
-           from a table that is neither Invoices nor Estimates - the Extract table of
-           "Show open invoices", for one - and the kind is then read from the document
-           itself, see setInvoice. */
+        /* A first guess from the table the cursor sits in: a document can be opened from a table
+           that is neither Invoices nor Estimates, and the kind is then read from the document
+           itself - see setInvoice. */
         setIsEstimate(Banana.document.cursor.tableName === "Estimates")
     }
 
@@ -251,8 +232,7 @@ Item {
         return title
     }
 
-    // The document being edited, "Invoice 123" or "Estimate 123": the title without the
-    // read only or modified markers. Also shown at the top of the window - see documentTitle.
+    // The title without the read only or modified markers - see documentTitle.
     function getDocumentName() {
         let title = qsTr("Document")
         if (invoice.json.document_info.number) {
@@ -290,10 +270,9 @@ Item {
 
     function setInvoice(json) {
         invoice.setInvoice(json)
-        /* The kind of document is written in the document itself - "10" an invoice, "17" an
-           estimate - and that is the one thing that is right whatever table it was opened
-           from. main.js sets the kind as well, but only from the name of the table, which
-           says nothing when the row was reached through an Extract table. */
+        /* The kind is written in the document itself - "10" an invoice, "17" an estimate - and
+           that is right whatever table it was opened from. main.js reads it from the table name,
+           which says nothing for a row reached through an Extract table. */
         if (json && json.document_info && json.document_info.doc_type)
             invoice.setIsEstimate(json.document_info.doc_type === "17")
         wdgInvoice.updateView()
@@ -329,24 +308,18 @@ Item {
         Qt.quit()
     }
 
-    // Navigation through the documents of the table
-    //
-    // The arrows move the window from one row of the Invoices or Estimates table to the next,
-    // so that going from one document to another does not mean closing the window and opening
-    // it again. Nothing else changes: the row is read exactly as the extension reads it when
-    // the window is opened on it, and a document that is saved on the way out adds its own
-    // operation to the same DocumentChange, which Banana applies once the window is closed.
+    // Navigation through the documents of the table. The arrows move the window from one row
+    // of the Invoices or Estimates table to the next; a document saved on the way out adds its
+    // own operation to the same DocumentChange.
 
     /* The documents saved while this window was open, by the row they belong to. */
     property var savedDocuments: ({})
 
-    /* The rows marked for deletion while this window was open, by row. They are still rows
-       of the table until Banana applies the DocumentChange, so the arrows have to be told
-       to walk past them, and nothing may open one of them again. */
+    /* The rows marked for deletion while this window was open. They are still rows of the
+       table until Banana applies the DocumentChange, so the arrows walk past them. */
     property var deletedRows: ({})
 
-    /* Bumped when a row is marked for deletion, so that what the arrows can reach is worked
-       out again: deletedRows is a plain object and notifies nothing on its own. */
+    /* Bumped when a row is marked for deletion: deletedRows notifies nothing on its own. */
     property int signalDeletedRowsChanged: 1
 
     /* Bumped whenever the row the window stands on changes. */
@@ -357,16 +330,12 @@ Item {
     readonly property int navRowNr: signalPositionChanged && invoice.signalInvoiceChanged &&
                                     invoice.tabPos ? invoice.tabPos.rowNr : -1
 
-    /* A document that is not a row of the table yet - a new one, a copy, an invoice just
-       created from an estimate - has nowhere to walk from, so the arrows stay off until it
-       has been saved and the window reopened on it. */
+    /* A document that is not a row of the table yet has nowhere to walk from. */
     readonly property bool canNavigate: navRowCount > 0 && navRowNr >= 0 && navRowNr < navRowCount
     readonly property bool canGoPrevious: signalDeletedRowsChanged ? findLiveRow(navRowNr, -1) >= 0 : false
     readonly property bool canGoNext: signalDeletedRowsChanged ? findLiveRow(navRowNr, 1) >= 0 : false
 
-    /* A document is a row of the table and can be deleted, as opposed to one that has not
-       been saved yet - a new one, a copy, an invoice created from an estimate - which has
-       nothing in the table to remove. */
+    /* As opposed to a document not saved yet, which has nothing in the table to remove. */
     readonly property bool canDelete: !invoice.isReadOnly && canNavigate
 
     readonly property string navPositionText: canNavigate ?
@@ -377,8 +346,7 @@ Item {
     property int pendingNavRowNr: -1
 
     /** The table, or the row list of the table, the open document belongs to. Worked out by
-        Invoice: a copy has to find the same table from the other side of the window, to be
-        given the row number it will be saved into - see WdgInvoice.duplicateInvoice. */
+        Invoice: a copy has to find the same table from the other side of the window. */
     function getNavTable() {
         return invoice.tabPosTable()
     }
@@ -411,9 +379,8 @@ Item {
             goToDocument(rowNr)
     }
 
-    /** The first row of the table that is not marked for deletion, counted from whichever
-        end the step says: forwards from the top, backwards from the bottom. -1 when every
-        row of the table is on its way out. */
+    /** The first row that is not marked for deletion, counted from whichever end the step
+        says. -1 when every row of the table is on its way out. */
     function findEdgeLiveRow(step) {
         if (navRowCount <= 0)
             return -1
@@ -454,9 +421,8 @@ Item {
         loadDocument(rowNr)
     }
 
-    /** Opens a brand new document at the end of the same table, as the Invoices table does
-        when a document is created on an empty row. It is a row of the table only once it
-        has been saved, so the arrows and Delete stay off until then. */
+    /** Opens a brand new document at the end of the same table. It is a row of the table only
+        once it has been saved, so the arrows and Delete stay off until then. */
     function newDocument() {
         // Acquire focus, if a text field is in edit mode it will commit changes
         focus = true
@@ -494,15 +460,12 @@ Item {
         wdgInvoice.updateView()
         updateTitle()
 
-        // News rather than a result: the title and the empty fields say it too, so it goes
-        // sooner and carries the quieter mark - see NotificationPopUp.kind.
         wdgInvoice.notify(invoice.isEstimate() ? qsTr("New estimate") : qsTr("New invoice"),
                           "info")
     }
 
-    /** Deletes the open document and moves on to the one beside it. The row normally leaves
-        the table there and then; when it could not, it is marked and taken out as this
-        window closes - see Invoice.deleteDocument. */
+    /** Deletes the open document and moves on to the one beside it. When the row could not
+        leave the table at once it is marked and taken out as this window closes. */
     function deleteDocument() {
         // Acquire focus, if a text field is in edit mode it will commit changes
         focus = true
@@ -521,17 +484,15 @@ Item {
             return
 
         if (invoice.lastDeleteRemovedRow) {
-            /* The row is out of the table, so every row after it has moved up one and
-               nothing that was remembered by row number is about the right row any more.
-               Thrown away rather than renumbered: savedDocuments only spares a read of the
-               table, and the rows that are gone from deletedRows were never there - a
-               deletion is only carried out this way when nothing else is waiting. */
+            /* Every row after it has moved up one, so nothing remembered by row number is about the
+               right row any more. Thrown away rather than renumbered: savedDocuments only spares a
+               read of the table. */
             savedDocuments = ({})
             deletedRows = ({})
             signalDeletedRowsChanged++
 
-            /* The row that moved up into its place is the document after it. There is none
-               when the row deleted was the last one, and then the one before it is shown. */
+            /* The row that moved up into its place is the document after it; none when the row
+               deleted was the last one. */
             let rowCount = getNavTableRowCount()
             let rowNr = deletedRowNr < rowCount ? deletedRowNr : rowCount - 1
             if (rowNr < 0) {
@@ -552,8 +513,7 @@ Item {
         signalDeletedRowsChanged++
 
         if (nextRowNr < 0) {
-            // Nothing left in the table to show. The deletion is in the DocumentChange and
-            // is applied as the window closes.
+            // The deletion is in the DocumentChange and is applied as the window closes.
             closeDialog()
             return
         }
@@ -581,8 +541,7 @@ Item {
                     'rowNr': rowNr,
                     'dueDate': saved.payment_info && saved.payment_info.due_date ?
                                    saved.payment_info.due_date : "",
-                    // Only the row knows: the payment date is a column of the table, it is
-                    // not part of the document.
+                    // Only the row knows: the payment date is a column of the table, not part of the document.
                     'paymentDate': table.value(rowNr, "InvoiceDatePayment"),
                     'number': saved.document_info.number ? saved.document_info.number : "",
                     'date': saved.document_info.date ? saved.document_info.date : "",
@@ -605,8 +564,7 @@ Item {
                 }
             }
 
-            // A row with nothing on it is a row of the table all the same, but there is
-            // nothing to show for it and nothing to search it by.
+            // A row with nothing on it has nothing to show and nothing to search it by.
             if (!entry.number && !entry.customer && !entry.description)
                 continue
 
@@ -623,9 +581,7 @@ Item {
         let localeDate = date ? Banana.Converter.toLocaleDateFormat(date) : ""
         let localeAmount = entry.amount ? Banana.Converter.toLocaleNumberFormat(entry.amount) : ""
 
-        // How the invoice stands, for the list and for the filter. Only invoices: an
-        // estimate is never paid, and a file whose table has no payment date column cannot
-        // say - in both cases the state is left empty and the filter is not offered.
+        // Only invoices: an estimate is never paid, and a file without the column cannot say.
         let paid = Boolean(entry.paymentDate)
         /* Never called "state": a delegate of the list is an Item, and every Item already has
            a property of that name - the one its state machine uses. */
@@ -653,16 +609,13 @@ Item {
                       InvoicesOpenJs.invoicesOpenDaysBetween(
                           entry.dueDate.split("T")[0], InvoicesOpenJs.invoicesOpenToday()) > 0,
             'isCurrent': entry.rowNr === navRowNr,
-            // What the typing is matched against: everything the entry shows, plus the
-            // object of the document, which is worth finding by even though the list has
-            // no room to show it.
+            // Everything the entry shows, plus the object of the document, which the list has no room for.
             'search': [entry.number, localeDate, entry.customer, entry.description,
                        localeAmount].join(" ")
         }
     }
 
-    /* True when this table can say what has been paid: the Invoices table, in a file whose
-       Invoices table has the payment date column. Estimates are never paid. */
+    /* The Invoices table, in a file whose Invoices table has the payment date column. */
     readonly property bool canTellPaidState: {
         if (!invoice.tabPos || invoice.tabPos.tableName !== "Invoices")
             return false
@@ -725,7 +678,7 @@ Item {
             invoiceObj = JSON.parse(JSON.stringify(saved))
         } else {
             // Read as the extension reads it when the window is opened: a row that carries no
-            // document yet gets a new one, which is then waiting to be saved.
+            // document yet gets a new one, waiting to be saved.
             invoiceObj = InvoiceJs.invoiceObjGet(tabPos)
             if (!invoiceObj) {
                 invoiceObj = InvoiceJs.invoiceCreateNew(tabPos)
@@ -736,8 +689,7 @@ Item {
         invoice.setPosition(tabPos)
         invoice.setIsNew(isNewDocument)
         invoice.setInvoice(invoiceObj)
-        // A row that carried no document yet now holds a new one, waiting to be saved -
-        // unless the window is only showing documents, where nothing is ever saved.
+        // Unless the window is only showing documents, where nothing is ever saved.
         invoice.setIsModified(isNewDocument && !invoice.isReadOnly)
         signalPositionChanged++
 
@@ -767,14 +719,12 @@ Item {
         }
     }
 
-    // Room the system keeps for itself on a phone: notch, status bar, gesture bar. The bars
-    // and the pages move inside these margins, the backgrounds still reach the edges. Zero
-    // on the desktop. Read from the root, which the host positions: an item positioned from
-    // its own SafeArea would be a binding loop.
+    // Room the system keeps for itself on a phone: notch, status bar, gesture bar. Read from
+    // the root, which the host positions: an item positioned from its own SafeArea would be a
+    // binding loop.
     //
-    // SafeArea needs Qt 6.9 and Banana Plus carries 6.8.6, where the name is unknown and
-    // reading it raised a ReferenceError per margin. typeof is the one way to ask about a
-    // name that may not exist: anything else raises the error again.
+    // SafeArea needs Qt 6.9 and Banana Plus carries 6.8.6, where reading it raises a
+    // ReferenceError. typeof is the one way to ask about a name that may not exist.
     readonly property bool hasSafeArea: typeof SafeArea !== "undefined"
     readonly property real safeAreaTop: hasSafeArea ? SafeArea.margins.top : 0
     readonly property real safeAreaBottom: hasSafeArea ? SafeArea.margins.bottom : 0
@@ -784,8 +734,6 @@ Item {
     // Visual content
 
     Rectangle {
-        // The ground the form is laid on - see Stylesheet.pageColor. The panels on it and
-        // the bars above and below keep the clear colour.
         anchors.fill: parent
         color: Stylesheet.pageColor
     }
@@ -798,9 +746,6 @@ Item {
         anchors.top: parent.top
         implicitHeight: headerLayout.implicitHeight + 2 * Stylesheet.defaultMargin + safeAreaTop
         height: implicitHeight
-        /* The colour of the page, and no line under it. A bar is a bar because of what is
-           in it and where it is, not because it is drawn as a strip: painted apart and
-           ruled off, it read as a third surface above a window that already has two. */
         color: Stylesheet.pageColor
 
         ColumnLayout {
@@ -818,16 +763,11 @@ Item {
                 spacing: Stylesheet.spacingBase
 
                 StyledButton {
-                    /* Back off a secondary page, in the place of the arrows and drawn like
-                       them: a filled button here was heavier than the name of the page beside
-                       it. */
                     id: backButton
 
                     quiet: true
                     visible: window.currentPage !== window.page_invoice
-                    // The word is the button's own text, drawn by the content item below
-                    // beside the chevron; the default content item of a button draws the
-                    // text alone.
+                    // The word is the button's own text, drawn by the content item below beside the chevron.
                     text: qsTr("Back")
                     Accessible.name: text
                     onClicked: window.currentPage = window.page_invoice
@@ -850,16 +790,11 @@ Item {
                     }
                 }
 
-                /* The four steps of the table, two on either side of the name of the document:
-                   the ends outside, the single steps inside, as on a player. They sit in the
-                   bar and not in the menu because they are used over and over - see the
-                   roadmap, "Navigazione rapida". Alt + Home / End and Alt + Left / Right do
-                   the same from the keyboard. */
+                /* The four steps of the table, two on either side of the name of the document: the ends
+                   outside, the single steps inside. Alt + Home / End and Alt + Left / Right do the same. */
 
                 StyledButton {
-                    /* The two ends of the table are a desktop thing: on a phone the bar has
-                       barely room for the name of the document, and the thumb is on the
-                       single step rather than on a jump of a thousand rows. */
+                    /* The two ends are a desktop thing: on a phone the thumb is on the single step. */
                     id: firstButton
                     quiet: true
                     visible: window.currentPage === window.page_invoice && !window.compactHeader
@@ -878,16 +813,12 @@ Item {
                 }
 
                 StyledButton {
-                    // Quiet: the arrows are always there, on every document, and a pair of
-                    // filled buttons beside the title weighed as much as the title.
                     id: previousButton
                     quiet: true
                     visible: window.currentPage === window.page_invoice
                     enabled: window.canGoPrevious
                     Layout.minimumWidth: 40 * Stylesheet.pixelScaleRatio
                     Accessible.name: qsTr("Previous document")
-                    // Drawn as an arrow and nothing else: the one place in this bar where a
-                    // name is wanted and there is no room for one.
                     toolTip: commandToolTip
                     toolTipText: Accessible.name
                     contentItem: StyledIcon {
@@ -900,32 +831,21 @@ Item {
                 }
 
                 ColumnLayout { // Which document, and where it sits in the table
-                    /* Only as wide as what it holds, so the two arrows on its right sit
-                       against the name instead of away at the end of the bar: the four
-                       steps and the name are one group, and the group is at the left of
-                       the bar. The whole of the room left over goes to the spacer after
-                       the last of them.
-
-                       Rounded up and then a pixel more, here and below: what a text asks for
-                       is a real number, the width it is given is whole, and the half pixel
-                       lost in between was enough for the last letter of the name to be
-                       dropped for an ellipsis. */
+                    /* Only as wide as what it holds, so the two arrows sit against the name. Rounded up and
+                       then a pixel more, here and below: the half pixel between what a text asks for and the
+                       whole width it is given was enough to drop its last letter for an ellipsis. */
                     Layout.fillWidth: true
                     Layout.maximumWidth: Math.max(Math.ceil(titleLabel.implicitWidth) + 1,
                                                   Math.ceil(navPositionLabel.implicitWidth) + 1)
-                    /* The name of the document is never cut: the bar gives it the room it
-                       asks for before anything else. Half the window all the same, or a
-                       document with a long name would leave no room for the commands. */
+                    /* Never cut, but half the window all the same, or a long name would leave no room for
+                       the commands. */
                     Layout.minimumWidth: Math.min(Math.ceil(titleLabel.implicitWidth) + 1,
                                                   window.width / 2)
                     spacing: 0
 
                     StyledLabel {
                         id: titleLabel
-                        // The name of the open document: the title of the window, so
-                        // full strength and the largest thing in the bar.
-                        /* Nothing stands beside the name any more: every mark is outside the
-                           steps, after the last of them - see documentMarks below. */
+                        /* Nothing stands beside the name: every mark is outside the steps - see documentMarks. */
                         Layout.fillWidth: true
                         color: Stylesheet.textColor
                         font: Stylesheet.documentTitleFont
@@ -938,7 +858,6 @@ Item {
                         Layout.fillWidth: true
                         visible: window.currentPage === window.page_invoice
                                  && text.length > 0
-                        // Centred under the name of the document, as on the sketch of the bar.
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         text: window.navPositionText
@@ -983,20 +902,12 @@ Item {
                 }
 
                 Flow {
-                    /* Every mark the document carries - what is waiting to be written to the
-                       file, and how it stands with the customer. All of them together and all
-                       of them outside the group of the name and the steps, on the far side of
-                       the buttons: they are about the document rather than part of its name,
-                       and a mark that comes and goes between the name and the arrows would
-                       shift the arrows.
-
-                       A Flow and not a row: a row keeps everything on one line whatever it
-                       costs, and a mark carries its full width and cannot give it up - on a
-                       narrow window two of them would push the bar wider than the window.
-                       Here the second drops to the line below instead.
-
-                       The width is worked out from what the marks ask for and not from how
-                       they ended up laid out: a width read back from the Flow's own
+                    /* Every mark the document carries, outside the group of the name and the steps: a mark
+                       that came and went between the name and the arrows would shift the arrows.
+                    
+                       A Flow and not a row: a mark carries its full width and cannot give it up, so on a
+                       narrow window the second drops to the line below instead of pushing the bar wider. The
+                       width is worked out from what the marks ask for: reading it back from the Flow's own
                        arrangement would feed into the arrangement again. */
                     id: documentMarks
 
@@ -1029,31 +940,22 @@ Item {
                 }
 
                 Item {
-                    /* The empty room between the group of the document and the commands. It
-                       is here and not in the title, which used to take the whole bar: the
-                       four steps belong beside the name they step from. */
                     Layout.fillWidth: true
                 }
 
                 RowLayout { // The commands, and the menu of what did not fit among them
-                    /* One group with nothing between its parts, so the ⋮ sits against the last
-                       icon instead of a space away from it. */
+                    /* One group with nothing between its parts, so the ⋮ sits against the last icon. */
                     spacing: 0
 
                     RowLayout { // The commands of the document
-                        /* On the same line as the title: two bars above the form meant the
-                           document began a third of the way down the window. Icons without
-                           their names, which is what one line has room for; the name is in the
-                           tooltip. */
+                        /* On the same line as the title: two bars above the form meant the document began a
+                           third of the way down the window. The names of the icons are in the tooltip. */
                         id: toolBar
 
                         visible: window.currentPage === window.page_invoice && !window.compactHeader
                         spacing: 0
 
                         StyledToolButton {
-                            // Straight to one document instead of walking to it: the arrows
-                            // step, this jumps. With the commands rather than with the arrows,
-                            // because it opens something, which is what the others do too.
                             iconName: "search"
                             text: qsTr("Go to document")
                             showLabel: false
@@ -1074,8 +976,7 @@ Item {
                         }
 
                         StyledToolButton {
-                            /* "Duplicate" and not "Copy": the same window calls the
-                               clipboard's Copy by that name in the menu of every field, and
+                            /* "Duplicate" and not "Copy": the clipboard's Copy is in the menu of every field, and
                                both came out as "Copia" in Italian. */
                             iconName: "copy"
                             text: qsTr("Duplicate")
@@ -1107,9 +1008,7 @@ Item {
                     }
 
                     StyledToolButton {
-                        /* What the bar does not hold: Create invoice, the settings and the
-                           help on every screen, and the commands of the document where the bar
-                           has no room for them. */
+                        /* What the bar does not hold, and the commands of the document where it has no room. */
                         id: menuButton
                         iconName: "more"
                         text: qsTr("More commands")
@@ -1242,9 +1141,6 @@ Item {
         spacing: Stylesheet.defaultMargin
 
         RowLayout {
-            /* What the document comes to, where the eye goes when the work is done, next to
-               the button pressed when it gets there. The word and the figure are set apart:
-               one string at one size made the label as loud as the figure. */
             visible: window.currentPage === window.page_invoice
             Layout.minimumWidth: implicitWidth
             spacing: Stylesheet.spacingBase
@@ -1263,31 +1159,25 @@ Item {
         }
 
         Item {
-            // Pushes the two buttons to the trailing edge, where they stay whatever the
-            // width of the window.
             Layout.fillWidth: true
         }
 
         StyledButton {
-            /* Allowed to shrink below its label: a cell too narrow for a long translation
-               would push the last column off the edge. Only on the document. */
+            /* Allowed to shrink below its label: a long translation would push the last column off
+               the edge. */
             Layout.minimumWidth: 0
             text: qsTr("Save")
             primary: true
             visible: !invoice.isReadOnly && window.currentPage === window.page_invoice
             enabled: invoice.isModified
             onClicked: {
-                /* Saves and stays open: now that the arrows walk the table, saving one
-                   document and going on to the next is the ordinary thing to do. The row is
-                   written to its table straight away - see Invoice.save - while the file
-                   itself is saved by the user, as always. */
+                /* Saves and stays open: the row is written to its table straight away - see
+                   Invoice.save - while the file itself is saved by the user, as always. */
                 // Acquire focus, if a text field is in edit mode it will commit changes
                 focus = true
                 if (!invoice.isReadOnly && invoice.isModified) {
                     invoice.save()
                     result = 1
-                    // Saving leaves nothing on screen that says it happened: the button
-                    // simply goes quiet, which is easy to miss.
                     wdgInvoice.notifySaved()
                 }
             }
@@ -1317,9 +1207,9 @@ Item {
 
         property alias text: pillLabel.text
 
-        /** "warning", "negative", "positive", "accent", or anything else for the quiet one. A string
-            and not an enum: an inline component is not a type of its own everywhere, and an
-            enum declared in one cannot be named from outside it on every Qt this runs on. */
+        /** "warning", "negative", "positive", "accent", or anything else for the quiet one. A
+            string and not an enum: an enum declared in an inline component cannot be named from
+            outside it on every Qt this runs on. */
         property string tone: "neutral"
 
         readonly property color toneColor:
@@ -1344,27 +1234,19 @@ Item {
         StyledLabel {
             id: pillLabel
             anchors.centerIn: parent
-            /* A word in a capsule, small and bold, at full strength. The quiet tone used to be
-               written in muted grey on a grey ground: a mark meant to be read at a glance,
-               drawn at the lowest contrast in the window. */
             font: Stylesheet.pillFont
             color: pill.toneColor
         }
     }
 
     StyledMenu {
-        // Everything the bars do not hold. Opening the menu takes the active focus, which
-        // commits whatever field was being edited.
+        // Opening the menu takes the active focus, which commits whatever field was being edited.
         id: commandsMenu
 
-        /* The commands of the toolbar, for the narrow screen that has no toolbar. On the
-           desktop they are out in the open and would be in the menu twice. */
-
-        /* The four steps of the table are in the bar above and nowhere else - see the
-           buttons around the name of the document. */
+        /* The commands of the toolbar, for the narrow screen that has no toolbar. The four steps
+           of the table are in the bar above and nowhere else. */
 
         StyledMenuItem {
-            /* Finding a document was the one command of the bar that was never copied in here. */
             iconName: "search"
             text: qsTr("Find document")
             visible: window.documentCommandsInMenu
@@ -1387,8 +1269,7 @@ Item {
         }
 
         StyledMenuItem {
-            // Here at every width: its icon would have to be told from the one for New
-            // invoice at a glance, and it cannot be.
+            // Here at every width: its icon cannot be told from the one for New invoice at a glance.
             iconName: "convert"
             text: qsTr("Create invoice")
             visible: window.createInvoiceInMenu
@@ -1403,9 +1284,7 @@ Item {
             onTriggered: wdgInvoice.duplicateInvoice()
         }
 
-        /* Deleting the document is last among the commands that act on it and under a rule
-           of its own: it is the one command in this menu that cannot be taken back, and it
-           used to sit second from the top, right where the pointer lands. */
+        /* Last and under a rule of its own: the one command in this menu that cannot be taken back. */
 
         StyledMenuSeparator {
             visible: window.documentCommandsInMenu && window.canDelete
@@ -1419,13 +1298,10 @@ Item {
             onTriggered: deleteConfirmDialog.visible = true
         }
 
-        /* What follows is here on every screen: it is about the dialog and not about the
-           document, and the bar above has room only for what acts on the document. */
+        /* What follows is about the dialog and not about the document, so it is here on every screen. */
 
         StyledMenuSeparator {
-            /* Only where there is something above to be separated from. On a wide window
-               the menu holds the two commands below and nothing else, and the rule came out
-               across the top of it - a line that divides one thing from nothing. */
+            /* Only where there is something above to be separated from. */
             visible: window.documentCommandsInMenu || window.createInvoiceInMenu
         }
 
@@ -1483,8 +1359,7 @@ Item {
 
     SimpleMessageDialog { // Confirm discard edit dialog
         id: cancelConfirmDialog
-        /* "Discard changes?" said what the button did and not what would happen. What is
-           lost is named here, and the document it belongs to with it: the question is
+        /* What is lost is named here, and the document it belongs to with it: the question is
            asked while another document may well have been in mind. */
         kind: "warning"
         title: qsTr("Unsaved changes")
@@ -1502,9 +1377,7 @@ Item {
     }
 
     SimpleMessageDialog { // Unsaved changes, on the way to another document
-        /* Walking to another document would leave the editing of this one behind, so it is
-           never decided here: saving writes an operation into the DocumentChange, and that
-           is the user's to ask for. */
+        /* Saving writes an operation into the DocumentChange, and that is the user's to ask for. */
         id: navConfirmDialog
         kind: "warning"
         title: qsTr("Unsaved changes")
@@ -1518,8 +1391,7 @@ Item {
             window.runPendingAction()
         }
         onDiscarded: {
-            // Nothing is written: the document is read again from its row, which is what
-            // it looked like before it was edited.
+            // Nothing is written: the document is read again from its row.
             invoice.setIsModified(false)
             window.runPendingAction()
         }
@@ -1532,11 +1404,8 @@ Item {
 
     SimpleMessageDialog { // Confirm the deletion of the open document
         id: deleteConfirmDialog
-        /* The one answer in this dialog that destroys something, so the one button drawn
-           in red - and named Delete rather than Yes, which says nothing about what it is
-           agreeing to. */
+        /* Named Delete rather than Yes, which says nothing about what it is agreeing to. */
         kind: "delete"
-        // No branch on the kind of document: the name already says which it is.
         title: qsTr("Delete %1?").arg(window.documentTitle)
         text: qsTr("It is removed from the table when this window is closed.")
         confirmText: qsTr("Delete")
@@ -1555,16 +1424,12 @@ Item {
         id: goToDocumentDialog
         visible: false
         topY: pageStackLayout.y
-        // Near the top on a wide window, in the middle on a narrow one - this is a list to
-        // read, not a question to answer, so it is not centred like the confirmations.
+        // A list to read, not a question to answer, so it is not centred like the confirmations.
         centered: wdgInvoice.compactLayout
-        // Says what is being looked for, not what the dialog is: "Find document" names a
-        // mechanism, and whoever opens this is looking for an invoice.
         title: invoice.isEstimate() ? qsTr("Find estimate") : qsTr("Find invoice")
 
         onDocumentChosen: function(rowNr) {
-            // Through the same door the arrows use, so that unsaved changes are asked
-            // about here exactly as they are there.
+            // Through the same door the arrows use, so unsaved changes are asked about as they are there.
             window.goToDocument(rowNr)
         }
     }
@@ -1574,9 +1439,8 @@ Item {
     }
 
     StyledToolTip {
-        /* The names of the commands in the bar. Declared last and given a z of its own, so
-           the bubble is painted over the form: it is a layer over the whole window, not a
-           thing in the bar. Not a popup - see the note at the top of StyledToolTip. */
+        /* Declared last and given a z of its own, so the bubble is painted over the form: it is
+           a layer over the whole window, not a thing in the bar. */
         id: commandToolTip
 
         anchors.fill: parent

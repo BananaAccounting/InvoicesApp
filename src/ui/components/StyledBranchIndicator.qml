@@ -21,9 +21,8 @@ Shape {
 
     property bool expanded: false
 
-    /* The colour of the triangle. Whatever opens and closes carries the accent, because the
-       triangle is the whole of what says a line can be clicked - the rest of the line is
-       text like any other. */
+    /* Whatever opens and closes carries the accent: the triangle is the whole of what
+       says the line can be clicked. */
     property color color: Stylesheet.textColor
 
     width: 12 * Stylesheet.pixelScaleRatio

@@ -28,14 +28,10 @@ Item {
     required property AppSettings appSettings
     required property WdgInvoice wdgInvoice
 
-    /* The widths a row of this page used to be built from - a label of 260, a control of
-       220, the gap between them - are gone with the layout that needed them: a field now
-       takes the width of its half of the grid. Only the one the buttons ask for is left. */
     property int styleButtonMinWidth: 140 * Stylesheet.pixelScaleRatio
 
-    /* One column of fields instead of two, below the width at which both are still
-       readable - about 520 points inside a panel. Measured on the scroll area and not on
-       Screen, whose unit differs across devices. */
+    /* One column of fields instead of two below the width at which both are still readable.
+       Measured on the scroll area and not on Screen, whose unit differs across devices. */
     readonly property bool compactLayout: scrollView.availableWidth > 0 &&
                                           scrollView.availableWidth < 560 * Stylesheet.pixelScaleRatio
 
@@ -83,14 +79,11 @@ Item {
                                                    ScrollBar.vertical.width : 0
 
         // Pinned to the viewport: left unset, a ScrollView takes its content width from the
-        // widest child, here a label's full text on one line, and would then hand every
-        // fillWidth below 700 points on a 400 point screen. Height is left alone.
+        // widest child and would then hand every fillWidth below 700 points on a 400 point screen.
         contentWidth: availableWidth - scrollBarWidth
 
         ColumnLayout {
-            /* The page stops growing past a point and the margins grow instead, as the
-               invoice form does: a setting in a field eight hundred points wide is no
-               easier to read than one in a field three hundred points wide. */
+            /* The page stops growing past a point and the margins grow instead, as the invoice form does. */
             id: pageColumn
 
             readonly property real maximumPageWidth: 1200 * Stylesheet.pixelScaleRatio
@@ -100,8 +93,6 @@ Item {
             spacing: Stylesheet.defaultMargin
 
             StyledCard {
-                /* One panel per group of settings, with its name and its mark in front of it -
-                   the same panels the invoice form is made of. */
                 iconName: "document"
                 title: qsTr("New documents")
                 Layout.fillWidth: true
@@ -119,14 +110,11 @@ Item {
                     columnSpacing: Stylesheet.spacingBase + Stylesheet.spacingTight
                     rowSpacing: Stylesheet.spacingBase + Stylesheet.spacingTight
                     Layout.fillWidth: true
-                    // Set off from the paragraph above, which explains what the
-                    // group does.
                     Layout.topMargin: Stylesheet.spacingBase
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
+                        /* Both halves of a row the same width: without a preferred width the grid shares the
+                           room in proportion to the longest name in each cell. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -155,9 +143,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -186,9 +171,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -227,9 +209,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -268,9 +247,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -297,9 +273,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -333,9 +306,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -364,9 +334,8 @@ Item {
                         }
                     }
                     Item {
-                        /* Nothing beside the rounding, so the two durations under it stay
-                           on one row: they are a pair. Only where there are two columns -
-                           in one column an empty cell is a hole. */
+                        /* Nothing beside the rounding, so the two durations stay on one row. Only where there
+                           are two columns - in one column an empty cell is a hole. */
                         visible: !root.compactLayout
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
@@ -375,9 +344,6 @@ Item {
 
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -403,9 +369,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -440,16 +403,12 @@ Item {
                 Layout.fillWidth: true
 
                 GridLayout {
-                    /* Two fields to a row, each with its name over it. */
                     columns: root.compactLayout ? 1 : 2
                     columnSpacing: Stylesheet.spacingBase + Stylesheet.spacingTight
                     rowSpacing: Stylesheet.spacingBase + Stylesheet.spacingTight
                     Layout.fillWidth: true
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -479,9 +438,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -511,9 +467,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -543,9 +496,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -575,9 +525,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -607,9 +554,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -639,9 +583,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -671,9 +612,6 @@ Item {
                     }
 
                     ColumnLayout {
-                        /* Both halves of a row the same width: without a preferred width
-                           the grid shares the room in proportion to what each cell asks
-                           for, which is the width of the longest name in it. */
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 0
@@ -706,9 +644,8 @@ Item {
             }
 
             StyledCard {
-                /* The texts the user keeps to hand, listed whatever their language: the
-                   panel is where they are managed, and a list filtered by the language of
-                   the document open behind would hide most of them. */
+                /* Listed whatever their language: a list filtered by the language of the document open
+                   behind would hide most of them. */
                 iconName: "text"
                 title: qsTr("Predefined texts")
                 Layout.fillWidth: true
@@ -758,8 +695,6 @@ Item {
 
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                // Nothing on the row itself: the two commands say what can
-                                // be done with it.
                                 acceptedButtons: Qt.NoButton
                             }
 
@@ -786,9 +721,8 @@ Item {
                                     }
 
                                     StyledLabel {
-                                        /* Where it belongs, in one quiet line: the same text
-                                           may be kept twice, once per language, and the name
-                                           alone would not tell them apart. */
+                                        /* The same text may be kept twice, once per language: the name alone would not tell
+                                           them apart. */
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 0
                                         elide: Text.ElideRight
@@ -798,9 +732,8 @@ Item {
                                     }
                                 }
 
-                                /* The word beside the icon, not a tooltip: this page has no
-                                   tooltip of its own, and a row of bare icons in a list of
-                                   texts gives no sign of which one destroys something. */
+                                /* The word beside the icon, not a tooltip: this page has none, and a row of bare icons
+                                   gives no sign of which one destroys something. */
 
                                 StyledToolButton {
                                     iconName: "pencil"
@@ -832,16 +765,11 @@ Item {
             }
 
             StyledCard {
-                /* Last, and no longer pushed to the foot of the window: it used to be held
-                   down there by a stretch above it, which left a field of nothing between the
-                   settings and the two buttons that undo them. */
                 iconName: "settings"
                 title: qsTr("Tools")
                 Layout.fillWidth: true
 
-                /* No label beside either of these: the word on the button is the whole
-                   of what they do, and a name repeating it on the left was the longest
-                   thing in the panel. */
+                /* No label beside either: the word on the button is the whole of what they do. */
 
                 StyledButton {
                     visible: appSettings.isInternalVersion()
@@ -856,16 +784,13 @@ Item {
                 }
 
                 StyledButton {
-                    /* Written in the red that means "cannot be taken back", like the Delete of
-                       a document - the only two commands in this dialog that destroy
-                       something. */
+                    /* The red that means "cannot be taken back", like the Delete of a document. */
                     text: qsTr("Restore settings")
                     textColor: Stylesheet.negativeColor
                     Layout.minimumWidth: styleButtonMinWidth
                     onClicked: restoreSettingsConfirmationDialog.visible = true
                 }
 
-                /* No "Clear settings" beside "Restore settings". */
             }
 
         }

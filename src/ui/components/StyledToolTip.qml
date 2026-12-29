@@ -24,17 +24,15 @@ Item {
     /** The control the open tooltip belongs to, or the one it is waiting to open for. */
     property Item currentTarget: null
 
-    /* Half a second so a tooltip never appears while the pointer is merely crossing the
-       bar; a tenth for the next one, since moving along the row is asking for it. */
+    // Long enough that none appears while the pointer merely crosses the bar.
     readonly property int firstDelay: 500
     readonly property int nextDelay: 100
 
-    /** True while one is open and for a moment after: leaving the bar and coming back
-        later starts the long wait again. */
+    /** True while one is open and for a moment after. */
     property bool warm: false
 
-    /** What the one waiting to open will say. Not written into the bubble until it opens,
-        or the text would change under a bubble that is still on screen. */
+    /** What the one waiting to open will say: written into the bubble only when it
+        opens, or the text would change under a bubble still on screen. */
     property string pendingText: ""
 
     readonly property int arrowHalfWidth: 5 * Stylesheet.pixelScaleRatio
@@ -43,19 +41,16 @@ Item {
     /** Between the foot of the icon and the top of the arrow. */
     readonly property int gap: 7 * Stylesheet.pixelScaleRatio
 
-    /** How close the bubble may come to the edge of the window before it stops following
-        the icon and the arrow starts sliding along it instead. */
+    /** How close the bubble may come to the edge of the window before the arrow
+        starts sliding along it instead. */
     readonly property int edgeMargin: Stylesheet.defaultMargin
 
-    /** Called by a control whenever its hovered state changes, in and out. One entry point,
-        because the two arrive in either order: crossing from one icon to the next, a separate
-        hide() would put out the tooltip just asked for. */
+    /** Called by a control whenever its hovered state changes, in and out. One entry
+        point, because the two arrive in either order. */
     function request(control, text) {
         if (control && text && control.hovered && control.enabled && control.visible) {
             if (currentTarget === control)
                 return
-            // The one on screen belongs to the icon the pointer has left: out at once, or
-            // it would point at the wrong icon while its text changed.
             bubble.opacity = 0
             currentTarget = control
             pendingText = text
@@ -94,8 +89,7 @@ Item {
         bubble.x = x
         bubble.y = Math.round(origin.y + currentTarget.height + root.gap + root.arrowHeight)
 
-        /* The arrow stays over the icon even when the bubble has been pushed in from the
-           edge of the window, stopping short of the rounded corners. */
+        // The arrow stays over the icon even when the bubble has been pushed in from the edge.
         let pointer = centre - x
         arrow.centre = Math.max(bubble.radius + root.arrowHalfWidth,
                                 Math.min(pointer,
@@ -150,8 +144,7 @@ Item {
     Rectangle {
         id: bubble
 
-        /* The one surface here that does not follow the theme: a tooltip is dark in both,
-           because it is a label held over the page rather than part of it. */
+        // Dark in both themes: a tooltip is held over the page rather than part of it.
         color: "#292929"
         radius: 5 * Stylesheet.pixelScaleRatio
 

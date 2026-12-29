@@ -23,16 +23,15 @@ import "."
 MenuItem {
     id: entry
 
-    /** A small drawing in front of the name - see StyledIcon. The room for it is kept even
-        when empty, or the entries of one menu would start at two different places. */
+    /** A small drawing in front of the name - see StyledIcon. The room for it is kept
+        even when empty, or the entries of one menu would start at two places. */
     property string iconName: ""
 
-    /** The keystroke that gives the same command. Only ever set where the keystroke really
-        is connected. */
+    /** The keystroke that gives the same command, where one is connected. */
     property string shortcutText: ""
 
-    /** A command that destroys something: Remove, Delete. Red, with a separator above it
-        in the menus that use it, so the colour is never the only thing saying so. */
+    /** A command that destroys something: red, with a separator above it, so the colour
+        is never the only thing saying so. */
     property bool destructive: false
 
     readonly property color contentColor: !entry.enabled ? Stylesheet.disabledColor :
@@ -73,8 +72,6 @@ MenuItem {
             visible: entry.shortcutText.length > 0
             text: entry.shortcutText
             font: Stylesheet.labelFont
-            // Secondary whatever the entry is: in red it would read as part of a
-            // destructive command.
             color: Stylesheet.mutedTextColor
             verticalAlignment: Text.AlignVCenter
             Layout.alignment: Qt.AlignVCenter
@@ -85,8 +82,8 @@ MenuItem {
         implicitWidth: 200 * Stylesheet.pixelScaleRatio
         implicitHeight: Stylesheet.popupItemHeight
 
-        /* Grey under the pointer and not the solid accent: an entry painted blue reads as
-           a choice already made, when the pointer is only passing over it. */
+        /* Grey under the pointer and not the solid accent: an entry painted blue reads as a
+           choice already made. */
         color: entry.down || entry.highlighted ?
                    (entry.destructive ? Stylesheet.destructiveHoverColor
                                       : Stylesheet.popupHoverColor)

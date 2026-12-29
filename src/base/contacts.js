@@ -150,9 +150,8 @@ function contactsTableGet() {
     return Banana.document.table("Contacts");
 }
 
-/** The id a new contact can take: the next free number of the RowId column, read as
-    invoiceGetNextNumber reads the number of a new invoice. Contacts whose id is not a number
-    are ignored, so a file that names its contacts returns "1". */
+/** The id a new contact can take: the next free number of the RowId column. Contacts
+    whose id is not a number are ignored, so a file that names its contacts returns "1". */
 function contactsGetNextId() {
     let table = contactsTableGet();
     if (!table) {
@@ -172,8 +171,7 @@ function contactsGetNextId() {
     return (nextNumber + 1).toString();
 }
 
-/** The row of the Contacts table that holds the contact with this id, counted from 0, or -1
-    when there is no such row. Needed to write over a contact that is already there: a row is
+/** The row of the Contacts table holding this contact, counted from 0, or -1. A row is
     modified by its number, while a contact is named by its RowId. */
 function contactRowNrGet(id) {
     if (!id) {
@@ -183,9 +181,8 @@ function contactRowNrGet(id) {
     if (!table) {
         return -1;
     }
-    /* findRowByValue hands back the row object; its number is read from it when the property
-       is there. Looked up by hand otherwise - the id is what the whole dialog knows a contact
-       by, and a wrong row number would write the address over somebody else. */
+    /* findRowByValue hands back the row object; looked up by hand where it carries no
+       number, since a wrong one would write the address over somebody else. */
     var row = table.findRowByValue("RowId", id);
     if (row && typeof row.rowNr === "number") {
         return row.rowNr;
@@ -198,26 +195,21 @@ function contactRowNrGet(id) {
     return -1;
 }
 
-/** Returns the fields of a row of the Contacts table, filled from the customer_info of a
-    document, ready for DocumentChange.addOperationRowAdd("Contacts", fields). The mapping is
-    the one contactAddressGet() reads the other way.
+/** The fields of a row of the Contacts table, filled from the customer_info of a
+    document. The mapping is the one contactAddressGet() reads the other way.
 
-    locale, currency and discountPercentage are left out of the fields when they are not
-    passed: writing over a contact that is already there is a correction of its address, and
-    the terms agreed with it are not the terms of one document. */
+    locale, currency and discountPercentage are left out when not passed: writing over a
+    contact is a correction of its address, not of the terms agreed with it. */
 function contactRowFieldsGet(id, customerInfo, locale, currency, discountPercentage) {
     if (!customerInfo) {
         customerInfo = {};
     }
 
-    // The columns of this file's Contacts table. Null when the list cannot be read, and
-    // then every mapped column is written, as it was before this check existed.
+    // Null when the list of columns cannot be read, and then every mapped column is written.
     var columnNames = null;
     var table = contactsTableGet();
     if (table) {
         var names = table.columnNames;
-        // Only used when it really is the list of names: on a Banana that does not offer
-        // the property, everything is written as it was before this check existed.
         if (names && typeof names.indexOf === "function") {
             columnNames = names;
         }
@@ -255,9 +247,8 @@ function contactRowFieldsGet(id, customerInfo, locale, currency, discountPercent
     setField("VatNumber", customerInfo.vat_number);
     setField("FiscalNumber", customerInfo.fiscal_number);
 
-    /* The language is written to whichever of the two columns this file has: reading tries
-       "LanguageCode" as well, and on a file with that name and not "Language" setField
-       dropped the value without a word. */
+    /* Whichever of the two columns this file has: on a file with "LanguageCode" and not
+       "Language", setField dropped the value without a word. */
     if (locale !== undefined) {
         setField("Language", locale);
         setField("LanguageCode", locale);

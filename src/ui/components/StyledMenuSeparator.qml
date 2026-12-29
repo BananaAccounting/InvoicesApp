@@ -18,8 +18,7 @@ import QtQuick.Controls
 import "."
 
 /**
- * The rule between two groups of commands - above a destructive one, in particular, so the
- * red is not the only thing saying what it is. Drawn rather than left to the style, which
+ * The rule between two groups of commands. Drawn rather than left to the style, which
  * gives a heavy rule on some platforms and nothing at all on others.
  */
 MenuSeparator {

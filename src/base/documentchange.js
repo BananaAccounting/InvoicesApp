@@ -91,9 +91,8 @@ var DocumentChange = class DocumentChange {
         currentDoc.dataUnits.push(dataUnitTransactions);
     }
 
-    /** Marks a row for deletion. The sequence is the row number before any of these changes is
-        applied, counted from 0, as addOperationRowModify uses it. Deleting does not renumber
-        the rows that follow. */
+    /** Marks a row for deletion. The sequence is the row number before any of these changes
+        is applied, counted from 0. Deleting does not renumber the rows that follow. */
     addOperationRowDelete(tableName, rowNr) {
         var row = {};
         row.operation = {};

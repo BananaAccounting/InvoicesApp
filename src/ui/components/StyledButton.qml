@@ -21,17 +21,15 @@ Button {
    id: button
    scale: state === "Pressed" ? 0.98 : 1.0
 
-   /* The main action of a dialog, such as Save: the text colour filled with the page
-      colour. Not the banana blue, which here means "this can be clicked". */
+   /* The main action of a dialog, such as Save. Not the banana blue, which means "this
+      can be clicked". */
    property bool primary: false
 
-   /* A button that is always on screen rather than reached for - the arrows of the
-      header. A fill carries weight, and two of them beside the title weighed as much as
-      the title. */
+   /* A button that is always on screen rather than reached for - the arrows of the header. */
    property bool quiet: false
 
-   /** Where to show this button's name while the pointer rests on it, and what to say -
-       see StyledToolTip. Only for a button drawn as an icon alone. */
+   /** Where to show this button's name and what to say - see StyledToolTip. Only for a
+       button drawn as an icon alone. */
    property var toolTip: null
    property string toolTipText: ""
 
@@ -39,22 +37,19 @@ Button {
    /* Not onClicked: a handler written here would be replaced by the one every instance
       declares for itself, and the button would stop doing what it is for. */
    onPressedChanged: if (toolTip && pressed) toolTip.dismiss()
-   // An arrow that reaches the end of the table goes quiet under the pointer, so the name
-   // hanging under it has to go as well.
+   // An arrow that reaches the end of the table goes quiet, so its name has to go as well.
    onEnabledChanged: if (toolTip && !enabled) toolTip.request(button, button.toolTipText)
 
-   /* The one answer of a confirmation that destroys something: Delete. It is the main
-      action of its dialog, so it takes the place of a primary button and replaces its
-      colour with the red that means "cannot be taken back". */
+   /* The one answer of a confirmation that destroys something: a primary button in the
+      red that means "cannot be taken back". */
    property bool destructive: false
 
-   /** A word in a colour of its own on an otherwise plain button - the restore of the
-       settings. Transparent means "not set": no alpha of zero is ever meant. */
+   /** A word in a colour of its own on an otherwise plain button. Transparent means
+       "not set": no alpha of zero is ever meant. */
    property color textColor: "transparent"
    readonly property bool hasTextColor: textColor.a > 0
 
-   // Disabled buttons always fall back to the plain neutral look, primary or not:
-   // a disabled accent-colored button reads as "active but oddly colored", not "off".
+   // A disabled accent-coloured button reads as "active but oddly coloured", not "off".
    readonly property bool showAsPrimary: primary && enabled
    readonly property bool showAsDestructive: destructive && enabled
 
@@ -79,9 +74,7 @@ Button {
       font.bold: button.showAsFilled
       horizontalAlignment: Text.AlignHCenter
       verticalAlignment: Text.AlignVCenter
-      // Only ever takes effect where a button is deliberately allowed to shrink below its
-      // label (Layout.minimumWidth: 0). Everywhere else the button is at least as wide as
-      // its text, so there is nothing to elide.
+      // Only where a button is allowed to shrink below its label (Layout.minimumWidth: 0).
       elide: Text.ElideRight
       color: !button.enabled ? Stylesheet.mutedTextColor :
                  button.hasTextColor ? button.textColor :
