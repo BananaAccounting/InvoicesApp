@@ -1,107 +1,59 @@
 # Changelog
 
-## 2026-11-24
+## 2026-12-29
 
-* [Enhancement] Redesigned the Estimate/Invoice dialog.
-  * One single form: every field of the document is always available, the secondary ones
-    folded into the group they belong to, and a group that already holds something opens by
-    itself. The four views (Base, Custom 1, Custom 2, Complete) are gone from the dialog.
-  * The customer and the document's own data sit side by side in two panels, stacked on a
-    narrow screen.
-  * A bar at the top says which document is open, how far along the table it is and what it
-    totals; a bar at the bottom holds Save and Close. Print, Copy, Create invoice, Settings
-    and Help moved into the menu of the top bar, which replaces the tab bar.
-  * The commands of the items table (Add, Remove, Move up, Move Down) moved onto its heading.
+* [Enhancement] Redesigned the Estimate/Invoice dialog as one single form: every field of
+  the document is always available, the secondary ones folded into the group they belong
+  to, and a group that already holds something opens by itself. The four views (Base,
+  Custom 1, Custom 2, Complete) are gone, and with them the settings that configured them.
+  The customer and the document sit side by side, stacked on a narrow screen, and each text
+  is where it is printed: the begin text above the items table, the end text after the
+  totals, the internal notes on their own.
+* [Enhancement] A bar at the top says which document is open, how far along the table it
+  is, whether it is saved and - for an invoice - where it stands with the customer: paid,
+  overdue by so many days, or due in so many. A bar at the bottom holds the total, Save and
+  Close. The commands sit as icons beside the title, the rest in the menu; on a narrow
+  window they all move into the menu.
 * [Enhancement] Added navigation between the documents of the table: the arrows at the top
-  left, or Alt+Left / Alt+Right, open the previous or the next estimate or invoice without
-  leaving the dialog. Unsaved changes are never written without being asked about first.
-* [Enhancement] Added to the menu of the top bar the commands to create a new estimate or
-  invoice and to delete the open one, so the table does not have to be gone back to.
-* [Enhancement] The list that goes to a document shows how each invoice stands - overdue by
-  so many days, or due in so many - and can be narrowed to the unpaid ones. An invoice
-  counts as paid when the InvoiceDatePayment column of its row holds a date; where the table
-  has no such column, neither the state nor the filter is offered.
-* [Enhancement] Added a way to go straight to one document of the table: the magnifier
-  beside the arrows, or Ctrl+F, opens a list of the documents - number, date, customer,
-  amount - that narrows as you type. The list is read from the columns of the table, so a
-  table of several hundred rows is listed without opening a single document.
-* [Enhancement] The customer panel and the document panel end at the same line, and the
-  object and the begin text share one panel, as they follow one another on the printed page.
-* [Enhancement] The texts of the document are each where they are printed: the begin text
-  above the items table it introduces, the end text after the totals. They used to sit
-  together at the bottom, which matched neither. The internal notes, the one field that is
-  never printed, are on their own and say so in their title.
-* [Enhancement] Save no longer closes the dialog: now that the arrows walk through the
-  documents of the table, saving one and going on to the next is the ordinary thing to do.
-  A short message confirms the save, and Close is what closes.
-* [Enhancement] Added a button beside the customer selector that keeps the address of the
-  document as a new contact in the Contacts table.
-* [Enhancement] The commands of the items table (Add, Remove, Move up, Move Down) are now
-  reached from the ⋮ menu of each row at every window width; the bar of buttons is gone.
-* [Enhancement] Removed from the Settings the sections that configured the four views - the
-  titles, which views were visible, and the per view field switches - since the dialog now
-  has one single form that shows every field.
-* [Enhancement] Reworked the look of the dialog:
-  * Introduced a type scale, so the name of a field, its value, a heading and the total are
-    no longer all the same size.
-  * The cards of the form sit on a surface of their own, and the bars above and below the
-    page frame it; the frames around the fields are quieter.
-  * Fields are slightly taller and the rows of the form better spaced.
-  * Two shades of grey instead of four: one means "a group of fields" and is used by the
-    cards and by the heading row of the items table, and the bars above and below the page
-    are the page itself with a rule. What opens and closes - the disclosure lines, the
-    triangles - carries the accent colour, since it can be clicked. Field labels are a
-    little less faded.
-  * The items table draws its grid as alternating rows instead of a frame around every
-    cell: the frame is now shown on the cell under the pointer and on the one being edited.
-  * The state of the document - not saved, read only - is a coloured badge beside the
-    title instead of another line of grey text.
-  * The fields inside a card carry no frame either: they take the colour of the page and
-    are read as cut into the card, which is a shade away from it. The frame says which
-    field is being edited and nothing else. Fields outside a card keep theirs, since there
-    the page and the field are the same colour.
-* [Enhancement] Added a toolbar to the top of the dialog, where the window is wide enough to
-  hold one: New, Copy, Delete, Print, Create invoice, Settings and Help, each with an icon
-  and its name. The names give way to the icons alone on a narrower window, and on a narrow
-  screen the commands stay in the ⋮ menu as before.
-* [Enhancement] The corners of the fields are rounder: at three points the corner read as a
-  mistake in a square rather than as a curve.
-* [Enhancement] The page of the dialog carries the shade and the panels on it are the clear
-  surface, instead of the other way round: a filled area is seen before what is written
-  inside it, so grey panels were read before the document was. The three main panels carry
-  an icon in front of their name, so a panel is found by its shape before its name is read.
-* [Enhancement] The main button of a dialog is the colour of the text with the page's
-  colour written on it - black on white, white on black in a dark theme - instead of the
-  accent. The accent is now only what can be clicked.
-* [Enhancement] The commands of the document sit on the same line as the title of the
-  dialog, as icons, on the trailing edge: go to document, New, Copy, Delete and Print.
-  Create invoice, Settings and Help are in the ⋮ menu, where they have a name. The arrows
-  that walk through the documents keep the leading edge, drawn as quietly as they are
-  always there. The bar takes the colour of the page and has no rule under it: a bar is a
-  bar because of what is in it, not because it is painted as a strip.
-* [Enhancement] Beside the name of an invoice the dialog says where it stands with the
-  customer: paid, overdue by so many days, or due in so many. Three tones and no red, since
-  an invoice past its date is a situation to follow and not a fault: amber once the due date
-  has gone by, green for one that has been paid, quiet grey for one that is simply not due
-  yet, which is where most open invoices are. The due date is read from the document, so it follows the field while it is
-  changed, and the payment date from the InvoiceDatePayment column of the row; estimates
-  and tables without that column say nothing. What is waiting to be saved is said on a mark
-  of its own beside it, since the two can be true at once.
-* [Enhancement] The total of the document is in the bar at the bottom, beside Save, and is
-  no longer accent coloured: the blue of this dialog means that something can be clicked,
-  and a total is read.
-* [Enhancement] The totals hang under the trailing end of the items table instead of
-  sitting in a panel of their own, as they do on the printed page.
-* [Enhancement] The end text and the internal notes are two lines of one panel instead of
-  two panels, each folded when it is empty and opening by itself when it holds something.
-* [Enhancement] The figures of the dialog are set in tabular numerals, so a column of
-  amounts lines up on its decimal point and a figure does not change width while it is
-  typed.
-* [Enhancement] The heading of the items table is as quiet as the label that names a field,
-  and the line that closed every heading cell is gone: the table is read down its columns.
-* [Enhancement] The prefix of the address ("Dear Sir") moved into More customer fields,
-  which opens by itself on a document that has one. It was a box the width of the panel,
-  standing empty above the name on nearly every document.
+  left, or Alt+Left / Alt+Right, open the previous or the next document, and the double
+  arrows, or Alt+Home / Alt+End, the first or the last. The magnifier, or Ctrl+F, opens a
+  list of the documents - number, date, customer, amount - that narrows as you type and can
+  be reduced to the unpaid invoices. Unsaved changes are never written without being asked
+  about first.
+* [Enhancement] Save no longer closes the dialog, now that the arrows walk the table:
+  a short message confirms the save, and Close is what closes. New estimate, New invoice
+  and Delete are in the menu, so the table does not have to be gone back to.
+* [Enhancement] Added predefined texts: sentences kept in the Settings and put into the
+  begin or end text of a document with one click, from the book beside the field. A text
+  belongs to a language and to one of the two fields; the one marked as default is offered
+  first. A field that already holds something is never written over without asking.
+* [Enhancement] Added Visible columns to the items table: the columns are ticked on and off
+  from the panel's own title line, and Restore puts them back as the extension ships them.
+  A column that is hidden and not empty is marked, so a discount nobody can see is still
+  announced.
+* [Enhancement] The items table: its commands are in the menu of each row - Add, Duplicate,
+  Remove, Move up, Move down - the grid is drawn as alternating rows instead of a frame
+  around every cell, and the figures are set in tabular numerals, so a column of amounts
+  lines up on its decimal point.
+* [Enhancement] An address that no longer matches the contact it came from offers both
+  Update existing contact, which writes it back to the Contacts table and leaves the
+  documents already made out to that contact as they were sent, and Save as new contact.
+  Either way the id is asked for and the address shown before anything is written.
+* [Enhancement] Reworked the look of the dialog: a type scale, so a label, a value, a
+  heading and the total are no longer all the same size; panels on a shaded page, each with
+  an icon in front of its name; quieter frames, shown on the field being written in; and
+  the accent colour kept for what can be clicked, which leaves the main button of a dialog
+  in the colour of the text and the total plain.
+* [Enhancement] Italian, French and German translations of the new dialog.
+* [Fix] Choosing a contact that has no discount agreed now clears the discount the contact
+  before it had put on the document.
+* [Fix] A document created with Duplicate, or an invoice created from an estimate, can be
+  walked away from and deleted once it has been saved: it used to be the only document the
+  dialog could reach.
+* [Fix] Typing an address into a document that has none no longer closes the fields as soon
+  as the first one is left.
+* [Fix] On a phone the two contact commands sit one under the other instead of pushing the
+  customer panel wider than the window.
 * [Fix] Saving two different documents without closing the dialog no longer discards the
   operation of the first one.
 
